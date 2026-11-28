@@ -1,3 +1,4 @@
+import { TutorialAnchor } from '@/components/FirstRunTutorial';
 import { useScreenInsets } from '@/constants/useScreenInsets';
 import { AppModal as Modal } from '@/components/AppModal';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
@@ -2972,7 +2973,7 @@ export default function TrackScreen() {
         ]}
       >
         {/* Map Controls */}
-        <View style={styles.topActionsRow}>
+        <TutorialAnchor tutorialId="map-controls" accessibilityLabel="Map view controls: 3D, layers, and locate" style={styles.topActionsRow}>
           {/* 3D Perspective Button */}
           <Animated.View
             style={[
@@ -3087,7 +3088,7 @@ export default function TrackScreen() {
               />
             </TouchableOpacity>
           </Animated.View>
-        </View>
+        </TutorialAnchor>
       </View>
 
       {/* Full Turn-by-Turn Directions Panel (Modal list when requested) */}
