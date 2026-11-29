@@ -55,3 +55,24 @@ test('socialEngine never writes location to profiles and clears coordinates when
   assert.match(social, /isPrivate \? null : data\.currentLocation/);
   assert.match(social, /accept_friend_request/);
 });
+
+test('friend requests cannot be forged into friendships (2026-11-29 fix)', () => {
+  const sql = read('supabase_schema.sql');
+  // recipients must not be able to UPDATE requests (they could rewrite from_user_id, then accept)
+  assert.ok(!/create policy "[^"]*"\s+on public\.friend_requests for update/i.test(sql));
+  const fn = sql.slice(sql.search(/create or replace function public\.accept_friend_request/i));
+  assert.match(fn.slice(0, 3000), /status <> 'pending'/);
+  assert.match(fn.slice(0, 3000), /p\.id = v_req\.from_user_id/);
+  assert.match(sql, /to_user_id <> auth\.uid\(\)::text/);
+  const fix = read('supabase/2026-11-29-fix-friend-requests.sql');
+  assert.match(fix, /drop policy if exists "Recipient Friend Requests Update"/);
+});
+
+test('a friend link asks before sending a friend request', () => {
+  const community = read('app/(tabs)/community.tsx');
+  const handler = community.slice(community.indexOf('const handleIncomingUrl'), community.indexOf("Linking.addEventListener('url'"));
+  assert.match(handler, /if \(path !== 'friend'\) return;/);
+  assert.match(handler, /Send friend request\?/);
+  // sendFriendRequest only inside the confirm button's onPress
+  assert.ok(handler.indexOf('sendFriendRequest') > handler.indexOf("text: 'Send'"));
+});

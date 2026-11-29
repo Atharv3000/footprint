@@ -197,20 +197,32 @@ export default function CommunityScreen() {
     const handleIncomingUrl = async (event: { url: string }) => {
       try {
         const parsed = Linking.parse(event.url);
+        // Only friend links (footprint://friend?user=...) count, and nothing is sent until the user confirms:
+        // a link alone must not create a friendship (friends can see each other's location).
+        const path = String(parsed.path || parsed.hostname || '').replace(/^\/+|\/+$/g, '').toLowerCase();
+        if (path !== 'friend') return;
         const incomingUser = (parsed.queryParams?.user as string)?.toLowerCase()?.trim()?.replace(/^@/, '');
-        if (incomingUser && incomingUser !== myUsername) {
+        if (incomingUser && /^[a-z0-9_.]{2,32}$/.test(incomingUser) && incomingUser !== myUsername) {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-          try {
-            await sendFriendRequest(userId, incomingUser, user?.name);
-            Alert.alert(
-              'Friend Pass Scanned!',
-              `A friend request has been sent to @${incomingUser}! Once accepted, you'll be able to walk and compete together.`,
-              [{ text: 'Great!', style: 'default' }]
-            );
-            loadData();
-          } catch (reqErr: any) {
-            Alert.alert('Friend Pass', reqErr.message || `Connected with @${incomingUser}!`);
-          }
+          Alert.alert(
+            'Send friend request?',
+            `Send a friend request to @${incomingUser}? If they accept, you will see each other's walks and location (unless location privacy is on).`,
+            [
+              { text: 'Cancel', style: 'cancel' },
+              {
+                text: 'Send',
+                onPress: async () => {
+                  try {
+                    await sendFriendRequest(userId, incomingUser, user?.name);
+                    Alert.alert('Friend request sent', `Once @${incomingUser} accepts, you'll be able to walk and compete together.`);
+                    loadData();
+                  } catch (reqErr: any) {
+                    Alert.alert('Friend Pass', reqErr.message || 'Could not send the friend request.');
+                  }
+                },
+              },
+            ]
+          );
         }
       } catch (e) {
         console.warn('Friend deep link note:', e);

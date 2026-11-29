@@ -227,6 +227,8 @@ create policy "Sender Friend Requests Insert"
   with check (
     auth.uid()::text = from_user_id
     and status = 'pending'
+    and (to_user_id is null or to_user_id <> auth.uid()::text)
+    and lower(to_username) <> lower(from_username)
     and exists (
       select 1 from public.profiles p
       where p.id = auth.uid()::text
@@ -234,17 +236,9 @@ create policy "Sender Friend Requests Insert"
     )
   );
 
-create policy "Recipient Friend Requests Update"
-  on public.friend_requests for update
-  using (
-    auth.uid()::text = to_user_id
-    or exists (
-      select 1 from public.profiles p
-      where p.id = auth.uid()::text
-        and lower(p.username) = lower(public.friend_requests.to_username)
-    )
-  )
-  with check (status in ('accepted', 'declined'));
+-- No UPDATE policy on purpose: requests are accepted only through accept_friend_request() and declined by DELETE.
+-- (A recipient UPDATE policy let the recipient rewrite from_user_id to anyone, then accept, creating a
+-- friendship the other person never agreed to and exposing their location.)
 
 create policy "Involved Friend Requests Delete"
   on public.friend_requests for delete
@@ -318,6 +312,23 @@ begin
 
   if v_req.to_user_id is distinct from v_uid and lower(v_req.to_username) <> lower(v_my_username) then
     raise exception 'Not authorized to accept this request';
+  end if;
+
+  if v_req.status <> 'pending' then
+    raise exception 'Friend request is no longer pending';
+  end if;
+
+  if v_req.from_user_id = v_uid then
+    raise exception 'Invalid friend request';
+  end if;
+
+  -- The sender must be the real owner of from_username (rows cannot be forged to name someone else).
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = v_req.from_user_id
+      and lower(p.username) = lower(v_req.from_username)
+  ) then
+    raise exception 'Friend request sender does not match';
   end if;
 
   update public.friend_requests
