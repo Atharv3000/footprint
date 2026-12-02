@@ -279,6 +279,33 @@ export async function syncMyProfileToSupabase(
   }
 }
 
+export type UsernameStatus = 'available' | 'taken' | 'invalid' | 'unknown';
+
+/**
+ * Can this user claim this username? Same rules as setMyUsername, without changing anything.
+ * 'unknown' means the server could not be asked (offline); claiming may still fail later.
+ */
+export async function checkUsernameAvailable(userId: string, requestedUsername: string): Promise<UsernameStatus> {
+  const clean = requestedUsername.toLowerCase().trim().replace(/[^a-z0-9_]/g, '');
+  if (clean.length < 3 || clean.length > 20) return 'invalid';
+  const current = await AsyncStorage.getItem(USERNAME_KEY(userId)).catch(() => null);
+  if (current === clean) return 'available';
+
+  // names already used on this device, including the built-in sample walkers shown in Community
+  const all = await getAllRegisteredUsernames();
+  if (all.includes(clean)) return 'taken';
+
+  const authUid = await getAuthenticatedCloudUserId(userId);
+  if (!authUid) return 'unknown';
+  try {
+    const { data, error } = await supabase.from('profiles').select('id').eq('username', clean).maybeSingle();
+    if (error) return 'unknown';
+    return data && data.id !== authUid ? 'taken' : 'available';
+  } catch {
+    return 'unknown';
+  }
+}
+
 /**
  * Set and claim a unique username for the user in Supabase & locally.
  */

@@ -19,6 +19,14 @@ export const BRAND_ROUNDED_FONT = Platform.select({
   default: 'PlusJakartaSans_700Bold',
 });
 
+// Lighter cut of the same family, for labels and buttons that should not shout
+export const BRAND_ROUNDED_FONT_SEMI = Platform.select({
+  ios: 'PlusJakartaSans_600SemiBold',
+  android: 'PlusJakartaSans_600SemiBold',
+  web: 'PlusJakartaSans_600SemiBold, "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif',
+  default: 'PlusJakartaSans_600SemiBold',
+});
+
 export const BRAND_ROUNDED_FONT_EXTRA = Platform.select({
   ios: 'PlusJakartaSans_800ExtraBold',
   android: 'PlusJakartaSans_800ExtraBold',

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "footprint-app",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/preview-dev.cjs"],
+      "port": 8081
+    }
+  ]
+}

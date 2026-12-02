@@ -16,7 +16,7 @@ import { useTheme } from '@/constants/ThemeContext';
 import { useAuth } from '@/constants/AuthContext';
 import { NutritionTargets, saveNutritionTargets, ActivityLevel } from '@/constants/nutritionStorage';
 import { DragSlider } from '@/components/DragSlider';
-import { InteractiveScaleRuler } from '@/components/InteractiveScaleRuler';
+import { InteractiveScaleRuler, RollingNumber } from '@/components/InteractiveScaleRuler';
 
 interface MacroCustomizerModalProps {
   visible: boolean;
@@ -680,7 +680,7 @@ export function MacroCustomizerModal({
               <View style={[styles.heroMetricCard, { backgroundColor: colors.surfaceElevated }]}>
                 <Text style={[styles.heroMetricLabel, { color: colors.textMuted }]}>STARTING CURRENT WEIGHT</Text>
                 <View style={styles.weightReadoutRow}>
-                  <Text style={[styles.weightReadoutNumber, { color: colors.text }]}>{currentWeight}</Text>
+                  <RollingNumber value={currentWeight} style={[styles.weightReadoutNumber, { color: colors.text }]} />
                   <Text style={[styles.weightReadoutUnit, { color: colors.primary }]}>{weightUnit}</Text>
                 </View>
 
@@ -755,7 +755,7 @@ export function MacroCustomizerModal({
                 </View>
 
                 <View style={styles.weightReadoutRow}>
-                  <Text style={[styles.weightReadoutNumber, { color: colors.text }]}>{targetWeight}</Text>
+                  <RollingNumber value={targetWeight} style={[styles.weightReadoutNumber, { color: colors.text }]} />
                   <Text style={[styles.weightReadoutUnit, { color: '#38bdf8' }]}>{weightUnit}</Text>
                 </View>
 
@@ -1344,13 +1344,14 @@ const styles = StyleSheet.create({
   /* Weight Hero Elements */
   weightReadoutRow: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'flex-end',
     gap: 8,
     marginTop: 2,
     marginBottom: 4,
   },
   weightReadoutNumber: {
     fontSize: 48,
+    lineHeight: 54,
     fontWeight: '800',
     letterSpacing: -1.2,
   },
@@ -1358,6 +1359,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     letterSpacing: -0.2,
+    paddingBottom: 8,
   },
   weightDiffPillRow: {
     flexDirection: 'row',

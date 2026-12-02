@@ -76,3 +76,16 @@ test('a friend link asks before sending a friend request', () => {
   // sendFriendRequest only inside the confirm button's onPress
   assert.ok(handler.indexOf('sendFriendRequest') > handler.indexOf("text: 'Send'"));
 });
+
+test('age gate is neutral: any age can be picked, under-age answers block setup on the device', () => {
+  const onboarding = read('app/onboarding.tsx');
+  assert.ok(!/13 or older/i.test(onboarding), 'no checkbox that reveals the cut-off');
+  assert.match(onboarding, /min=\{AGE_PICKER_MIN\}/);
+  assert.match(onboarding, /if \(!isOldEnough\(age\)\) \{\s*saveAgeBlock\(\)/);
+  assert.match(onboarding, /if \(ageBlocked\) \{/);
+  const age = read('constants/ageConfirmation.ts');
+  assert.match(age, /export const MIN_AGE = 13;/);
+  const pickerMin = Number(/export const AGE_PICKER_MIN = (\d+);/.exec(age)[1]);
+  assert.ok(pickerMin <= 8, 'picker starts well below the cut-off');
+  assert.match(age, /BLOCK_KEY/);
+});
