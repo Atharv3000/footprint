@@ -1,4 +1,3 @@
-import { FullWidthBar } from '@/components/FullWidthBar';
 import React, { useState, useCallback, useMemo } from 'react';
 import {
   StyleSheet,
@@ -61,12 +60,12 @@ export const ProfileActivitySection: React.FC<ProfileActivitySectionProps> = ({
   // Accordion expansion states
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     steps: false,
+    distance: false,
     weight: false,
     history: false,
     exercises: false,
   });
 
-  const [movementMetric, setMovementMetric] = useState<'steps' | 'distance'>('steps');
   const [weekOffset, setWeekOffset] = useState<number>(0);
   const [stepsSummary, setStepsSummary] = useState<{ today: number; weekChangePct: number }>({
     today: 0,
@@ -283,29 +282,42 @@ export const ProfileActivitySection: React.FC<ProfileActivitySectionProps> = ({
           },
         ]}
       >
-        <View style={[styles.stripRowWrapper, { borderBottomColor: isDark ? '#222228' : '#ededf2', backgroundColor: isDark ? '#141417' : '#ffffff' }]}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Steps and distance" accessibilityState={{ expanded: !!expandedSections.steps }} style={styles.stripHeaderTouchable} activeOpacity={0.7} onPress={() => toggleSection('steps')}>
-            <View style={styles.stripHeaderLeft}>
-              <Ionicons name="footsteps" size={20} color={colors.primary} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={[styles.stripTitle, { color: colors.text, textTransform: 'none' }]}>Movement</Text>
-                <Text style={[styles.stripSubtitle, { color: colors.textMuted }]}>{stepsSummary.today.toLocaleString()} steps | {distanceSummary.today} {distanceUnit} today</Text>
+        {[
+          {
+            key: 'steps',
+            label: 'Steps',
+            icon: 'footsteps' as const,
+            subtitle: `${stepsSummary.today.toLocaleString()} steps today`,
+            metric: 'steps' as const,
+            pct: stepsSummary.weekChangePct,
+          },
+          {
+            key: 'distance',
+            label: 'Distance',
+            icon: 'navigate-outline' as const,
+            subtitle: `${distanceSummary.today} ${distanceUnit} today`,
+            metric: 'distance' as const,
+            pct: distanceSummary.weekChangePct,
+          },
+        ].map((section) => (
+          <View key={section.key} style={[styles.stripRowWrapper, { borderBottomColor: isDark ? '#222228' : '#ededf2', backgroundColor: isDark ? '#141417' : '#ffffff' }]}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={section.label} accessibilityState={{ expanded: !!expandedSections[section.key] }} style={styles.stripHeaderTouchable} activeOpacity={0.7} onPress={() => toggleSection(section.key)}>
+              <View style={styles.stripHeaderLeft}>
+                <Ionicons name={section.icon} size={20} color={colors.primary} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[styles.stripTitle, { color: colors.text, textTransform: 'none' }]}>{section.label}</Text>
+                  <Text style={[styles.stripSubtitle, { color: colors.textMuted }]}>{section.subtitle}</Text>
+                </View>
               </View>
-            </View>
-            <Ionicons name={expandedSections.steps ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
-          </TouchableOpacity>
-          {expandedSections.steps && <View style={[styles.expandedContentWrap, { backgroundColor: isDark ? '#0d0d10' : '#f8f8fb' }]}>
-            <FullWidthBar><View accessibilityRole="tablist" style={{ flexDirection: 'row', overflow: 'hidden', padding: 0, borderRadius: 18, backgroundColor: colors.surfaceElevated, gap: 4, marginBottom: 12 }}>
-              {(['steps','distance'] as const).map(metric => <TouchableOpacity key={metric} accessibilityRole="tab" accessibilityState={{ selected: movementMetric === metric }} onPress={() => { setMovementMetric(metric); Haptics.selectionAsync().catch(() => {}); }} style={{ flex: 1, paddingVertical: 10, borderRadius: 18, alignItems: 'center', backgroundColor: movementMetric === metric ? colors.primaryBg : 'transparent' }}>
-                <Text style={{ fontSize: 12, fontWeight: '700', color: movementMetric === metric ? colors.primary : colors.textMuted }}>{metric === 'steps' ? 'Steps' : 'Distance'}</Text>
-              </TouchableOpacity>)}
-            </View></FullWidthBar>
-            <Text style={[styles.stripSubtitle, { color: colors.textMuted, marginBottom: 12 }]}>{movementMetric === 'steps' ? stepsSummary.weekChangePct : distanceSummary.weekChangePct}% vs last week</Text>
+              <Ionicons name={expandedSections[section.key] ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
+            </TouchableOpacity>
+            {expandedSections[section.key] && <View style={[styles.expandedContentWrap, { backgroundColor: isDark ? '#0d0d10' : '#f8f8fb' }]}>
+              <Text style={[styles.stripSubtitle, { color: colors.textMuted, marginBottom: 12 }]}>{section.pct}% vs last week</Text>
               <WeeklyBarChart
                 userId={userId}
                 stepsGoal={stepsGoal}
                 distanceGoal={effectiveDistanceGoal}
-                metricMode={movementMetric}
+                metricMode={section.metric}
                 distanceUnit={distanceUnit}
                 weekOffset={weekOffset}
                 onWeekOffsetChange={setWeekOffset}
@@ -317,7 +329,7 @@ export const ProfileActivitySection: React.FC<ProfileActivitySectionProps> = ({
                   userId={userId}
                   stepsGoal={stepsGoal}
                   distanceGoal={effectiveDistanceGoal}
-                  metricMode={movementMetric}
+                  metricMode={section.metric}
                   distanceUnit={distanceUnit}
                   selectedDate={activeDate}
                   onDayChange={(d) => setSelectedCalendarDate(d)}
@@ -328,13 +340,14 @@ export const ProfileActivitySection: React.FC<ProfileActivitySectionProps> = ({
                   userId={userId}
                   stepsGoal={stepsGoal}
                   distanceGoal={effectiveDistanceGoal}
-                  metricMode={movementMetric}
+                  metricMode={section.metric}
                   distanceUnit={distanceUnit}
                   selectedDate={activeDate}
                 />
               </View>
-          </View>}
-        </View>
+            </View>}
+          </View>
+        ))}
 
         <View style={[styles.stripRowWrapper, { borderBottomColor: isDark ? '#222228' : '#ededf2', backgroundColor: isDark ? '#141417' : '#ffffff' }]}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Body weight and BMI" accessibilityState={{ expanded: !!expandedSections.weight }} style={styles.stripHeaderTouchable} activeOpacity={0.7} onPress={() => toggleSection('weight')}>

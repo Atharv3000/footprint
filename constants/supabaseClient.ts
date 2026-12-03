@@ -3,8 +3,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-const SUPABASE_URL = (process.env.EXPO_PUBLIC_SUPABASE_URL || '').trim();
-const SUPABASE_ANON_KEY = (process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '').trim();
+const SUPABASE_URL =
+  (process.env.EXPO_PUBLIC_SUPABASE_URL || '').trim() || 'https://wakupahkbqivegeupics.supabase.co';
+const SUPABASE_ANON_KEY =
+  (process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '').trim() || 'sb_publishable_tEEYbbKJOQX4_9HwoU2eew_6SEUmZyZ';
 
 export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 

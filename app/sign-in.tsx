@@ -159,7 +159,14 @@ export default function SignInScreen() {
       }
       router.replace('/(tabs)');
     } catch (e: any) {
-      setError(e?.message || 'Authentication failed.');
+      const msg = e?.message || 'Authentication failed.';
+      if (mode === 'signup' && /confirm your email/i.test(msg)) {
+        setActiveFormMode('signin');
+        setMode('signin');
+        setError('Account created! Tap the link in your email (even if it hits localhost), then tap Sign In below.');
+      } else {
+        setError(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -354,7 +361,7 @@ export default function SignInScreen() {
               <View style={styles.formInputsCard}>
                 {currentDisplayMode === 'signup' && (
                   <View style={styles.inputWrap}>
-                    <Text style={styles.inputLabel}>FULL NAME</Text>
+                    <Text style={styles.inputLabel}>Full Name</Text>
                     <View style={styles.inputBox}>
                       <Ionicons name="person-outline" size={16} color="#a1a1aa" style={styles.inputIcon} />
                       <TextInput
@@ -371,7 +378,7 @@ export default function SignInScreen() {
                 )}
 
                 <View style={styles.inputWrap}>
-                  <Text style={styles.inputLabel}>EMAIL</Text>
+                  <Text style={styles.inputLabel}>Email</Text>
                   <View style={styles.inputBox}>
                     <Ionicons name="mail-outline" size={16} color="#a1a1aa" style={styles.inputIcon} />
                     <TextInput
@@ -388,7 +395,7 @@ export default function SignInScreen() {
                 </View>
 
                 <View style={styles.inputWrap}>
-                  <Text style={styles.inputLabel}>PASSWORD</Text>
+                  <Text style={styles.inputLabel}>Password</Text>
                   <View style={styles.inputBox}>
                     <Ionicons name="lock-closed-outline" size={16} color="#a1a1aa" style={styles.inputIcon} />
                     <TextInput
@@ -747,10 +754,10 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   inputLabel: {
-    fontSize: 10.5,
-    fontWeight: '800',
-    color: 'rgba(244, 244, 245, 0.65)',
-    letterSpacing: 1,
+    fontSize: 12,
+    fontWeight: '600',
+    color: 'rgba(244, 244, 245, 0.72)',
+    letterSpacing: 0.2,
     marginBottom: 6,
   },
   inputBox: {

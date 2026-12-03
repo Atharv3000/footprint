@@ -87,20 +87,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
   const [isLoading, setIsLoading] = useState(true);
   const [isAppleAvailable, setIsAppleAvailable] = useState(false);
-  const googleNonceRef = React.useRef<string | null>(null);
 
   const redirectUri = AuthSession.makeRedirectUri({ scheme: 'footprint' });
-  const [, googleResponse, promptGoogleAsync] = GOOGLE_CLIENT_ID
-    ? AuthSession.useAuthRequest(
-      {
-        clientId: GOOGLE_CLIENT_ID,
-        responseType: AuthSession.ResponseType.IdToken,
-        scopes: ['openid', 'profile', 'email'],
-        redirectUri,
-      },
-      GOOGLE_DISCOVERY
-    )
-    : [null, null, null];
 
   const hydrateAuthenticatedUser = useCallback(
     async (sbUser: SupabaseUser, overrideName?: string) => {
@@ -177,27 +165,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [hydrateAuthenticatedUser]);
 
-  // Handle Google OAuth ID-token response via Supabase Auth
-  useEffect(() => {
-    if (googleResponse?.type !== 'success') return;
-    const idToken = googleResponse.params?.id_token || googleResponse.authentication?.idToken;
-    if (!idToken) return;
-    (async () => {
-      try {
-        const { data, error } = await supabase.auth.signInWithIdToken({
-          provider: 'google',
-          token: idToken,
-          nonce: googleNonceRef.current || undefined,
-        });
-        googleNonceRef.current = null;
-        if (error || !data.user) throw error || new Error('Google sign-in failed.');
-        await hydrateAuthenticatedUser(data.user);
-      } catch (e: any) {
-        Alert.alert('Google Sign In', e?.message || 'Failed to verify your Google sign-in.');
-      }
-    })();
-  }, [googleResponse, hydrateAuthenticatedUser]);
-
   const signInWithApple = useCallback(async () => {
     if (!isSupabaseConfigured) {
       throw new Error('Authentication service is not configured.');
@@ -252,38 +219,68 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!isSupabaseConfigured) {
       throw new Error('Authentication service is not configured.');
     }
-    if (!GOOGLE_CLIENT_ID || !promptGoogleAsync) {
-      throw new Error('Google Sign In is not configured.');
-    }
-    const { raw, hashed } = await generateNonce();
-    googleNonceRef.current = raw;
-    const res = await promptGoogleAsync({ nonce: hashed } as any);
-    if (res?.type === 'dismiss' || res?.type === 'cancel') {
-      googleNonceRef.current = null;
+    if (Platform.OS === 'web') {
+      // Inside the desktop phone frame the app is in an iframe, and Google refuses to load its sign-in page
+      // in a frame. So the whole tab goes to Google and comes back; the frame then picks the session up
+      // from the return address (app/_layout.tsx passes it on).
+      let framed = false;
+      try { framed = typeof window !== 'undefined' && window.self !== window.top; } catch { framed = true; }
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: redirectUri, skipBrowserRedirect: framed },
+      });
+      if (error) throw error;
+      if (framed) {
+        if (!data?.url) throw new Error('Could not start Google Sign In.');
+        window.top!.location.assign(data.url);
+      }
       return;
     }
-    if (res?.type === 'error') {
-      googleNonceRef.current = null;
-      throw new Error(res.error?.message || 'Google OAuth failed.');
+
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: redirectUri,
+        skipBrowserRedirect: true,
+      },
+    });
+    if (error || !data?.url) {
+      throw error || new Error('Could not start Google Sign In.');
     }
-    if (res?.type === 'success') {
-      const idToken = res.params?.id_token || res.authentication?.idToken;
-      if (!idToken) {
-        googleNonceRef.current = null;
-        throw new Error('Google OAuth did not return a verifiable ID token.');
+
+    const result = await WebBrowser.openAuthSessionAsync(data.url, redirectUri);
+    if (result.type !== 'success' || !result.url) {
+      return;
+    }
+
+    const parsed = new URL(result.url);
+    const code = parsed.searchParams.get('code');
+    if (code) {
+      const { data: sessionData, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+      if (exchangeError || !sessionData.user) {
+        throw exchangeError || new Error('Google authentication could not be verified.');
       }
-      const { data, error } = await supabase.auth.signInWithIdToken({
-        provider: 'google',
-        token: idToken,
-        nonce: raw,
+      await hydrateAuthenticatedUser(sessionData.user);
+      return;
+    }
+
+    const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+    const accessToken = hashParams.get('access_token');
+    const refreshToken = hashParams.get('refresh_token');
+    if (accessToken && refreshToken) {
+      const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
       });
-      googleNonceRef.current = null;
-      if (error || !data.user) {
-        throw error || new Error('Google authentication could not be verified.');
+      if (sessionError || !sessionData.user) {
+        throw sessionError || new Error('Google authentication could not be verified.');
       }
-      await hydrateAuthenticatedUser(data.user);
+      await hydrateAuthenticatedUser(sessionData.user);
+      return;
     }
-  }, [promptGoogleAsync, hydrateAuthenticatedUser]);
+
+    throw new Error('Google Sign In did not return a session.');
+  }, [redirectUri, hydrateAuthenticatedUser]);
 
   const signInWithEmail = useCallback(
     async (email: string, password: string) => {
@@ -336,7 +333,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error(error.message || 'Could not create account.');
       }
       if (!data.session || !data.user) {
-        throw new Error('Account created! Please confirm your email via the link we sent before signing in.');
+        throw new Error('Account created! Tap the confirmation link in your email, then come back and tap Sign In.');
       }
       await hydrateAuthenticatedUser(data.user, cleanName);
     },

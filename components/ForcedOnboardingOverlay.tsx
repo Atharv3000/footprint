@@ -5,8 +5,9 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Defs, Mask, Rect } from 'react-native-svg';
 import { ONBOARDING_STEPS, TutorialRect, TutorialState } from '@/constants/onboardingMachine';
 
-export function ForcedOnboardingOverlay({ state, target, width, height, onRead, onTarget, onClose }: {
+export function ForcedOnboardingOverlay({ state, target, width, height, stepNumber, totalSteps, onRead, onTarget, onClose }: {
   state: TutorialState; target: TutorialRect | null; width: number; height: number;
+  stepNumber?: number; totalSteps?: number;
   onClose?: () => void; onRead: () => void; onTarget: (event: GestureResponderEvent) => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -75,7 +76,7 @@ export function ForcedOnboardingOverlay({ state, target, width, height, onRead, 
       onLayout={event => setCardHeight(event.nativeEvent.layout.height)}
       onPress={reading ? onRead : () => {}} style={[s.card, { bottom: cardBottom }]}>
       <Image accessible={false} pointerEvents="none" source={require('../assets/images/tutorial-pip.png')} style={s.character} resizeMode="contain" />
-      <View style={s.cardTop}><View style={s.name}><Text style={s.nameText}>PIP</Text></View><Text style={s.count}>{state.step + 1} / {ONBOARDING_STEPS.length}</Text></View>
+      <View style={s.cardTop}><View style={s.name}><Text style={s.nameText}>PIP</Text></View><Text style={s.count}>{stepNumber ?? state.step + 1} / {totalSteps ?? ONBOARDING_STEPS.length}</Text></View>
       <Text style={s.dialogue}>{text}</Text>
       {reading ? <Animated.Text style={[s.hint, { opacity: reduceMotion ? 1 : pulse.interpolate({ inputRange: [0, 1], outputRange: [.35, 1] }) }]}>Tap to continue</Animated.Text>
         : state.phase === 'waiting' ? <ActivityIndicator color="#A3E635" style={{ alignSelf: 'flex-end', marginTop: 12 }} />

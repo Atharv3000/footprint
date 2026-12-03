@@ -1,10 +1,21 @@
-import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AppState, BackHandler, DeviceEventEmitter, GestureResponderEvent, Keyboard, Pressable, ScrollView, StyleSheet, TouchableOpacity, View, useWindowDimensions, type ViewProps, type TouchableOpacityProps } from 'react-native';
-import { router, usePathname } from 'expo-router';
+import { usePathname } from 'expo-router';
 import type { BottomTabBarButtonProps } from 'expo-router/js-tabs';
 import { useAuth } from '@/constants/AuthContext';
-import { INITIAL_TUTORIAL, ONBOARDING_STEPS, spotlightRect, tutorialReducer, TutorialRect, TutorialTargetId } from '@/constants/onboardingMachine';
-import { loadTutorialForAccount, saveTutorialProgress } from '@/constants/onboardingStorage';
+import {
+  INITIAL_TUTORIAL,
+  normalizeTutorialRoute,
+  ONBOARDING_STEPS,
+  pageTutorialReducer,
+  spotlightRect,
+  stepsForPage,
+  TutorialEvent,
+  TutorialRect,
+  TutorialState,
+  TutorialTargetId,
+} from '@/constants/onboardingMachine';
+import { loadCompletedTutorialPages, markTutorialPageCompleted } from '@/constants/onboardingStorage';
 import { ForcedOnboardingOverlay } from './ForcedOnboardingOverlay';
 
 const PREVIEW_EVENT = 'footprint:preview-tutorial';
@@ -76,6 +87,10 @@ export function FirstRunTutorial({ children }: { children: React.ReactNode }) {
   const { user, profile, isLoading } = useAuth();
   const userId = user?.id;
   const path = usePathname();
+  const currentRoute = normalizeTutorialRoute(path);
+  const pageSteps = useMemo(() => stepsForPage(currentRoute), [currentRoute]);
+  const pageStepsRef = useRef(pageSteps); pageStepsRef.current = pageSteps;
+
   const dimensions = useWindowDimensions();
   const root = useRef<React.ElementRef<typeof View>>(null);
   const registry = useRef(new Map<TutorialTargetId, Target>());
@@ -83,106 +98,155 @@ export function FirstRunTutorial({ children }: { children: React.ReactNode }) {
   const [frame, setFrame] = useState<TutorialRect>({ x: 0, y: 0, width: 0, height: 0 });
   const [target, setTarget] = useState<TutorialRect | null>(null);
   const [preview, setPreview] = useState(false);
-  const [enabled, setEnabled] = useState(false);
+  const [completedPages, setCompletedPages] = useState<string[] | null>(null);
   const [loadedAccount, setLoadedAccount] = useState<string | null>(null);
   const [foreground, setForeground] = useState(AppState.currentState !== 'background' && AppState.currentState !== 'inactive');
-  const [state, dispatch] = useReducer(tutorialReducer, INITIAL_TUTORIAL);
+  const [state, setState] = useState<TutorialState>(INITIAL_TUTORIAL);
   const stateRef = useRef(state); stateRef.current = state;
   const pressing = useRef(false);
   const revealed = useRef<Target | null>(null);
   const currentAccount = useRef(userId); currentAccount.current = userId;
-  const active = enabled && !!userId && loadedAccount === userId && profile.hasCompletedSetup && !isLoading && state.phase !== 'done';
+
+  const dispatch = useCallback((event: TutorialEvent) => {
+    setState(prev => pageTutorialReducer(prev, event, pageStepsRef.current));
+  }, []);
+
+  const routeNeedsTour = pageSteps.length > 0 && completedPages !== null && !completedPages.includes(currentRoute);
+  const active = !!userId && loadedAccount === userId && profile.hasCompletedSetup && !isLoading
+    && (preview ? pageSteps.length > 0 && state.phase !== 'done' : routeNeedsTour && state.phase !== 'done');
+
   const changed = useCallback(() => setVersion(value => value + 1), []);
   const register = useCallback((id: TutorialTargetId, entry: Target) => {
     registry.current.set(id, entry); changed();
     return () => { if (registry.current.get(id) === entry) { registry.current.delete(id); changed(); } };
   }, [changed]);
-  const activeTarget = active ? ONBOARDING_STEPS[state.step].id : null;
+
+  const activeTarget = active ? ONBOARDING_STEPS[state.step]?.id ?? null : null;
   const context = useMemo(() => ({ register, changed, activeTarget }), [register, changed, activeTarget]);
+
   const measureRoot = useCallback(() => root.current?.measureInWindow((x, y, width, height) => {
     setFrame(old => old.x === x && old.y === y && old.width === width && old.height === height ? old : { x, y, width, height });
   }), []);
   useLayoutEffect(() => { measureRoot(); }, [measureRoot, dimensions.width, dimensions.height]);
+
+  // Load completed per-page tutorials for this account
   useEffect(() => {
     let alive = true;
-    setPreview(false); setEnabled(false); setLoadedAccount(null); setTarget(null); pressing.current = false;
+    setPreview(false); setCompletedPages(null); setLoadedAccount(null); setTarget(null); pressing.current = false;
     if (!userId || isLoading || !profile.hasCompletedSetup) return;
-    loadTutorialForAccount(userId).then(saved => {
-      if (!alive || currentAccount.current !== userId || !saved) return;
-      dispatch({ type: 'RESTORE', state: saved }); setLoadedAccount(userId); setEnabled(true); Keyboard.dismiss();
+    loadCompletedTutorialPages(userId).then(pages => {
+      if (!alive || currentAccount.current !== userId) return;
+      setCompletedPages(pages);
+      setLoadedAccount(userId);
+      Keyboard.dismiss();
     }).catch(() => {});
     return () => { alive = false; };
   }, [userId, isLoading, profile.hasCompletedSetup]);
+
+  // Reset per-page tutorial state whenever the user opens a page that hasn't been toured yet
   useEffect(() => {
-    if (enabled && !preview && userId && loadedAccount === userId) void saveTutorialProgress(userId, state).catch(() => {});
-  }, [enabled, preview, userId, loadedAccount, state]);
+    if (!userId || loadedAccount !== userId || !profile.hasCompletedSetup || isLoading) return;
+    if (pageSteps.length === 0) return;
+    if (preview || (completedPages !== null && !completedPages.includes(currentRoute))) {
+      pressing.current = false;
+      setTarget(null);
+      setState({ step: pageSteps[0], line: 0, phase: 'read' });
+    }
+  }, [userId, loadedAccount, profile.hasCompletedSetup, isLoading, currentRoute, pageSteps, completedPages, preview]);
+
+  // Persist page completion when the current page's steps finish
+  useEffect(() => {
+    if (state.phase !== 'done' || !userId || loadedAccount !== userId) return;
+    if (preview) {
+      setPreview(false);
+      return;
+    }
+    if (completedPages && !completedPages.includes(currentRoute)) {
+      setCompletedPages(prev => (prev ? (prev.includes(currentRoute) ? prev : [...prev, currentRoute]) : prev));
+      void markTutorialPageCompleted(userId, currentRoute).catch(() => {});
+    }
+  }, [state.phase, preview, userId, loadedAccount, currentRoute, completedPages]);
+
+  // Replay current page's tutorial from Account menu
   useEffect(() => {
     const listener = DeviceEventEmitter.addListener(PREVIEW_EVENT, () => {
-      if (!userId || !profile.hasCompletedSetup) return;
+      if (!userId || !profile.hasCompletedSetup || pageStepsRef.current.length === 0) return;
       setPreview(true); setLoadedAccount(userId); pressing.current = false;
-      dispatch({ type: 'RESTORE', state: INITIAL_TUTORIAL }); setEnabled(true); Keyboard.dismiss();
+      setState({ step: pageStepsRef.current[0], line: 0, phase: 'read' });
+      Keyboard.dismiss();
     });
     return () => listener.remove();
   }, [userId, profile.hasCompletedSetup]);
-  useEffect(() => {
-    if (preview && state.phase === 'done') { setEnabled(false); setPreview(false); }
-  }, [preview, state.phase]);
+
   useEffect(() => {
     const listener = AppState.addEventListener('change', value => setForeground(value === 'active'));
     return () => listener.remove();
   }, []);
+
   useEffect(() => {
     if (!active) return;
     const listener = BackHandler.addEventListener('hardwareBackPress', () => true);
     return () => listener.remove();
   }, [active]);
-  useEffect(() => {
-    if (!active) return;
-    const step = ONBOARDING_STEPS[state.step];
-    if (!['workouts', 'nutrition', 'community', 'map', 'account'].includes(step.id) && path !== step.route)
-      router.navigate(step.route);
-  }, [active, state.step, path]);
+
   useEffect(() => {
     if (!active || !foreground) return;
     let alive = true;
     setTarget(null);
     revealed.current = null;
     const measure = () => {
-      const entry = registry.current.get(ONBOARDING_STEPS[state.step].id);
+      const step = ONBOARDING_STEPS[state.step];
+      if (!step) return;
+      const entry = registry.current.get(step.id);
       if (entry && revealed.current !== entry) { revealed.current = entry; entry.reveal?.(); }
       entry?.measure(rect => {
-      if (!alive) return;
-      const local = spotlightRect(rect, frame);
-      // On compact screens spotlight the visible top of an explanatory section so the card stays clear.
-      if (local && entry?.section) local.height = Math.min(local.height, Math.max(48, frame.height - 470));
-      setTarget(old => JSON.stringify(old) === JSON.stringify(local) ? old : local);
+        if (!alive) return;
+        const local = spotlightRect(rect, frame);
+        // On compact screens spotlight the visible top of an explanatory section so the card stays clear.
+        if (local && entry?.section) local.height = Math.min(local.height, Math.max(48, frame.height - 470));
+        setTarget(old => JSON.stringify(old) === JSON.stringify(local) ? old : local);
       });
     };
-    measure(); const timer = setInterval(measure, 250);
+    measure();
+    const timer = setInterval(measure, 250);
     return () => { alive = false; clearInterval(timer); };
   }, [active, foreground, state.step, version, frame]);
+
   useEffect(() => {
     if (!active || state.phase !== 'waiting') { pressing.current = false; return; }
-    dispatch({ type: 'ROUTE_READY', route: path });
+    dispatch({ type: 'ROUTE_READY', route: currentRoute });
     const timer = setTimeout(() => dispatch({ type: 'ACTION_FAILED' }), 5000);
     return () => clearTimeout(timer);
-  }, [active, state.phase, state.step, path]);
+  }, [active, state.phase, state.step, currentRoute, dispatch]);
+
   const act = (event: GestureResponderEvent) => {
     const current = stateRef.current;
     if (current.phase !== 'act' || !target || pressing.current) return;
-    const step = ONBOARDING_STEPS[current.step]; const entry = registry.current.get(step.id);
-    if (!entry) return;
+    const step = ONBOARDING_STEPS[current.step];
+    const entry = step ? registry.current.get(step.id) : undefined;
+    if (!step || !entry) return;
     pressing.current = true;
     dispatch({ type: 'TARGET', id: step.id });
     try { entry.press(event); } catch { dispatch({ type: 'ACTION_FAILED' }); }
   };
+
+  const stepIndexInPage = Math.max(0, pageSteps.indexOf(state.step));
+
   return <TargetContext.Provider value={context}>
     <View ref={root} collapsable={false} style={{ flex: 1 }} onLayout={measureRoot}>
       <View style={{ flex: 1 }} pointerEvents={active ? 'none' : 'auto'} accessibilityElementsHidden={active} importantForAccessibility={active ? 'no-hide-descendants' : 'auto'}>{children}</View>
       {active && frame.width > 0 && frame.height > 0 && <View style={[StyleSheet.absoluteFill, { zIndex: 10000, elevation: 10000 }]}>
-        <ForcedOnboardingOverlay state={state} target={target} width={frame.width} height={frame.height}
-          onRead={() => dispatch({ type: 'READ_NEXT' })} onTarget={act}
-          onClose={preview ? () => { setEnabled(false); setPreview(false); } : undefined} />
+        <ForcedOnboardingOverlay
+          state={state}
+          target={target}
+          width={frame.width}
+          height={frame.height}
+          stepNumber={stepIndexInPage + 1}
+          totalSteps={pageSteps.length}
+          onRead={() => dispatch({ type: 'READ_NEXT' })}
+          onTarget={act}
+          onClose={preview ? () => { setPreview(false); } : undefined}
+        />
       </View>}
     </View>
   </TargetContext.Provider>;

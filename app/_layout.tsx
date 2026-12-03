@@ -57,6 +57,19 @@ function WebPhoneFrame() {
   const [scale, setScale] = useState(frameScale);
   const [src] = useState(() => window.location.href);
   useEffect(() => {
+    // Coming back from a sign-in provider, the address carries the session (#access_token=... or ?code=...).
+    // The frame has already been given it through `src`; remove it from the visible address bar.
+    // The router can write the address back while it starts, so clean again once things have settled.
+    const clean = () => {
+      if (/[#&?](access_token|refresh_token|code|error_description)=/.test(window.location.href)) {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+    };
+    clean();
+    const timers = [300, 1000, 2500].map((ms) => setTimeout(clean, ms));
+    return () => timers.forEach(clearTimeout);
+  }, []);
+  useEffect(() => {
     const onResize = () => setScale(frameScale());
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);

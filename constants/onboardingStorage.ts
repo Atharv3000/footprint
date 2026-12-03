@@ -1,8 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { INITIAL_TUTORIAL, restoreTutorial, TutorialState, TUTORIAL_FLOW_VERSION } from './onboardingMachine';
+import { INITIAL_TUTORIAL, normalizeTutorialRoute, PAGE_TUTORIAL_ROUTES, restoreTutorial, TutorialState, TUTORIAL_FLOW_VERSION } from './onboardingMachine';
+
 export const TUTORIAL_INSTALL_KEY = '@footprint_forced_tour_v1';
 export const tutorialAccountKey = (id: string) => `@footprint_tutorial_account_v2_${encodeURIComponent(id.trim().toLowerCase())}`;
-type AccountTour = { version: 2; flowVersion: number; completed: boolean; progress?: TutorialState };
+type AccountTour = {
+  version: 2;
+  flowVersion: number;
+  completed: boolean;
+  completedPages?: string[];
+  progress?: TutorialState;
+};
 type InstallTour = { version: 1; eligible: boolean; completed: boolean; accountId?: string; progress?: TutorialState };
 let queue: Promise<unknown> = Promise.resolve();
 function ordered<T>(action: () => Promise<T>): Promise<T> {
@@ -28,7 +35,13 @@ export function enrollTutorialAccount(accountId: string): Promise<void> {
   return ordered(async () => {
     const key = tutorialAccountKey(accountId);
     if (await AsyncStorage.getItem(key)) return;
-    await AsyncStorage.setItem(key, JSON.stringify({ version: 2, flowVersion: TUTORIAL_FLOW_VERSION, completed: false, progress: INITIAL_TUTORIAL }));
+    await AsyncStorage.setItem(key, JSON.stringify({
+      version: 2,
+      flowVersion: TUTORIAL_FLOW_VERSION,
+      completed: false,
+      completedPages: [],
+      progress: INITIAL_TUTORIAL,
+    }));
   });
 }
 async function readAccount(accountId: string): Promise<AccountTour | null> {
@@ -39,7 +52,13 @@ async function readAccount(accountId: string): Promise<AccountTour | null> {
   }
   const legacy = await initializeUnlocked();
   if (!legacy.eligible || (legacy.accountId && legacy.accountId !== accountId)) return null;
-  const migrated: AccountTour = { version: 2, flowVersion: TUTORIAL_FLOW_VERSION, completed: legacy.completed, progress: INITIAL_TUTORIAL };
+  const migrated: AccountTour = {
+    version: 2,
+    flowVersion: TUTORIAL_FLOW_VERSION,
+    completed: legacy.completed,
+    completedPages: [],
+    progress: INITIAL_TUTORIAL,
+  };
   await AsyncStorage.setItem(key, JSON.stringify(migrated));
   // Bind unowned first-install eligibility once; other existing accounts remain undisturbed.
   if (!legacy.accountId) await AsyncStorage.setItem(TUTORIAL_INSTALL_KEY, JSON.stringify({ ...legacy, accountId }));
@@ -56,7 +75,39 @@ export function saveTutorialProgress(accountId: string, progress: TutorialState)
   return ordered(async () => {
     const record = await readAccount(accountId);
     if (!record || record.completed) return;
-    await AsyncStorage.setItem(tutorialAccountKey(accountId), JSON.stringify({ version: 2, flowVersion: TUTORIAL_FLOW_VERSION,
-      completed: progress.phase === 'done', progress: restoreTutorial(progress) }));
+    await AsyncStorage.setItem(tutorialAccountKey(accountId), JSON.stringify({
+      version: 2,
+      flowVersion: TUTORIAL_FLOW_VERSION,
+      completed: progress.phase === 'done',
+      completedPages: record.completedPages ?? [],
+      progress: restoreTutorial(progress),
+    }));
+  });
+}
+
+export function loadCompletedTutorialPages(accountId: string): Promise<string[] | null> {
+  return ordered(async () => {
+    const record = await readAccount(accountId);
+    if (!record || record.completed) return null;
+    return record.flowVersion === TUTORIAL_FLOW_VERSION ? (record.completedPages ?? []) : [];
+  });
+}
+
+export function markTutorialPageCompleted(accountId: string, route: string): Promise<string[]> {
+  return ordered(async () => {
+    const record = await readAccount(accountId);
+    if (!record) return [];
+    const normalized = normalizeTutorialRoute(route);
+    const prev = record.flowVersion === TUTORIAL_FLOW_VERSION ? (record.completedPages ?? []) : [];
+    const nextPages = prev.includes(normalized) ? prev : [...prev, normalized];
+    const allDone = PAGE_TUTORIAL_ROUTES.every(r => nextPages.includes(r));
+    await AsyncStorage.setItem(tutorialAccountKey(accountId), JSON.stringify({
+      version: 2,
+      flowVersion: TUTORIAL_FLOW_VERSION,
+      completed: allDone,
+      completedPages: nextPages,
+      progress: record.progress ?? INITIAL_TUTORIAL,
+    }));
+    return nextPages;
   });
 }
