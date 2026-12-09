@@ -1,0 +1,35 @@
+/**
+ * Feature flags for the coach version of Footprint.
+ *
+ * The coach app keeps one job: a short daily plan for people who are new to exercise. Everything that
+ * doesn't serve that job is switched off here rather than deleted, so any of it can come back by
+ * flipping a flag. The files for these features are untouched.
+ */
+export const COACH_MODE = true;
+
+export const FEATURES = {
+  /** The old seven-tab app (map, log, calorie tracker, community, profile). */
+  classicTabs: false,
+  /** The first-run tutorial that walks through the classic tabs. */
+  classicTutorial: false,
+  bodyFatScanner: false,
+  cameraRepCounter: false,
+  boxing: false,
+  muscleRanks: false,
+  sorenessMap: false,
+  racePredictor: false,
+  nutritionPet: false,
+  countryQuests: false,
+  calorieChallenges: false,
+  progressPhotos: false,
+  labelReceiptRecipeReaders: false,
+  qrFriendSharing: false,
+  /** Photo meal logging uses the AI server; it stays on as one of three ways to log a meal. */
+  photoMealLogging: true,
+} as const;
+
+export type FeatureName = keyof typeof FEATURES;
+
+export function isEnabled(name: FeatureName): boolean {
+  return FEATURES[name];
+}

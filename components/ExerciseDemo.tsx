@@ -1,11 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated as LegacyAnimated, AppState, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { AccessibilityInfo, AppState, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { exerciseVector } from '@/constants/exerciseVector';
 import { cancelAnimation, Easing, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { NativeExerciseFigure } from './NativeExerciseFigure';
-import { ExerciseFigure } from './ExerciseFigure';
+import { NativeExerciseFigure, PANEL } from './NativeExerciseFigure';
 import { useTheme } from '@/constants/ThemeContext';
 
 const Playback = createContext({ active: true, reduceMotion: false });
@@ -39,22 +38,28 @@ export function ExerciseDemo(props: Props) {
 
 const DemoPlayer = React.memo(function DemoPlayer({ imageUrl, name, size = 104, active = true, controls = false, radius = 12 }: Props) {
   const playback = useContext(Playback);
-  const { colors } = useTheme();
+  const { colors, theme } = useTheme();
+  const isDark = theme === 'dark';
   const demo = useMemo(() => exerciseVector(imageUrl), [imageUrl]);
   const progress = useSharedValue(0);
-  const staticProgress = useRef(new LegacyAnimated.Value(0)).current;
   const [paused, setPaused] = useState(false);
   const playing = active && playback.active && !playback.reduceMotion && !paused && !!demo;
   useEffect(() => {
-    if (!playing) return;
+    if (!playing) { if (!paused) progress.value = 0; return; }
+    // a rep at a coached tempo: a smooth lift, a beat at the top, a slower lowering, a beat at the bottom
+    const ease = Easing.bezier(0.45, 0, 0.3, 1);
     progress.value = demo?.cyclic
-      ? withRepeat(withSequence(withTiming(1, {duration:2600,easing:Easing.linear}), withTiming(0,{duration:0})), -1)
-      : withRepeat(withSequence(withTiming(1,{duration:1100,easing:Easing.inOut(Easing.sin)}),withDelay(250,withTiming(0,{duration:1100,easing:Easing.inOut(Easing.sin)})),withDelay(250,withTiming(0,{duration:0}))),-1);
+      ? withRepeat(withSequence(withTiming(1, { duration: 2600, easing: Easing.linear }), withTiming(0, { duration: 0 })), -1)
+      : withRepeat(withSequence(
+          withTiming(1, { duration: 1150, easing: ease }),
+          withDelay(380, withTiming(0, { duration: 1550, easing: ease })),
+          withDelay(420, withTiming(0, { duration: 0 })),
+        ), -1);
     return () => cancelAnimation(progress);
-  }, [playing, progress, demo]);
+  }, [playing, paused, progress, demo]);
   return <View style={{ width: size, height: size, borderRadius: radius, overflow: 'hidden', backgroundColor: colors.primaryBg }}>
     <View style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={`${name}, ${demo ? 'simplified animated movement illustration' : 'movement illustration unavailable'}`}>
-      {demo ? (playing || (paused && playback.active)) ? <NativeExerciseFigure demo={demo} progress={progress} size={size} color={colors.primary} /> : <ExerciseFigure demo={demo} progress={staticProgress} size={size} color={colors.primary} animate={false} />
+      {demo ? <NativeExerciseFigure demo={demo} progress={progress} size={size} color={colors.primary} outline={isDark ? PANEL.dark : PANEL.light} />
         : <View style={s.fallback}><Ionicons name="body-outline" size={Math.max(16,size*.3)} color={colors.textMuted} /></View>}
     </View>
     {controls && !!demo && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${paused ? 'Play' : 'Pause'} ${name} animation`} accessibilityHint={playback.reduceMotion ? 'Animation is disabled by your Reduce Motion setting' : 'A simplified movement illustration'} disabled={playback.reduceMotion} hitSlop={5} onPress={event => { event.stopPropagation(); setPaused(value => !value); }} style={[s.control, { opacity: playback.reduceMotion ? .55 : 1 }]}>

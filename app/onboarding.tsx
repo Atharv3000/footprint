@@ -10,11 +10,12 @@ import {
   ScrollView,
   Platform,
   Animated,
+  Easing,
   Dimensions,
   KeyboardAvoidingView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useAuth } from '@/constants/AuthContext';
 import { useTheme, BRAND_ROUNDED_FONT, BRAND_ROUNDED_FONT_EXTRA, BRAND_ROUNDED_FONT_SEMI } from '@/constants/ThemeContext';
@@ -33,9 +34,12 @@ import { UsernameAvailability, useUsernameCheck } from '@/components/UsernameAva
 import { AGE_PICKER_MIN, isAgeBlocked, isAgeConfirmed, isOldEnough, saveAgeBlock, saveAgeConfirmation } from '@/constants/ageConfirmation';
 import { getOrCreateMyUsername, setMyUsername } from '@/constants/socialEngine';
 import { loadWeightLogs, recordWeightLog } from '@/constants/workoutStorage';
+import { SETUP_ALL_STEPS } from '@/constants/coach/labels';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const TOTAL_STEPS = 5;
+// setup carries straight on into the plan steps (app/plan-setup.tsx), so the counter covers both
+const ALL_STEPS = SETUP_ALL_STEPS;
 
 export default function OnboardingScreen() {
   const screenInsets = useScreenInsets();
@@ -49,8 +53,11 @@ export default function OnboardingScreen() {
   const isDark = themeContext?.isDark ?? colors?.isDark ?? true;
 
   const scrollRef = useRef<any>(null);
-  const [currentStep, setCurrentStep] = useState(0);
-  const progressAnim = useRef(new Animated.Value(0)).current;
+  // coming back from the plan steps opens on the last page here
+  const params = useLocalSearchParams<{ step?: string }>();
+  const startStep = Math.min(TOTAL_STEPS - 1, Math.max(0, Number(params.step) || 0));
+  const [currentStep, setCurrentStep] = useState(startStep);
+  const progressAnim = useRef(new Animated.Value((startStep + 1) / ALL_STEPS)).current;
   const [saving, setSaving] = useState(false);
 
   // Preference: Units
@@ -116,8 +123,20 @@ export default function OnboardingScreen() {
     if (Number.isFinite(typed)) setStepsGoal(Math.min(60000, Math.max(1000, typed)));
     setStepsDraft(null);
   };
-  const [distanceOpen, setDistanceOpen] = useState(false);
   const distanceGoalKm = customDistanceKm ?? distanceForSteps(stepsGoal);
+  const distanceShown = isUS ? (distanceGoalKm / 1.60934).toFixed(1) : distanceGoalKm.toFixed(1);
+  // Typing a custom distance goal (in the unit shown): the number turns into a text field while edited.
+  const [distanceDraft, setDistanceDraft] = useState<string | null>(null);
+  const commitDistanceDraft = () => {
+    if (distanceDraft === null) return;
+    const typed = parseFloat(distanceDraft);
+    if (Number.isFinite(typed) && typed > 0) {
+      const km = Math.min(80, Math.max(0.5, isUS ? typed * 1.60934 : typed));
+      // typing what the steps already give keeps it following the steps
+      setCustomDistanceKm(Math.abs(km - distanceForSteps(stepsGoal)) < 0.05 ? null : km);
+    }
+    setDistanceDraft(null);
+  };
   const usernameStatus = useUsernameCheck(user?.id, usernameInput);
 
   // Load last saved weight entry on mount
@@ -162,11 +181,12 @@ export default function OnboardingScreen() {
   };
 
   const animateProgress = (step: number) => {
-    Animated.spring(progressAnim, {
-      toValue: (step + 1) / TOTAL_STEPS,
+    // fills (or empties) the bar over the same time the page slides across, instead of flipping at once
+    Animated.timing(progressAnim, {
+      toValue: (step + 1) / ALL_STEPS,
+      duration: 420,
+      easing: Easing.inOut(Easing.cubic),
       useNativeDriver: false,
-      tension: 80,
-      friction: 12,
     }).start();
   };
 
@@ -229,10 +249,11 @@ export default function OnboardingScreen() {
         await recordWeightLog(user.id, canonicalCurrentKg).catch(() => {});
       }
 
-      router.replace('/(tabs)');
+      // straight on to the plan steps: one setup, not two
+      router.replace({ pathname: '/plan-setup', params: { flow: 'setup' } });
     } catch (e) {
       console.error('Onboarding save failed', e);
-      router.replace('/(tabs)');
+      router.replace({ pathname: '/plan-setup', params: { flow: 'setup' } });
     }
     setSaving(false);
   };
@@ -260,10 +281,6 @@ export default function OnboardingScreen() {
     handleNext();
   };
 
-  const progressWidth = progressAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0%', '100%'],
-  });
 
   const stepLabels = ['Current Weight', 'Target Weight', 'Goal Pace', 'Body & Stats', 'Profile & Steps'];
 
@@ -297,12 +314,9 @@ export default function OnboardingScreen() {
     <View style={[styles.container, { backgroundColor: colors?.background || '#09090b' }]}>
       {/* Top Header */}
       <View style={safeStyles.header}>
-        <View style={styles.logoMark}>
-          <Ionicons name="scale-outline" size={20} color={colors?.primary || '#a3e635'} />
-        </View>
         <View style={styles.stepInfo}>
           <Text style={[styles.stepLabel, { color: colors?.textMuted || '#71717a' }]}>
-            Step {currentStep + 1} of {TOTAL_STEPS}
+            Step {currentStep + 1} of {ALL_STEPS}
           </Text>
           <Text style={[styles.stepName, { color: colors?.text || '#ffffff' }]} numberOfLines={1}>
             {stepLabels[currentStep]}
@@ -334,18 +348,30 @@ export default function OnboardingScreen() {
       </View>
 
       {/* Progress: one notch per step, filled up to the current step */}
-      <View style={styles.notchRow} accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: TOTAL_STEPS, now: currentStep + 1 }}>
-        {Array.from({ length: TOTAL_STEPS }, (_, i) => (
-          <View
-            key={i}
-            style={[styles.notch, { backgroundColor: i <= currentStep ? colors?.primary || '#a3e635' : colors?.border || '#242429' }]}
-          />
+      <View style={styles.notchRow} accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: ALL_STEPS, now: currentStep + 1 }}>
+        {Array.from({ length: ALL_STEPS }, (_, i) => (
+          <View key={i} style={[styles.notch, { backgroundColor: colors?.border || '#242429' }]}>
+            <Animated.View
+              style={[
+                styles.notchFill,
+                {
+                  backgroundColor: colors?.primary || '#a3e635',
+                  width: progressAnim.interpolate({
+                    inputRange: [i / ALL_STEPS, (i + 1) / ALL_STEPS],
+                    outputRange: ['0%', '100%'],
+                    extrapolate: 'clamp',
+                  }),
+                },
+              ]}
+            />
+          </View>
         ))}
       </View>
 
       {/* Scrollable Step Pages */}
       <ScrollView
         ref={scrollRef}
+        onLayout={() => { if (startStep) scrollRef.current?.scrollTo({ x: startStep * SCREEN_WIDTH, animated: false }); }}
         horizontal
         pagingEnabled
         scrollEnabled={false}
@@ -560,10 +586,7 @@ export default function OnboardingScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <ScrollView contentContainerStyle={styles.stepContent} keyboardShouldPersistTaps="handled">
-            <Text style={[styles.stepTitle, { color: colors?.text }]}>Finalize your profile</Text>
-            <Text style={[styles.stepSubtitle, { color: colors?.textSecondary }]}>
-              Set your walker identity and your daily steps and distance goals.
-            </Text>
+            <Text style={[styles.stepTitle, { color: colors?.text, marginBottom: 14 }]}>Finalize your profile</Text>
 
             <View style={styles.fieldGroup}>
               <Text style={[styles.fieldLabel, { color: colors?.textMuted }]}>Display name</Text>
@@ -639,10 +662,22 @@ export default function OnboardingScreen() {
                   <RollingNumber value={stepsGoal.toLocaleString()} style={[styles.goalNumber, { color: colors?.primary }]} />
                 </TouchableOpacity>
               )}
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={[styles.goalUnit, { color: colors?.textMuted }]}>steps / day</Text>
-                <Ionicons name="pencil" size={11} color={colors?.textMuted} style={{ marginTop: 2 }} />
-              </View>
+              <Text style={[styles.goalUnit, { color: colors?.textMuted }]}>steps / day</Text>
+              {/* edit button in the card's corner: type your own goal */}
+              <TouchableOpacity
+                style={[styles.cornerEditBtn, { backgroundColor: colors?.surfaceSecondary }]}
+                onPress={() => {
+                  Haptics.selectionAsync().catch(() => {});
+                  if (stepsDraft === null) setStepsDraft(String(stepsGoal));
+                  else commitStepsDraft();
+                }}
+                activeOpacity={0.7}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                accessibilityLabel={stepsDraft === null ? 'Edit daily steps goal' : 'Done editing daily steps goal'}
+              >
+                <Ionicons name={stepsDraft === null ? 'pencil' : 'checkmark'} size={14} color={colors?.textSecondary} />
+              </TouchableOpacity>
             </View>
 
             <View style={styles.presetsRow}>
@@ -667,68 +702,6 @@ export default function OnboardingScreen() {
               ))}
             </View>
 
-            {/* Daily distance goal: one compact row. Pegged to the steps unless the user opens it and picks their own. */}
-            <TouchableOpacity
-              style={[styles.distanceRow, { backgroundColor: colors?.surface }]}
-              onPress={() => {
-                Haptics.selectionAsync().catch(() => {});
-                setDistanceOpen((open) => !open);
-              }}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="Daily distance goal"
-              accessibilityState={{ expanded: distanceOpen }}
-            >
-              <Ionicons name="navigate-outline" size={18} color={colors?.primary} />
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.distanceTitle, { color: colors?.text }]}>Daily distance goal</Text>
-                <Text style={[styles.distanceSub, { color: colors?.textMuted }]}>
-                  {customDistanceKm === null ? 'From your steps and height' : 'Your own goal'}
-                </Text>
-              </View>
-              <RollingNumber
-                value={isUS ? (distanceGoalKm / 1.60934).toFixed(1) : distanceGoalKm.toFixed(1)}
-                style={[styles.distanceValue, { color: colors?.primary }]}
-              />
-              <Text style={[styles.distanceUnit, { color: colors?.textMuted }]}>{isUS ? 'mi' : 'km'}</Text>
-              <Ionicons name={distanceOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors?.textMuted} />
-            </TouchableOpacity>
-
-            {distanceOpen && (
-              <View style={styles.presetsRow}>
-                <TouchableOpacity
-                  style={[styles.presetChip, { backgroundColor: colors?.surfaceSecondary }, customDistanceKm === null && { backgroundColor: colors?.primary }]}
-                  onPress={() => {
-                    Haptics.selectionAsync().catch(() => {});
-                    setCustomDistanceKm(null);
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <Text style={[styles.presetChipText, { color: customDistanceKm === null ? (isDark ? '#09090b' : '#ffffff') : colors?.textSecondary }]}>
-                    Match steps
-                  </Text>
-                </TouchableOpacity>
-                {(isUS ? [2, 3, 4, 5, 6] : [3, 5, 6, 8, 10]).map((preset) => {
-                  const km = isUS ? preset * 1.60934 : preset;
-                  const selected = customDistanceKm !== null && Math.abs(customDistanceKm - km) < 0.05;
-                  return (
-                    <TouchableOpacity
-                      key={preset}
-                      style={[styles.presetChip, { backgroundColor: colors?.surfaceSecondary }, selected && { backgroundColor: colors?.primary }]}
-                      onPress={() => {
-                        Haptics.selectionAsync().catch(() => {});
-                        setCustomDistanceKm(km);
-                      }}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={[styles.presetChipText, { color: selected ? (isDark ? '#09090b' : '#ffffff') : colors?.textSecondary }]}>
-                        {preset} {isUS ? 'mi' : 'km'}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            )}
 
           </ScrollView>
         </KeyboardAvoidingView>
@@ -748,9 +721,9 @@ export default function OnboardingScreen() {
           activeOpacity={0.85}
         >
           <Text style={[styles.nextBtnText, { color: isDark ? '#09090b' : '#ffffff' }]}>
-            {currentStep === TOTAL_STEPS - 1 ? (saving ? 'Setting up...' : "Let's Go!") : 'Continue'}
+            {currentStep === TOTAL_STEPS - 1 && saving ? 'Saving…' : 'Continue'}
           </Text>
-          <Ionicons name={currentStep === TOTAL_STEPS - 1 ? 'checkmark-circle' : 'arrow-forward'} size={18} color={isDark ? '#09090b' : '#ffffff'} />
+          <Ionicons name="arrow-forward" size={18} color={isDark ? '#09090b' : '#ffffff'} />
         </TouchableOpacity>
       </View>
     </View>
@@ -785,7 +758,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   notchRow: { flexDirection: 'row', gap: 6, marginHorizontal: 20 },
-  notch: { flex: 1, height: 6, borderRadius: 3 },
+  notch: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden' },
+  notchFill: { height: '100%', borderRadius: 3 },
   stepName: { fontFamily: BRAND_ROUNDED_FONT_SEMI, fontSize: 15, fontWeight: 'normal', marginTop: 1 },
   stepContent: {
     padding: 24,
@@ -845,6 +819,9 @@ const styles = StyleSheet.create({
   distanceSub: { fontSize: 12, marginTop: 1 },
   distanceValue: { fontFamily: BRAND_ROUNDED_FONT, fontSize: 20, lineHeight: 24, fontWeight: 'normal' },
   distanceUnit: { fontSize: 13, fontWeight: '500', marginLeft: -4 },
+  distanceInput: { minWidth: 44, textAlign: 'right', padding: 0, outlineStyle: 'none' } as any,
+  inlineEditBtn: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  cornerEditBtn: { position: 'absolute', top: 10, right: 10, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   paceDialWrap: { alignItems: 'stretch', marginTop: 4 },
   paceReadoutRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 8 },
   paceNumber: { fontFamily: BRAND_ROUNDED_FONT_EXTRA, fontSize: 54, lineHeight: 62, fontWeight: 'normal', letterSpacing: -1 },

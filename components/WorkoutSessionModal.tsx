@@ -1,6 +1,7 @@
 import { DEFAULT_REST_SECONDS, MAX_REST_SECONDS, REST_PRESETS, formatRestInterval, loadRestInterval, normalizeRestSeconds, saveRestInterval } from '@/constants/workoutRest';
 import { completedWorkoutEntries } from '@/constants/workoutSessionLogging';
 import { ExerciseDemo } from '@/components/ExerciseDemo';
+import { InteractiveScaleRuler } from '@/components/InteractiveScaleRuler';
 import { AppModal as Modal } from '@/components/AppModal';
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
@@ -280,178 +281,32 @@ const SessionExerciseCard = React.memo(function SessionExerciseCard({item, exInd
                             </View>
                           </View>
 
-                          {/* Reps and Weight Steppers with Vertically Scrollable Pickers & Direct Inputs */}
-                          <View style={styles.steppersRow}>
-                            {/* Reps vertical scroll box */}
-                            <View style={[styles.stepperBox, { backgroundColor: colors.surfaceElevated }]}>
-                              <TouchableOpacity
-                                onPress={() => adjustReps(exIndex, setIndex, -1)}
-                                style={styles.stepTouch}
-                                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                              >
-                                <Ionicons name="remove" size={17} color={colors.text} />
-                              </TouchableOpacity>
-
-                              <View style={styles.wheelViewport}>
-                                <View
-                                  style={[
-                                    styles.wheelCenterHighlight,
-                                    {
-                                      backgroundColor: colors.primary + '18',
-                                      borderColor: colors.primary,
-                                    },
-                                  ]}
-                                  pointerEvents="none"
-                                />
-                                <ScrollView
-                                  showsVerticalScrollIndicator={false}
-                                  snapToInterval={36}
-                                  decelerationRate="fast"
-                                  nestedScrollEnabled
-                                  contentContainerStyle={styles.wheelContent}
-                                >
-                                  {[-2, -1, 0, 1, 2].map((offset) => {
-                                    const val = Math.max(1, set.reps + offset);
-                                    const isCenter = offset === 0;
-                                    if (isCenter) {
-                                      return (
-                                        <View key={offset} style={[styles.wheelItem, styles.wheelItemActive]}>
-                                          <TextInput
-                                            keyboardType="number-pad"
-                                            value={String(set.reps)}
-                                            onChangeText={(txt) => setDirectReps(exIndex, setIndex, txt)}
-                                            style={[
-                                              styles.wheelInputText,
-                                              {
-                                                color: colors.primary,
-                                              },
-                                            ]}
-                                            selectTextOnFocus
-                                          />
-                                        </View>
-                                      );
-                                    }
-                                    return (
-                                      <TouchableOpacity
-                                        key={offset}
-                                        style={styles.wheelItem}
-                                        onPress={() => adjustReps(exIndex, setIndex, offset)}
-                                      >
-                                        <Text
-                                          style={[
-                                            styles.wheelItemText,
-                                            {
-                                              color: colors.textMuted,
-                                              fontSize: 13,
-                                              fontWeight: '500',
-                                              opacity: 0.45,
-                                            },
-                                          ]}
-                                        >
-                                          {val}
-                                        </Text>
-                                      </TouchableOpacity>
-                                    );
-                                  })}
-                                </ScrollView>
-                              </View>
-
-                              <Text style={[styles.unitOutsideLabel, { color: colors.textMuted }]}>REPS</Text>
-
-                              <TouchableOpacity
-                                onPress={() => adjustReps(exIndex, setIndex, 1)}
-                                style={styles.stepTouch}
-                                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                              >
-                                <Ionicons name="add" size={17} color={colors.text} />
-                              </TouchableOpacity>
+                          {/* Reps and weight: the same warped dials as setup, side by side */}
+                          <View style={styles.dialsRow}>
+                            <View style={[styles.dialCell, { backgroundColor: colors.surfaceElevated }]}>
+                              <InteractiveScaleRuler
+                                compact
+                                value={Math.max(1, set.reps)}
+                                min={1}
+                                max={100}
+                                step={1}
+                                unit="reps"
+                                onValueChange={(v) => setDirectReps(exIndex, setIndex, String(v))}
+                                accentColor={colors.primary}
+                              />
                             </View>
-
-                            {/* Weight vertical scroll box */}
-                            <View style={[styles.stepperBox, { backgroundColor: colors.surfaceElevated }]}>
-                              <TouchableOpacity
-                                onPress={() => adjustWeight(exIndex, setIndex, -5)}
-                                style={styles.stepTouch}
-                                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                              >
-                                <Ionicons name="remove" size={17} color={colors.text} />
-                              </TouchableOpacity>
-
-                              <View style={styles.wheelViewport}>
-                                <View
-                                  style={[
-                                    styles.wheelCenterHighlight,
-                                    {
-                                      backgroundColor: colors.primary + '18',
-                                      borderColor: colors.primary,
-                                    },
-                                  ]}
-                                  pointerEvents="none"
-                                />
-                                <ScrollView
-                                  showsVerticalScrollIndicator={false}
-                                  snapToInterval={36}
-                                  decelerationRate="fast"
-                                  nestedScrollEnabled
-                                  contentContainerStyle={styles.wheelContent}
-                                >
-                                  {[-10, -5, 0, 5, 10].map((offset) => {
-                                    const val = Math.max(0, set.weight + offset);
-                                    const isCenter = offset === 0;
-                                    if (isCenter) {
-                                      return (
-                                        <View key={offset} style={[styles.wheelItem, styles.wheelItemActive]}>
-                                          <TextInput
-                                            keyboardType="decimal-pad"
-                                            value={String(set.weight)}
-                                            onChangeText={(txt) => setDirectWeight(exIndex, setIndex, txt)}
-                                            style={[
-                                              styles.wheelInputText,
-                                              {
-                                                color: colors.primary,
-                                              },
-                                            ]}
-                                            selectTextOnFocus
-                                          />
-                                        </View>
-                                      );
-                                    }
-                                    return (
-                                      <TouchableOpacity
-                                        key={offset}
-                                        style={styles.wheelItem}
-                                        onPress={() => adjustWeight(exIndex, setIndex, offset)}
-                                      >
-                                        <Text
-                                          style={[
-                                            styles.wheelItemText,
-                                            {
-                                              color: colors.textMuted,
-                                              fontSize: 13,
-                                              fontWeight: '500',
-                                              opacity: 0.45,
-                                            },
-                                          ]}
-                                        >
-                                          {val}
-                                        </Text>
-                                      </TouchableOpacity>
-                                    );
-                                  })}
-                                </ScrollView>
-                              </View>
-
-                              <Text style={[styles.unitOutsideLabel, { color: colors.textMuted }]}>
-                                {weightUnit.toUpperCase()}
-                              </Text>
-
-                              <TouchableOpacity
-                                onPress={() => adjustWeight(exIndex, setIndex, 5)}
-                                style={styles.stepTouch}
-                                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                              >
-                                <Ionicons name="add" size={17} color={colors.text} />
-                              </TouchableOpacity>
+                            <View style={[styles.dialCell, { backgroundColor: colors.surfaceElevated }]}>
+                              <InteractiveScaleRuler
+                                compact
+                                value={set.weight}
+                                min={0}
+                                max={weightUnit === 'kg' ? 400 : 900}
+                                step={weightUnit === 'kg' ? 0.5 : 1}
+                                majorEvery={weightUnit === 'kg' ? 10 : 10}
+                                unit={weightUnit}
+                                onValueChange={(v) => setDirectWeight(exIndex, setIndex, String(v))}
+                                accentColor={colors.primary}
+                              />
                             </View>
                           </View>
                           <TouchableOpacity
@@ -1173,7 +1028,8 @@ export function WorkoutSessionModal({
         <ScrollView
           keyboardShouldPersistTaps="handled"
           scrollEnabled={!embedded}
-          style={[styles.scrollList, embedded && { flex: 0 }]}
+          // embedded: size to the content (plain `flex: 0` collapsed the list to 0 px tall on web)
+          style={[styles.scrollList, embedded && { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' }]}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
@@ -1756,6 +1612,8 @@ export function WorkoutSessionModal({
 }
 
 const styles = StyleSheet.create({
+  dialsRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  dialCell: { flex: 1, borderRadius: 16, paddingTop: 10, paddingBottom: 2, overflow: 'hidden' },
   multiplierCircle: {
     width: 32,
     height: 32,

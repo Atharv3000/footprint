@@ -1,6 +1,6 @@
 import { buildWorkoutRoutine } from '@/constants/workoutRoutineDraft';
 import { TutorialAnchor, TutorialScrollView } from "@/components/FirstRunTutorial";
-import { WorkoutStartPanel } from '@/components/WorkoutStartPanel';
+import { WorkoutStartPanel, SplitPillButton } from '@/components/WorkoutStartPanel';
 import { WorkoutRankProgress } from '@/components/WorkoutRankProgress';
 import { ExerciseDemo, ExerciseDemoProvider } from '@/components/ExerciseDemo';
 import { useScreenInsets } from '@/constants/useScreenInsets';
@@ -21,6 +21,7 @@ import {
   LayoutAnimation,
   UIManager,
   Keyboard,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -1628,8 +1629,15 @@ export default function LogScreen() {
         keyboardShouldPersistTaps="handled"
       >
         {/* Header matching modern aesthetic */}
-        <View style={[styles.header, { paddingTop: screenInsets.top + 16 }]}>
+        <View style={[styles.header, { paddingTop: screenInsets.top + 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
           <Text style={[styles.screenTitle, { color: colors.text }]}>Fitness Log</Text>
+          <SplitPillButton
+            label={orderedSplitRoutines.length > 0 ? `${orderedSplitRoutines.length}-Day Split` : 'Split'}
+            onPress={() => {
+              Haptics.selectionAsync().catch(() => {});
+              setSplitModalVisible(true);
+            }}
+          />
         </View>
 
         {/* ── 3 SEPARATE QUICK ACTION BUTTONS ── */}
@@ -1657,29 +1665,6 @@ export default function LogScreen() {
           ))}
         </TutorialAnchor>
 
-        {/* Individual Exercise Log Button (no border, opens legacy individual logger) */}
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Individual Log"
-          style={[
-            styles.individualLogBtn,
-            { backgroundColor: colors.surfaceElevated },
-          ]}
-          onPress={() => {
-            Haptics.selectionAsync().catch(() => {});
-            setShowLegacyLogModal(true);
-          }}
-          activeOpacity={0.8}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Ionicons name="barbell-outline" size={18} color={colors.primary} />
-            <Text style={[styles.quickActionTitle, { color: colors.text, fontSize: 13.5 }]}>
-              Individual Log
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
-        </TouchableOpacity>
-
         {batchSuccessMsg && <View style={styles.successTextRowBelowDays}>
           <Text style={[styles.loggedTextPlain, { color: colors.text }]}>{batchSuccessMsg}</Text>
           {lastLoggedIds.length > 0 && <TouchableOpacity onPress={triggerUndo}><Text style={styles.blueUndoTextOnly}>Undo</Text></TouchableOpacity>}
@@ -1691,16 +1676,36 @@ export default function LogScreen() {
               routines={orderedSplitRoutines}
               logs={allLogs}
               initialIndex={currentSplitIndex}
-              splitLabel={orderedSplitRoutines.length > 0 ? `${orderedSplitRoutines.length}-Day Split` : 'Split'}
-              onOpenSplit={() => {
-                Haptics.selectionAsync().catch(() => {});
-                setSplitModalVisible(true);
-              }}
               onSelectRoutine={setActiveSessionRoutine}
               onCreateRoutine={openCreateRoutineModal}
             />
           )}
         </TutorialAnchor>
+
+        {/* Individual Exercise Log Button, right under the next-session day card */}
+        {!activeSessionRoutine && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Individual Log"
+            style={[
+              styles.individualLogBtn,
+              { backgroundColor: colors.surfaceElevated, marginTop: 20 }, // same gap as tools row -> day card
+            ]}
+            onPress={() => {
+              Haptics.selectionAsync().catch(() => {});
+              setShowLegacyLogModal(true);
+            }}
+            activeOpacity={0.8}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Ionicons name="barbell-outline" size={18} color={colors.primary} />
+              <Text style={[styles.quickActionTitle, { color: colors.text, fontSize: 13.5 }]}>
+                Individual Log
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+          </TouchableOpacity>
+        )}
         {activeSessionRoutine && (
           <WorkoutSessionModal
             key={activeSessionRoutine?.id || 'no-workout'}
@@ -1710,10 +1715,17 @@ export default function LogScreen() {
             allLogs={allLogs}
             userId={userId}
             weightUnit={effectiveWeightUnit}
-            onClose={() => Alert.alert('Close workout?', 'Unsaved sets will be discarded.', [
-              { text: 'Keep workout', style: 'cancel' },
-              { text: 'Close', style: 'destructive', onPress: () => setActiveSessionRoutine(null) },
-            ])}
+            onClose={() => {
+              // Alert.alert with buttons shows nothing on web, so the browser uses its own confirm box.
+              if (Platform.OS === 'web') {
+                if (window.confirm('Close workout? Unsaved sets will be discarded.')) setActiveSessionRoutine(null);
+                return;
+              }
+              Alert.alert('Close workout?', 'Unsaved sets will be discarded.', [
+                { text: 'Keep workout', style: 'cancel' },
+                { text: 'Close', style: 'destructive', onPress: () => setActiveSessionRoutine(null) },
+              ]);
+            }}
             onFinishSession={async (count, ids) => {
               const finishedId = activeSessionRoutine.id;
               setLastLoggedIds(ids);

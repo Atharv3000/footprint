@@ -29,6 +29,8 @@ export interface InteractiveScaleRulerProps {
   /** Long, labelled tick every this many units (default 10), and a medium tick every `midEvery` (default 5). */
   majorEvery?: number;
   midEvery?: number;
+  /** Smaller number and shorter dial, for dials that sit inside a card (two can share a row). */
+  compact?: boolean;
 }
 
 const TICK_WIDTH = 12; // width per whole unit tick
@@ -101,13 +103,28 @@ const ROLL_MS = 200;
  * slot while the new one comes in through the other, both moving together and cross-fading, and both
  * clipped by the slot. Going up, digits move upward (like a counter); going down, downward.
  */
-function RollingDigit({ char, direction, style, width, height }: { char: string; direction: number; style: StyleProp<TextStyle>; width?: number; height: number }) {
-  const [pair, setPair] = useState<{ cur: string; prev: string | null; dir: number }>({ cur: char, prev: null, dir: 1 });
+function RollingDigit({ char, direction, style, width, height, enter, leaving, maxSpan }: {
+  char: string; direction: number; style: StyleProp<TextStyle>; width?: number; height: number;
+  /** a digit the number just gained: it opens its slot and blurs in instead of popping in */
+  enter?: boolean;
+  /** a digit the number just lost: its slot closes while it blurs out */
+  leaving?: boolean;
+  maxSpan: number;
+}) {
+  const [pair, setPair] = useState<{ cur: string; prev: string | null; dir: number }>(() => ({ cur: char, prev: enter ? '' : null, dir: direction }));
   if (pair.cur !== char) {
     // derived state: remember the digit being replaced so it can slide out
     setPair({ cur: char, prev: pair.cur, dir: direction });
   }
   const progress = useRef(new Animated.Value(1)).current;
+  // how open the slot is (1 = its full width); only gained and lost digits change it
+  const span = useRef(new Animated.Value(enter ? 0 : 1)).current;
+  useEffect(() => {
+    if (!enter && !leaving) return;
+    span.stopAnimation();
+    Animated.timing(span, { toValue: leaving ? 0 : 1, duration: ROLL_MS * 1.6, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leaving]);
   useEffect(() => {
     if (pair.prev === null) return;
     progress.stopAnimation();
@@ -118,7 +135,15 @@ function RollingDigit({ char, direction, style, width, height }: { char: string;
   const travel = reelPitch(style, height); // same ticker pitch as the dial readout
   const d = pair.dir;
   return (
-    <View style={[rollStyles.slot, { height, overflow: 'hidden' }, width ? { width } : null, WEB_WINDOW]}>
+    <Animated.View
+      style={[
+        rollStyles.slot,
+        { height, overflow: 'hidden' },
+        width ? { width } : null,
+        { maxWidth: span.interpolate({ inputRange: [0, 1], outputRange: [0, maxSpan] }) },
+        WEB_WINDOW,
+      ]}
+    >
       {pair.prev !== null && (
         <Animated.Text
           style={[
@@ -147,7 +172,7 @@ function RollingDigit({ char, direction, style, width, height }: { char: string;
       >
         {pair.cur}
       </Animated.Text>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -160,30 +185,65 @@ export function RollingNumber({ value, style }: { value: number | string; style?
   const text = String(value);
   const prev = useRef(text);
   const dir = useRef(1);
+  // leading characters the number just lost (10,000 -> 8,000): kept briefly so they can blur out
+  const leavingRef = useRef<string[]>([]);
+  const mounted = useRef(false);
+  const [, bump] = useState(0);
   if (prev.current !== text) {
-    const a = Number(prev.current);
-    const b = Number(text);
+    const a = Number(prev.current.replace(/,/g, ''));
+    const b = Number(text.replace(/,/g, ''));
     dir.current = Number.isFinite(a) && Number.isFinite(b) ? (b >= a ? 1 : -1) : 1;
+    const lost = prev.current.length - text.length;
+    leavingRef.current = lost > 0 ? prev.current.slice(0, lost).split('') : [];
     prev.current = text;
   }
+  useEffect(() => {
+    mounted.current = true;
+  }, []);
+  useEffect(() => {
+    if (!leavingRef.current.length) return;
+    const t = setTimeout(() => {
+      leavingRef.current = [];
+      bump((n) => n + 1);
+    }, ROLL_MS * 1.6 + 40);
+    return () => clearTimeout(t);
+  }, [text]);
   const flat = (StyleSheet.flatten(style) || {}) as TextStyle;
   const fontSize = (flat.fontSize as number) || 24;
   const height = Math.ceil((flat.lineHeight as number) || fontSize * 1.18);
   const digitStyle = [style, rollStyles.digit, { lineHeight: height }];
   const [slotWidth, measureEl] = useDigitSlotWidth(digitStyle, fontSize);
   const chars = text.split('');
+  const lost = leavingRef.current;
+  const total = lost.length + chars.length;
+  const maxSpan = Math.max(slotWidth || 0, fontSize);
   return (
     <View style={rollStyles.row} accessible accessibilityLabel={text}>
       {measureEl}
+      {lost.map((ch, i) => (
+        // same key it had while shown, so it is the same slot closing rather than a new one
+        <RollingDigit
+          key={total - i}
+          char=""
+          leaving
+          direction={dir.current}
+          style={digitStyle}
+          height={height}
+          width={/\d/.test(ch) ? slotWidth : undefined}
+          maxSpan={maxSpan}
+        />
+      ))}
       {chars.map((ch, i) => (
         // keyed from the right so the ones digit keeps its slot when the number gains or loses a digit
         <RollingDigit
           key={chars.length - i}
           char={ch}
+          enter={mounted.current}
           direction={dir.current}
           style={digitStyle}
           height={height}
           width={/\d/.test(ch) ? slotWidth : undefined}
+          maxSpan={maxSpan}
         />
       ))}
     </View>
@@ -315,7 +375,7 @@ function OdometerColumn({ pos, style, width, height }: { pos: Animated.AnimatedI
  * whole readout slides half a digit so it stays centred when a digit appears or disappears.
  * `children` is the unit label, which moves with the number.
  */
-function DialReadout({ scrollX, min, max, style, children }: { scrollX: Animated.Value; min: number; max: number; style: StyleProp<TextStyle>; children?: React.ReactNode }) {
+function DialReadout({ scrollX, min, max, style, children, compact = false }: { scrollX: Animated.Value; min: number; max: number; style: StyleProp<TextStyle>; children?: React.ReactNode; compact?: boolean }) {
   const flat = (StyleSheet.flatten(style) || {}) as TextStyle;
   const fontSize = (flat.fontSize as number) || 24;
   const height = Math.ceil((flat.lineHeight as number) || fontSize * 1.18);
@@ -346,7 +406,7 @@ function DialReadout({ scrollX, min, max, style, children }: { scrollX: Animated
 
   const translateX = nodes.shift ? Animated.multiply(nodes.shift, width) : 0;
   return (
-    <Animated.View style={[styles.readoutRow, { transform: [{ translateX }] }]}>
+    <Animated.View style={[styles.readoutRow, compact && styles.readoutRowCompact, { transform: [{ translateX }] }]}>
       <View style={rollStyles.row}>
         {measureEl}
         {nodes.cols.map((c) => (
@@ -368,8 +428,8 @@ function DialReadout({ scrollX, min, max, style, children }: { scrollX: Animated
  * toward the edges. Everything is driven by the scroll position, on the UI thread on phones.
  */
 const WarpTick = React.memo(function WarpTick({
-  val, x, scrollX, radius, isDark, label, majorEvery, midEvery,
-}: { val: number; x: number; scrollX: Animated.Value; radius: number; isDark: boolean; label?: string; majorEvery: number; midEvery: number }) {
+  val, x, scrollX, radius, isDark, label, majorEvery, midEvery, compact = false,
+}: { val: number; x: number; scrollX: Animated.Value; radius: number; isDark: boolean; label?: string; majorEvery: number; midEvery: number; compact?: boolean }) {
   const isMajor = val % midEvery === 0;
   const isSuperMajor = val % majorEvery === 0;
   const r = Math.max(radius, 60);
@@ -388,7 +448,7 @@ const WarpTick = React.memo(function WarpTick({
         style={[
           styles.tickLine,
           {
-            height: isSuperMajor ? 32 : isMajor ? 22 : 12,
+            height: (isSuperMajor ? 32 : isMajor ? 22 : 12) * (compact ? 0.72 : 1),
             width: isSuperMajor ? 2.5 : isMajor ? 2 : 1,
             backgroundColor: isSuperMajor ? (isDark ? '#cbd5e1' : '#475569') : isMajor ? (isDark ? '#a1a1aa' : '#52525b') : (isDark ? '#52525b' : '#c4c4cc'),
             transform: [{ scaleY }],
@@ -398,7 +458,7 @@ const WarpTick = React.memo(function WarpTick({
       />
       {isSuperMajor && (
         // fixed-width box: a single-line Text on web is capped to its 12 px parent and showed "1.."
-        <Animated.View pointerEvents="none" style={[styles.tickNumberBox, { transform: [{ scale: labelScale }] }]}>
+        <Animated.View pointerEvents="none" style={[styles.tickNumberBox, compact && { top: 40 }, { transform: [{ scale: labelScale }] }]}>
           <Text style={[styles.tickNumber, { color: isDark ? '#a1a1aa' : '#6b7280' }]}>{label ?? val}</Text>
         </Animated.View>
       )}
@@ -420,6 +480,7 @@ export function InteractiveScaleRuler({
   formatTick,
   majorEvery = 10,
   midEvery = 5,
+  compact = false,
 }: InteractiveScaleRulerProps) {
   const themeContext = useTheme();
   const colors = themeContext?.colors;
@@ -552,27 +613,27 @@ export function InteractiveScaleRuler({
   );
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, compact && styles.containerCompact]}>
       {/* Big Digital Readout */}
       {!hideReadout && (
         step === 1 && min >= 0 ? (
           // follows the dial position continuously (digits blend into each other while it moves)
           <View accessible accessibilityLabel={`${value} ${unit}`}>
-            <DialReadout scrollX={scrollX} min={min} max={max} style={[styles.readoutNumber, { color: colors?.text || '#fff' }]}>
-              <Text style={[styles.readoutUnit, { color: activeAccent }]}>{unit}</Text>
+            <DialReadout scrollX={scrollX} min={min} max={max} style={[styles.readoutNumber, compact && styles.readoutNumberCompact, { color: colors?.text || '#fff' }]} compact={compact}>
+              <Text style={[styles.readoutUnit, compact && styles.readoutUnitCompact, { color: activeAccent }]}>{unit}</Text>
             </DialReadout>
           </View>
         ) : (
-          <View style={styles.readoutRow}>
-            <RollingNumber value={value} style={[styles.readoutNumber, { color: colors?.text || '#fff' }]} />
-            <Text style={[styles.readoutUnit, { color: activeAccent }]}>{unit}</Text>
+          <View style={[styles.readoutRow, compact && styles.readoutRowCompact]}>
+            <RollingNumber value={value} style={[styles.readoutNumber, compact && styles.readoutNumberCompact, { color: colors?.text || '#fff' }]} />
+            <Text style={[styles.readoutUnit, compact && styles.readoutUnitCompact, { color: activeAccent }]}>{unit}</Text>
           </View>
         )
       )}
 
       {/* Scale Dial Wrapper */}
       <View
-        style={styles.dialBox}
+        style={[styles.dialBox, compact && styles.dialBoxCompact]}
         onLayout={(e) => {
           const w = e.nativeEvent.layout.width;
           if (w > 0 && Math.abs(w - dialWidth) > 0.5) setDialWidth(w);
@@ -581,7 +642,7 @@ export function InteractiveScaleRuler({
         {/* Centre needle, placed on the same whole pixel as the selected tick */}
         {dialWidth > 0 && (
           <>
-            <View pointerEvents="none" style={[styles.centerNeedle, { backgroundColor: activeAccent, left: center - NEEDLE_WIDTH / 2 }]} />
+            <View pointerEvents="none" style={[styles.centerNeedle, compact && { height: 34 }, { backgroundColor: activeAccent, left: center - NEEDLE_WIDTH / 2 }]} />
             <View pointerEvents="none" style={[styles.centerTriangle, { borderTopColor: activeAccent, left: center - 6 }]} />
           </>
         )}
@@ -597,7 +658,7 @@ export function InteractiveScaleRuler({
           onMomentumScrollEnd={() => { dragging.current = false; queueSettle(); }}
           onScroll={onScroll}
           style={styles.scroll}
-          contentContainerStyle={[styles.scrollTrack, { paddingHorizontal: sidePadding }]}
+          contentContainerStyle={[styles.scrollTrack, compact && styles.dialBoxCompact, { paddingHorizontal: sidePadding }]}
           snapToInterval={TICK_WIDTH}
           snapToAlignment="start"
           decelerationRate="fast"
@@ -606,7 +667,7 @@ export function InteractiveScaleRuler({
         >
           <View style={{ width: first * TICK_WIDTH }} />
           {visible.map((i) => (
-            <WarpTick key={i} val={min + i * step} x={i * TICK_WIDTH} scrollX={scrollX} radius={dialWidth / 2} isDark={isDark} label={formatTick ? formatTick(min + i * step) : undefined} majorEvery={majorEvery} midEvery={midEvery} />
+            <WarpTick key={i} val={min + i * step} x={i * TICK_WIDTH} scrollX={scrollX} radius={dialWidth / 2} isDark={isDark} label={formatTick ? formatTick(min + i * step) : undefined} majorEvery={majorEvery} midEvery={midEvery} compact={compact} />
           ))}
           <View style={{ width: Math.max(0, tickCount - 1 - last) * TICK_WIDTH }} />
         </Animated.ScrollView>
@@ -641,6 +702,11 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     paddingBottom: 9,
   },
+  containerCompact: { marginVertical: 0, width: '100%' },
+  readoutRowCompact: { marginBottom: 4, gap: 4 },
+  readoutNumberCompact: { fontSize: 30, lineHeight: 36, letterSpacing: -0.5 },
+  readoutUnitCompact: { fontSize: 12, paddingBottom: 6 },
+  dialBoxCompact: { height: 62 },
   dialBox: {
     width: '100%',
     height: 96,

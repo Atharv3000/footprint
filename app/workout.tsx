@@ -1,0 +1,274 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { ExerciseDemo } from '@/components/ExerciseDemo';
+import { useAuth } from '@/constants/AuthContext';
+import { useCoach } from '@/constants/coach/CoachContext';
+import { buildSession, type Move, type SessionId } from '@/constants/coach/sessions';
+import type { Feel } from '@/constants/coach/store';
+import { saveWorkoutLogBatch } from '@/constants/workoutStorage';
+import { useScreenInsets } from '@/constants/useScreenInsets';
+import { Button, Choice, haptic, IconButton, Ring, T, useCoachColors } from '@/components/coach/ui';
+
+const REST_SECONDS = 30;
+
+interface Step { move: Move; round: number; index: number }
+
+export default function WorkoutScreen() {
+  const c = useCoachColors();
+  const insets = useScreenInsets();
+  const { user, profile } = useAuth();
+  const { settings, completeSession, setFeel } = useCoach();
+  const params = useLocalSearchParams<{ session?: string; task?: string }>();
+  const sessionId = (['upper', 'lower', 'core', 'stretch', 'push', 'pull', 'full'].includes(params.session || '') ? params.session : 'upper') as SessionId;
+  const task = params.task === 'strength' || params.task === 'stretch' ? params.task : undefined;
+  const session = useMemo(() => buildSession(sessionId, settings ?? 'some'), [sessionId, settings]);
+
+  const [moves, setMoves] = useState<Move[]>(session.moves);
+  const steps = useMemo<Step[]>(() => {
+    const warm = sessionId === 'stretch' ? [] : moves.filter(m => m.warmup);
+    const main = sessionId === 'stretch' ? moves : moves.filter(m => !m.warmup);
+    const out: Step[] = warm.map(m => ({ move: m, round: 0, index: moves.indexOf(m) }));
+    for (let r = 1; r <= session.rounds; r++) main.forEach(m => out.push({ move: m, round: r, index: moves.indexOf(m) }));
+    return out;
+  }, [moves, session.rounds, sessionId]);
+
+  const [stage, setStage] = useState<'intro' | 'move' | 'rest' | 'done'>('intro');
+  const [at, setAt] = useState(0);
+  const [count, setCount] = useState(0);
+  const [timer, setTimer] = useState<number | null>(null);
+  const [running, setRunning] = useState(false);
+  const [feel, setLocalFeel] = useState<Feel | null>(null);
+  const startedAt = useRef(0);
+  const saved = useRef(false);
+  const step = steps[at];
+
+  // set up each move
+  useEffect(() => {
+    if (stage !== 'move' || !step) return;
+    setCount(step.move.amount);
+    setTimer(step.move.timed ? step.move.amount * (step.move.perSide ? 2 : 1) : null);
+    setRunning(false);
+  }, [stage, at, step?.move.name]);
+
+  // countdown for timed moves and rests
+  useEffect(() => {
+    if (!running || timer == null) return;
+    if (timer <= 0) {
+      setRunning(false);
+      haptic.success();
+      if (stage === 'move') next();
+      else if (stage === 'rest') setStage('move');
+      return;
+    }
+    const t = setTimeout(() => setTimer(x => (x == null ? x : x - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [running, timer, stage]);
+
+  const minutes = () => Math.max(1, Math.round((Date.now() - startedAt.current) / 60000));
+
+  function next() {
+    if (at >= steps.length - 1) { setStage('done'); return; }
+    setAt(i => i + 1);
+    if (sessionId === 'stretch' || steps[at].round === 0) { setStage('move'); return; }
+    setStage('rest');
+    setTimer(REST_SECONDS);
+    setRunning(true);
+  }
+
+  // record the session once it's finished
+  useEffect(() => {
+    if (stage !== 'done' || saved.current) return;
+    saved.current = true;
+    const mins = minutes();
+    if (task) completeSession(task, mins);
+    const work = steps.filter(s => !s.move.warmup);
+    if (user && work.length) {
+      saveWorkoutLogBatch(user.id, work.map(s => ({
+        exerciseId: s.move.exerciseId, exerciseName: s.move.name,
+        reps: s.move.timed ? 1 : s.move.amount, weight: 0, weightUnit: profile.unitSystem === 'us_customary' ? 'lb' : 'kg',
+        notes: s.move.timed ? `${s.move.amount} sec hold` : undefined,
+      }))).catch(() => {});
+    }
+  }, [stage]);
+
+  const close = () => { if (router.canGoBack()) router.back(); else router.replace('/(tabs)'); };
+  const amountLabel = (m: Move) => `${m.timed ? `${m.amount} sec` : `${m.amount} reps`}${m.perSide ? ' each side' : ''}`;
+
+  // ---------- intro ----------
+  if (stage === 'intro') {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: 140, gap: 6 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+            <IconButton icon="close" label="Close" onPress={close} />
+          </View>
+          <T variant="display">{session.title}</T>
+          <T variant="body" tone="secondary">
+            {session.minutes} minutes{sessionId === 'stretch' ? '' : ` · ${session.rounds} ${(settings?.equipment ?? 'none') === 'none' ? 'rounds' : 'sets'} · ${{ none: 'Bodyweight', dumbbells: 'Dumbbells', gym: 'Gym' }[settings?.equipment ?? 'none']}`}
+          </T>
+          <View style={{ backgroundColor: c.card, borderRadius: 20, marginTop: 18, overflow: 'hidden' }}>
+            {moves.map((m, i) => (
+              <View key={`${m.exerciseId}-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.separator }}>
+                <ExerciseDemo imageUrl={m.imageUrl} name={m.name} size={56} radius={14} active={false} />
+                <View style={{ flex: 1 }}>
+                  <T variant="headline">{m.name}</T>
+                  <T variant="footnote" tone="tertiary" num>{m.warmup && sessionId !== 'stretch' ? `Warm-up, ${amountLabel(m).toLowerCase()}` : amountLabel(m)}</T>
+                </View>
+              </View>
+            ))}
+          </View>
+        </ScrollView>
+        <View style={{ position: 'absolute', left: 20, right: 20, bottom: insets.bottom + 16 }}>
+          <Button label="Start" icon="play" onPress={() => { startedAt.current = Date.now(); setAt(0); setStage('move'); }} />
+        </View>
+      </View>
+    );
+  }
+
+  // ---------- done ----------
+  if (stage === 'done') {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 40, paddingHorizontal: 20, paddingBottom: insets.bottom + 20 }}>
+        <View style={{ alignItems: 'center', gap: 10 }}>
+          <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="checkmark" size={40} color={c.onAccent} />
+          </View>
+          <T variant="display">Session done</T>
+          <T variant="callout" tone="secondary" num>{`${session.title}, ${minutes() === 1 ? "1 minute" : `${minutes()} minutes`}`}</T>
+        </View>
+        {sessionId !== 'stretch' && (
+          <>
+            <T variant="title" style={{ marginTop: 36 }}>How did that feel?</T>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+              {([['easy', 'Too easy'], ['right', 'Just right'], ['hard', 'Hard']] as [Feel, string][]).map(([f, label]) => (
+                <Choice key={f} label={label} selected={feel === f} onPress={() => { setLocalFeel(f); if (task) setFeel(task, f); }} style={{ flex: 1 }} />
+              ))}
+            </View>
+          </>
+        )}
+        <View style={{ flex: 1 }} />
+        <Button label="Back to today" onPress={close} />
+      </View>
+    );
+  }
+
+  if (!step) return null;
+  const upcoming = steps[at + 1];
+
+  // ---------- rest ----------
+  if (stage === 'rest') {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: insets.bottom + 20 }}>
+        <Progress steps={steps.length} at={at} onClose={close} />
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18 }}>
+          <T variant="title" tone="secondary">Rest</T>
+          <Ring size={200} stroke={12} progress={(timer ?? 0) / REST_SECONDS} duration={950}>
+            <T variant="display" num style={{ fontSize: 50, lineHeight: 56 }}>{timer ?? 0}</T>
+          </Ring>
+          <View style={{ alignItems: 'center', gap: 2 }}>
+            <T variant="footnote" tone="secondary">Up next</T>
+            <T variant="headline">{step.move.name}</T>
+          </View>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Button label="+15 sec" kind="secondary" onPress={() => setTimer(t => (t ?? 0) + 15)} style={{ flex: 1 }} />
+          <Button label="Skip rest" onPress={() => { setRunning(false); setStage('move'); }} style={{ flex: 1 }} />
+        </View>
+      </View>
+    );
+  }
+
+  // ---------- a move ----------
+  const m = step.move;
+  const minutesLeft = Math.max(1, Math.round(steps.slice(at + 1).reduce((t, s) => t + stepSeconds(s, sessionId === 'stretch'), 0) / 60));
+  const restNext = upcoming && sessionId !== 'stretch' && step.round !== 0;
+  const roundLabel = step.round === 0 ? 'Warm-up' : sessionId === 'stretch' ? `Stretch ${at + 1} of ${steps.length}` : `Round ${step.round} of ${session.rounds}`;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 20 }}>
+      <View style={{ paddingHorizontal: 20 }}>
+        <Progress steps={steps.length} at={at} onClose={close} />
+      </View>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, gap: 6 }} showsVerticalScrollIndicator={false}>
+        <View style={{ alignItems: 'center', backgroundColor: c.card, borderRadius: 28, paddingVertical: 12 }}>
+          <ExerciseDemo imageUrl={m.imageUrl} name={m.name} size={200} radius={24} />
+        </View>
+        <T variant="footnote" tone="accent" weight="semibold" style={{ marginTop: 14 }}>{step.round === 0 || sessionId === 'stretch' ? roundLabel : `${session.title}, ${roundLabel.toLowerCase()}`}</T>
+        <T variant="display">{m.name}</T>
+        <T variant="body" tone="secondary">{m.cue}</T>
+
+        {m.timed ? (
+          <View style={{ alignItems: 'center', marginTop: 14 }}>
+            <T variant="display" num style={{ fontSize: 50, lineHeight: 56 }}>{timer ?? m.amount}<T variant="title" tone="secondary"> sec</T></T>
+            {m.perSide && <T variant="callout" tone="secondary">Switch sides halfway</T>}
+          </View>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28, marginTop: 14 }}>
+            <IconButton icon="remove" label="One fewer" size={48} onPress={() => setCount(x => Math.max(1, x - 1))} />
+            <View style={{ alignItems: 'center', minWidth: 90 }}>
+              <T variant="display" num style={{ fontSize: 50, lineHeight: 56 }}>{count}</T>
+              <T variant="callout" tone="secondary">{m.perSide ? 'reps each side' : 'reps'}</T>
+            </View>
+            <IconButton icon="add" label="One more" size={48} onPress={() => setCount(x => x + 1)} />
+          </View>
+        )}
+
+        {(upcoming || steps[at + 2]) && (
+          <>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 22 }}>
+              <T variant="footnote" tone="secondary" weight="semibold">Up next</T>
+              <T variant="footnote" tone="secondary" num>About {minutesLeft} min left</T>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+              {[steps[at + 1], steps[at + 2]].filter(Boolean).map((s, i) => (
+                <View key={i} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.card, borderRadius: 16, padding: 10 }}>
+                  <ExerciseDemo imageUrl={s.move.imageUrl} name={s.move.name} size={38} radius={11} active={false} />
+                  <View style={{ flex: 1 }}>
+                    <T variant="footnote" weight="semibold" numberOfLines={1}>{s.move.name}</T>
+                    <T variant="footnote" tone="secondary" num numberOfLines={1}>{amountLabel(s.move)}</T>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </>
+        )}
+      </ScrollView>
+
+      <View style={{ paddingHorizontal: 20, gap: 4, paddingTop: 8 }}>
+        {m.easier && (
+          <Button label={`Swap for ${m.easier.name.toLowerCase()}`} kind="plain" compact onPress={() => {
+            setMoves(list => list.map((x, i) => (i === step.index ? { ...x, ...m.easier!, easier: undefined } : x)));
+          }} />
+        )}
+        {m.timed && !running ? (
+          <Button label={timer !== m.amount * (m.perSide ? 2 : 1) ? 'Resume' : 'Start timer'} icon="play" onPress={() => setRunning(true)} />
+        ) : (
+          <Button label={!upcoming ? 'Finish session' : restNext ? `Done, rest ${REST_SECONDS} sec` : 'Done'} onPress={() => { haptic.success(); setRunning(false); next(); }} />
+        )}
+      </View>
+    </View>
+  );
+}
+
+function Progress({ steps, at, onClose }: { steps: number; at: number; onClose: () => void }) {
+  const c = useCoachColors();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <IconButton icon="close" label="End session" onPress={onClose} size={36} />
+      <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
+        {Array.from({ length: steps }, (_, i) => (
+          <View key={i} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: i <= at ? c.accent : c.fill }} />
+        ))}
+      </View>
+      <T variant="footnote" tone="secondary" num>{at + 1} of {steps}</T>
+    </View>
+  );
+}
+
+/** Rough seconds a step takes: holds as written, about 3 seconds a rep, plus rest after work sets. */
+function stepSeconds(s: Step, stretch: boolean) {
+  const sides = s.move.perSide ? 2 : 1;
+  const work = s.move.timed ? s.move.amount * sides : s.move.amount * 3 * sides;
+  return work + (stretch || s.round === 0 ? 5 : REST_SECONDS);
+}

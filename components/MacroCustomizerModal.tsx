@@ -12,7 +12,7 @@ import {
 
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useTheme } from '@/constants/ThemeContext';
+import { useTheme, BRAND_ROUNDED_FONT, BRAND_ROUNDED_FONT_SEMI } from '@/constants/ThemeContext';
 import { useAuth } from '@/constants/AuthContext';
 import { NutritionTargets, saveNutritionTargets, ActivityLevel } from '@/constants/nutritionStorage';
 import { DragSlider } from '@/components/DragSlider';
@@ -328,63 +328,40 @@ export function MacroCustomizerModal({
     }
   };
 
+  // Latest percentages for the drag handler. The PanResponder is created once, so reading protPct/carbPct
+  // there gave the values from when the screen opened: moving one divider then snapped the other back.
+  const macroRef = useRef({ prot: protPct, carb: carbPct });
+  macroRef.current = { prot: protPct, carb: carbPct };
+
+  /**
+   * Move one divider; only the two macros on either side of it change.
+   * Divider 1 (protein | carbs): the carbs/fat divider stays where it is.
+   * Divider 2 (carbs | fat): protein stays as it is.
+   */
   const handleUpdateFromNodePosition = (node: 'node1' | 'node2', pageX: number) => {
     const width = barTrackWidthRef.current || 300;
     const startX = barPageXRef.current || 0;
     const relativeX = Math.max(0, Math.min(width, pageX - startX));
     const touchPct = Math.round((relativeX / width) * 100);
+    const { prot, carb } = macroRef.current;
+    const MIN = 5;
 
     setSelectedMacroPreset('custom');
 
     if (node === 'node1') {
-      const newProt = Math.max(5, Math.min(80, touchPct));
-      const currentEndCarb = protPct + carbPct;
-      let newCarb = Math.max(5, currentEndCarb - newProt);
-      if (newProt + newCarb > 95) {
-        newCarb = 95 - newProt;
-      }
+      const end = prot + carb; // carbs/fat divider, fixed
+      const newProt = Math.max(MIN, Math.min(end - MIN, touchPct));
+      if (newProt === prot) return;
+      Haptics.selectionAsync().catch(() => {});
+      macroRef.current = { prot: newProt, carb: end - newProt };
       setProtPct(newProt);
-      setCarbPct(newCarb);
+      setCarbPct(end - newProt);
     } else {
-      const node2Touch = Math.max(protPct + 5, Math.min(95, touchPct));
-      const newCarb = Math.max(5, node2Touch - protPct);
-      setCarbPct(newCarb);
-    }
-  };
-
-  const handleAdjustMacro = (macro: 'protein' | 'carbs' | 'fat', delta: number) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    setSelectedMacroPreset('custom');
-
-    if (macro === 'protein') {
-      const newProt = Math.max(5, Math.min(80, protPct + delta));
-      const diff = newProt - protPct;
-      let newCarb = carbPct - diff;
-      if (newCarb < 5) {
-        newCarb = 5;
-      }
-      setProtPct(newProt);
-      setCarbPct(newCarb);
-    } else if (macro === 'carbs') {
-      const newCarb = Math.max(5, Math.min(80, carbPct + delta));
-      const diff = newCarb - carbPct;
-      let newProt = protPct - diff;
-      if (newProt < 5) {
-        newProt = 5;
-      }
-      setProtPct(newProt);
-      setCarbPct(newCarb);
-    } else {
-      const currentFat = fatPct;
-      const desiredFat = Math.max(5, Math.min(80, currentFat + delta));
-      const diff = desiredFat - currentFat;
-      let newCarb = carbPct - diff;
-      if (newCarb < 5) {
-        const remaining = 5 - newCarb;
-        newCarb = 5;
-        let newProt = Math.max(5, protPct - remaining);
-        setProtPct(newProt);
-      }
+      const end = Math.max(prot + MIN, Math.min(100 - MIN, touchPct));
+      const newCarb = end - prot;
+      if (newCarb === carb) return;
+      Haptics.selectionAsync().catch(() => {});
+      macroRef.current = { prot, carb: newCarb };
       setCarbPct(newCarb);
     }
   };
@@ -412,8 +389,8 @@ export function MacroCustomizerModal({
         const relativeX = Math.max(0, Math.min(width, evt.nativeEvent.pageX - startX));
         const touchPct = (relativeX / width) * 100;
 
-        const node1Pos = protPct;
-        const node2Pos = protPct + carbPct;
+        const node1Pos = macroRef.current.prot;
+        const node2Pos = macroRef.current.prot + macroRef.current.carb;
         const dist1 = Math.abs(touchPct - node1Pos);
         const dist2 = Math.abs(touchPct - node2Pos);
 
@@ -670,106 +647,57 @@ export function MacroCustomizerModal({
           {currentStep === 1 && (
             <View style={styles.stepContainer}>
               <View style={styles.stepHeroBlock}>
-                <Text style={[styles.stepHeadline, { color: colors.text }]}>Body Weight</Text>
+                <Text style={[styles.setupTitle, { color: colors.text }]}>Body weight</Text>
                 <Text style={[styles.stepSubtext, { color: colors.textMuted }]}>
-                  Calibrate your starting point and target body weight.
+                  Set where you are now and where you want to be.
                 </Text>
               </View>
 
-              {/* 1. Current Weight Section */}
-              <View style={[styles.heroMetricCard, { backgroundColor: colors.surfaceElevated }]}>
-                <Text style={[styles.heroMetricLabel, { color: colors.textMuted }]}>STARTING CURRENT WEIGHT</Text>
-                <View style={styles.weightReadoutRow}>
-                  <RollingNumber value={currentWeight} style={[styles.weightReadoutNumber, { color: colors.text }]} />
-                  <Text style={[styles.weightReadoutUnit, { color: colors.primary }]}>{weightUnit}</Text>
-                </View>
-
-                {/* Interactive Scale Ruler for Current Weight */}
+              {/* Current weight: the same dial as setup (rolling readout above the warped ruler) */}
+              <View>
+                <Text style={[styles.setupQuestion, { color: colors.text }]}>Current weight</Text>
                 <InteractiveScaleRuler
                   value={currentWeight}
-                  min={isUS ? 80 : 35}
-                  max={isUS ? 420 : 190}
+                  min={isUS ? 60 : 30}
+                  max={isUS ? 420 : 200}
                   step={1}
                   unit={weightUnit}
                   onValueChange={(val) => setCurrentWeight(val)}
                   accentColor={colors.primary}
-                  hideReadout={true}
                 />
               </View>
 
-              {/* 2. Target Goal Weight Section */}
-              <View style={[styles.heroMetricCard, { backgroundColor: colors.surfaceElevated }]}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Text style={[styles.heroMetricLabel, { color: colors.textMuted }]}>TARGET GOAL WEIGHT</Text>
-                  
-                  {/* Delta indicator badge */}
-                  <View
-                    style={[
-                      styles.weightDiffPill,
-                      {
-                        backgroundColor:
-                          targetWeight < currentWeight
-                            ? 'rgba(56, 189, 248, 0.15)'
-                            : targetWeight > currentWeight
-                            ? 'rgba(16, 185, 129, 0.15)'
-                            : colors.surfaceSecondary,
-                      },
-                    ]}
-                  >
-                    {targetWeight !== currentWeight ? (
-                      <View
-                        style={[
-                          targetWeight > currentWeight
-                            ? styles.triangleUp
-                            : styles.triangleDown,
-                          {
-                            [targetWeight > currentWeight ? 'borderBottomColor' : 'borderTopColor']:
-                              targetWeight > currentWeight ? '#10b981' : '#38bdf8',
-                          },
-                        ]}
-                      />
-                    ) : (
-                      <Ionicons name="checkmark" size={12} color={colors.textMuted} />
-                    )}
-                    <Text
-                      style={[
-                        styles.weightDiffPillText,
-                        {
-                          color:
-                            targetWeight < currentWeight
-                              ? '#38bdf8'
-                              : targetWeight > currentWeight
-                              ? '#10b981'
-                              : colors.textMuted,
-                          fontSize: 11,
-                        },
-                      ]}
-                    >
-                      {targetWeight < currentWeight
-                        ? `${Math.abs(targetWeight - currentWeight)} ${weightUnit} to cut`
-                        : targetWeight > currentWeight
-                        ? `${targetWeight - currentWeight} ${weightUnit} to build`
-                        : 'Maintain'}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.weightReadoutRow}>
-                  <RollingNumber value={targetWeight} style={[styles.weightReadoutNumber, { color: colors.text }]} />
-                  <Text style={[styles.weightReadoutUnit, { color: '#38bdf8' }]}>{weightUnit}</Text>
-                </View>
-
-                {/* Interactive Scale Ruler for Target Weight */}
+              {/* Target weight */}
+              <View>
+                <Text style={[styles.setupQuestion, { color: colors.text }]}>Target weight</Text>
                 <InteractiveScaleRuler
                   value={targetWeight}
-                  min={isUS ? 80 : 35}
-                  max={isUS ? 420 : 190}
+                  min={isUS ? 60 : 30}
+                  max={isUS ? 420 : 200}
                   step={1}
                   unit={weightUnit}
                   onValueChange={(val) => setTargetWeight(val)}
                   accentColor="#38bdf8"
-                  hideReadout={true}
                 />
+
+                {/* Goal line, as in setup */}
+                <View style={[styles.setupGoalCard, { backgroundColor: colors.surfaceElevated }]}>
+                  <Ionicons
+                    name={targetWeight < currentWeight ? 'trending-down' : targetWeight > currentWeight ? 'trending-up' : 'checkmark-done'}
+                    size={20}
+                    color={colors.primary}
+                  />
+                  <View style={styles.setupGoalLine}>
+                    <Text style={[styles.setupGoalText, { color: colors.text }]}>
+                      {targetWeight < currentWeight ? 'Goal: Shed ' : targetWeight > currentWeight ? 'Goal: Gain ' : 'Goal: Maintain '}
+                    </Text>
+                    <RollingNumber
+                      value={targetWeight === currentWeight ? currentWeight : Math.abs(targetWeight - currentWeight)}
+                      style={[styles.setupGoalText, { color: colors.primary }]}
+                    />
+                    <Text style={[styles.setupGoalText, { color: colors.text }]}> {weightUnit}</Text>
+                  </View>
+                </View>
               </View>
             </View>
           )}
@@ -1134,7 +1062,7 @@ export function MacroCustomizerModal({
                 <View style={styles.dragBarHelperRow}>
                   <Ionicons name="swap-horizontal" size={13} color={colors.textMuted} />
                   <Text style={[styles.dragBarHelperText, { color: colors.textMuted }]}>
-                    Drag the divider handles or tap +/- below
+                    Drag a divider: only the two macros beside it change
                   </Text>
                 </View>
 
@@ -1148,20 +1076,6 @@ export function MacroCustomizerModal({
                     </View>
                     <Text style={[styles.macroCardValue, { color: '#38bdf8' }]}>{protPct}%</Text>
                     <Text style={[styles.macroCardGrams, { color: colors.textMuted }]}>{proteinG}g</Text>
-                    <View style={styles.macroStepperButtons}>
-                      <TouchableOpacity
-                        style={[styles.macroMiniBtn, { backgroundColor: colors.surfaceElevated }]}
-                        onPress={() => handleAdjustMacro('protein', -5)}
-                      >
-                        <Ionicons name="remove" size={14} color={colors.text} />
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.macroMiniBtn, { backgroundColor: colors.surfaceElevated }]}
-                        onPress={() => handleAdjustMacro('protein', 5)}
-                      >
-                        <Ionicons name="add" size={14} color={colors.text} />
-                      </TouchableOpacity>
-                    </View>
                   </View>
 
                   {/* Carbs */}
@@ -1172,20 +1086,6 @@ export function MacroCustomizerModal({
                     </View>
                     <Text style={[styles.macroCardValue, { color: '#a3e635' }]}>{carbPct}%</Text>
                     <Text style={[styles.macroCardGrams, { color: colors.textMuted }]}>{carbsG}g</Text>
-                    <View style={styles.macroStepperButtons}>
-                      <TouchableOpacity
-                        style={[styles.macroMiniBtn, { backgroundColor: colors.surfaceElevated }]}
-                        onPress={() => handleAdjustMacro('carbs', -5)}
-                      >
-                        <Ionicons name="remove" size={14} color={colors.text} />
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.macroMiniBtn, { backgroundColor: colors.surfaceElevated }]}
-                        onPress={() => handleAdjustMacro('carbs', 5)}
-                      >
-                        <Ionicons name="add" size={14} color={colors.text} />
-                      </TouchableOpacity>
-                    </View>
                   </View>
 
                   {/* Fat */}
@@ -1196,20 +1096,6 @@ export function MacroCustomizerModal({
                     </View>
                     <Text style={[styles.macroCardValue, { color: '#f59e0b' }]}>{fatPct}%</Text>
                     <Text style={[styles.macroCardGrams, { color: colors.textMuted }]}>{fatG}g</Text>
-                    <View style={styles.macroStepperButtons}>
-                      <TouchableOpacity
-                        style={[styles.macroMiniBtn, { backgroundColor: colors.surfaceElevated }]}
-                        onPress={() => handleAdjustMacro('fat', -5)}
-                      >
-                        <Ionicons name="remove" size={14} color={colors.text} />
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.macroMiniBtn, { backgroundColor: colors.surfaceElevated }]}
-                        onPress={() => handleAdjustMacro('fat', 5)}
-                      >
-                        <Ionicons name="add" size={14} color={colors.text} />
-                      </TouchableOpacity>
-                    </View>
                   </View>
                 </View>
               </View>
@@ -1538,6 +1424,12 @@ const styles = StyleSheet.create({
   stepContainer: {
     gap: 16,
   },
+  // Body weight step: the setup screens' look (constants match app/onboarding.tsx)
+  setupTitle: { fontFamily: BRAND_ROUNDED_FONT, fontSize: 26, lineHeight: 32, fontWeight: 'normal', letterSpacing: -0.5 },
+  setupQuestion: { fontFamily: BRAND_ROUNDED_FONT_SEMI, fontSize: 17, lineHeight: 22, fontWeight: 'normal', textAlign: 'center', marginBottom: 2 },
+  setupGoalCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16, marginTop: 6 },
+  setupGoalLine: { flexDirection: 'row', alignItems: 'center', flex: 1 },
+  setupGoalText: { fontFamily: BRAND_ROUNDED_FONT_SEMI, fontSize: 15, lineHeight: 20, fontWeight: 'normal' },
   stepHeroBlock: {
     gap: 4,
     marginTop: 4,

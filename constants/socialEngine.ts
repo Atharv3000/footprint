@@ -37,9 +37,25 @@ export interface SocialGroup {
   badgeEmoji?: string;
   createdById: string;
   adminIds?: string[];
+  /** Members made admin by an admin, by username. */
+  adminUsernames?: string[];
   squadType?: SquadType; // 'admin_only' (only admin can invite) | 'open_invite' (anyone can add)
   memberUsernames: string[]; // usernames in the group
   createdAt: string;
+  /** Weekly step goal. 'team' adds everyone's steps into one total; 'each' gives every member the same target. */
+  goal?: { kind: 'team' | 'each'; stepsPerDay: number; /** No longer used: the target always moves each Monday from last week's result. */ adaptive?: boolean };
+  /** No longer used: members are always ranked. */
+  showRanking?: boolean;
+  /** Group picture (file or data URI). Without one the group shows its initial. */
+  photoUri?: string;
+  /** This week's progress as last seen (and each member's steps), so the next week can be set from how this one ended. */
+  tracking?: { week: string; pct: number; steps?: Record<string, number> };
+  /** Steps each member walked in weeks that have finished, for the all-time leaderboard. */
+  memberTotals?: Record<string, number>;
+  /** Invited but not joined yet. They don't count, and see nothing of the group, until they accept. */
+  pendingUsernames?: string[];
+  /** Past weeks: the daily target that week and how far the group got. Newest last. */
+  goalLog?: { week: string; stepsPerDay: number; pct: number }[];
 }
 
 const USERNAME_KEY = (userId: string) => `@footprint_username_${userId}`;
@@ -809,32 +825,108 @@ export async function createGroup(
   return newGroup;
 }
 
+/**
+ * Invite someone to a group. Nobody is added without saying yes: they wait in `pendingUsernames`
+ * until they accept (`acceptGroupInvite`), and until then they don't count or see the group.
+ */
 export async function addMemberToGroup(userId: string, groupId: string, username: string): Promise<SocialGroup> {
   const clean = username.toLowerCase().trim().replace(/^@/, '');
+  if (!clean) throw new Error('Enter a username.');
   const groups = await loadGroups(userId);
   const group = groups.find((g) => g.id === groupId);
   if (!group) throw new Error('Group not found.');
 
-  // If squad is admin_only, check if current user is admin or creator
   if (group.squadType === 'admin_only') {
     const isAdmin = group.createdById === userId || (group.adminIds && group.adminIds.includes(userId));
-    if (!isAdmin) {
-      throw new Error('Only squad admins can add new members to this squad.');
-    }
+    if (!isAdmin) throw new Error('Only admins can invite people to this group.');
   }
+  if (group.memberUsernames.includes(clean)) throw new Error(`@${clean} is already in ${group.name}.`);
+  if (group.pendingUsernames?.includes(clean)) throw new Error(`@${clean} is already invited.`);
 
-  if (group.memberUsernames.includes(clean)) {
-    throw new Error(`@${clean} is already a member of ${group.name}.`);
-  }
-
-  const updatedGroup = {
-    ...group,
-    memberUsernames: [...group.memberUsernames, clean],
-  };
-
-  const updatedList = groups.map((g) => (g.id === groupId ? updatedGroup : g));
-  await AsyncStorage.setItem(GROUPS_KEY(userId), JSON.stringify(updatedList));
+  const updatedGroup = { ...group, pendingUsernames: [...(group.pendingUsernames ?? []), clean] };
+  await AsyncStorage.setItem(GROUPS_KEY(userId), JSON.stringify(groups.map((g) => (g.id === groupId ? updatedGroup : g))));
   return updatedGroup;
+}
+
+/** They said yes: move them from invited to member. */
+export async function acceptGroupInvite(userId: string, groupId: string, username: string): Promise<SocialGroup | null> {
+  const groups = await loadGroups(userId);
+  const group = groups.find(g => g.id === groupId);
+  if (!group || !group.pendingUsernames?.includes(username)) return null;
+  const updated = {
+    ...group,
+    pendingUsernames: group.pendingUsernames.filter(u => u !== username),
+    memberUsernames: group.memberUsernames.includes(username) ? group.memberUsernames : [...group.memberUsernames, username],
+  };
+  await AsyncStorage.setItem(GROUPS_KEY(userId), JSON.stringify(groups.map(g => (g.id === groupId ? updated : g))));
+  return updated;
+}
+
+/** Make a member an admin. Admins only. */
+export async function makeGroupAdmin(userId: string, groupId: string, username: string): Promise<SocialGroup> {
+  const groups = await loadGroups(userId);
+  const group = groups.find(g => g.id === groupId);
+  if (!group) throw new Error('Group not found.');
+  if (!(group.createdById === userId || group.adminIds?.includes(userId))) throw new Error('Only admins can do that.');
+  if (!group.memberUsernames.includes(username)) throw new Error('They’re not in this group.');
+  const updated = { ...group, adminUsernames: Array.from(new Set([...(group.adminUsernames ?? []), username])) };
+  await AsyncStorage.setItem(GROUPS_KEY(userId), JSON.stringify(groups.map(g => (g.id === groupId ? updated : g))));
+  return updated;
+}
+
+/** Take back an invite that hasn't been answered. */
+export async function cancelGroupInvite(userId: string, groupId: string, username: string): Promise<SocialGroup | null> {
+  const groups = await loadGroups(userId);
+  const group = groups.find(g => g.id === groupId);
+  if (!group) return null;
+  const updated = { ...group, pendingUsernames: (group.pendingUsernames ?? []).filter(u => u !== username) };
+  await AsyncStorage.setItem(GROUPS_KEY(userId), JSON.stringify(groups.map(g => (g.id === groupId ? updated : g))));
+  return updated;
+}
+
+function isGroupAdmin(group: SocialGroup, userId: string) {
+  return group.createdById === userId || !!group.adminIds?.includes(userId);
+}
+
+/** Change a group's name, badge, goal or settings. Admins only. */
+export async function updateGroup(
+  userId: string,
+  groupId: string,
+  patch: Partial<Pick<SocialGroup, 'name' | 'description' | 'badgeEmoji' | 'squadType' | 'goal' | 'showRanking' | 'photoUri'>>
+): Promise<SocialGroup> {
+  const groups = await loadGroups(userId);
+  const group = groups.find(g => g.id === groupId);
+  if (!group) throw new Error('Group not found.');
+  if (!isGroupAdmin(group, userId)) throw new Error('Only admins can change this group.');
+  if (patch.name !== undefined && !patch.name.trim()) throw new Error('Please enter a group name.');
+  const updated = { ...group, ...patch, name: (patch.name ?? group.name).trim() };
+  await AsyncStorage.setItem(GROUPS_KEY(userId), JSON.stringify(groups.map(g => (g.id === groupId ? updated : g))));
+  return updated;
+}
+
+/** Weekly bookkeeping any member's app can write: progress seen this week, and the goal rolled over on Monday. */
+export async function recordGroupWeek(
+  userId: string,
+  groupId: string,
+  patch: Partial<Pick<SocialGroup, 'goal' | 'tracking' | 'goalLog' | 'memberTotals'>>
+): Promise<SocialGroup | null> {
+  const groups = await loadGroups(userId);
+  const group = groups.find(g => g.id === groupId);
+  if (!group) return null;
+  const updated = { ...group, ...patch };
+  await AsyncStorage.setItem(GROUPS_KEY(userId), JSON.stringify(groups.map(g => (g.id === groupId ? updated : g))));
+  return updated;
+}
+
+/** Take someone out of a group. Admins only. */
+export async function removeMemberFromGroup(userId: string, groupId: string, username: string): Promise<SocialGroup> {
+  const groups = await loadGroups(userId);
+  const group = groups.find(g => g.id === groupId);
+  if (!group) throw new Error('Group not found.');
+  if (!isGroupAdmin(group, userId)) throw new Error('Only admins can remove people.');
+  const updated = { ...group, memberUsernames: group.memberUsernames.filter(u => u !== username) };
+  await AsyncStorage.setItem(GROUPS_KEY(userId), JSON.stringify(groups.map(g => (g.id === groupId ? updated : g))));
+  return updated;
 }
 
 export async function leaveOrDeleteGroup(userId: string, groupId: string): Promise<void> {

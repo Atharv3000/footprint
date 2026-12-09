@@ -302,3 +302,31 @@ export const TIER_METALLIC = {
     gradientDark: '#27272a',
   },
 };
+
+/**
+ * Adds the date each badge tier was earned. Nothing records the moment a goal is crossed, so the first
+ * time a tier shows up as earned on this device, today's date is saved for it and kept from then on.
+ */
+export async function withEarnedDates(badges: BadgeDefinition[], userId: string | undefined): Promise<BadgeDefinition[]> {
+  const key = `badge_earned_dates_${userId || 'guest'}`;
+  let saved: Record<string, string> = {};
+  try {
+    const raw = await AsyncStorage.getItem(key);
+    if (raw) saved = JSON.parse(raw) || {};
+  } catch {
+    saved = {};
+  }
+  let changed = false;
+  const now = new Date().toISOString();
+  const out = badges.map((b) => {
+    if (!b.currentTier) return b;
+    const id = `${b.id}:${b.currentTier}`;
+    if (!saved[id]) {
+      saved[id] = now;
+      changed = true;
+    }
+    return { ...b, earnedDate: saved[id] };
+  });
+  if (changed) AsyncStorage.setItem(key, JSON.stringify(saved)).catch(() => {});
+  return out;
+}

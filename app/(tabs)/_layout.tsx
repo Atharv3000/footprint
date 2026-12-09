@@ -5,8 +5,50 @@ import { Ionicons } from '@expo/vector-icons';
 import { Platform, View, ActivityIndicator, Image } from 'react-native';
 import { useAuth } from '@/constants/AuthContext';
 import { useTheme } from '@/constants/ThemeContext';
+import { COACH_MODE, FEATURES } from '@/constants/coach/flags';
+import { useCoach } from '@/constants/coach/CoachContext';
+import { CoachTabBar } from '@/components/coach/CoachTabBar';
+
+/** Routes from the classic app. They stay in the project but are hidden while the coach app is on. */
+const CLASSIC_ROUTES = ['map', 'log', 'nutrition', 'community', 'profile', 'history', 'activity', 'squads'];
 
 export default function TabLayout() {
+  return COACH_MODE && !FEATURES.classicTabs ? <CoachTabs /> : <ClassicTabs />;
+}
+
+function CoachTabs() {
+  const { user, profile, isLoading } = useAuth();
+  const { colors } = useTheme();
+  const coach = useCoach();
+
+  useEffect(() => {
+    if (isLoading) return;
+    if (!user) router.replace('/sign-in');
+    else if (!profile.hasCompletedSetup) router.replace('/onboarding');
+    else if (coach.ready && !coach.settings) router.replace('/plan-setup');
+  }, [user, isLoading, profile.hasCompletedSetup, coach.ready, coach.settings]);
+
+  if (isLoading || (user && !coach.ready)) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+  if (!user || !profile.hasCompletedSetup) return null;
+
+  return (
+    <Tabs tabBar={props => <CoachTabBar {...(props as any)} />} screenOptions={{ headerShown: false }}>
+      <Tabs.Screen name="index" options={{ title: 'Today' }} />
+      <Tabs.Screen name="progress" options={{ title: 'Progress' }} />
+      <Tabs.Screen name="friends" options={{ title: 'Friends' }} />
+      <Tabs.Screen name="you" options={{ title: 'You' }} />
+      {CLASSIC_ROUTES.map(name => <Tabs.Screen key={name} name={name} options={{ href: null }} />)}
+    </Tabs>
+  );
+}
+
+function ClassicTabs() {
 const { user, profile, isLoading } = useAuth();
 const { colors, theme, isDark } = useTheme();
 
@@ -51,8 +93,9 @@ fontSize: 16,
           paddingVertical: 4,
         },
         tabBarStyle: {
-          backgroundColor: '#ffffff',
-          borderTopColor: '#e5e7eb',
+          // follows the theme: white with a light rule by day, the app's dark background by night
+          backgroundColor: isDark ? colors.background : '#ffffff',
+          borderTopColor: isDark ? colors.border : '#e5e7eb',
           borderTopWidth: 1,
           height: Platform.OS === 'ios' ? 76 : 68,
           paddingBottom: Platform.OS === 'ios' ? 20 : 8,
@@ -109,7 +152,7 @@ fontSize: 16,
         }}
       />
       <Tabs.Screen
-        name="index"
+        name="map"
         options={{
           tabBarButton: props => <TutorialTabButton {...props} tutorialId="map" />,
           title: 'Track',
@@ -149,17 +192,14 @@ tabBarIcon: ({ color, focused }) => {
   const iconSize = 28;
   if (profile.avatarUrl) {
     return (
+      // a photo stays round, but with no ring or backing; dimmed when the tab isn't selected
       <View
         style={{
-          width: iconSize,
-          height: iconSize,
-          borderRadius: iconSize / 2,
-          borderWidth: focused ? 2 : 1,
-          borderColor: focused ? colors.primary : '#d1d5db',
+          width: iconSize - 2,
+          height: iconSize - 2,
+          borderRadius: (iconSize - 2) / 2,
           overflow: 'hidden',
-          backgroundColor: '#f3f4f6',
-          alignItems: 'center',
-          justifyContent: 'center',
+          opacity: focused ? 1 : 0.7,
         }}
       >
         <Image
@@ -170,29 +210,18 @@ tabBarIcon: ({ color, focused }) => {
       </View>
     );
   }
+  // a plain icon like the other tabs: no ring, no tinted circle behind it
   return (
-    <View
-      style={{
-        width: iconSize,
-        height: iconSize,
-        borderRadius: iconSize / 2,
-        borderWidth: focused ? 2 : 1,
-        borderColor: focused ? colors.primary : '#d1d5db',
-        backgroundColor: focused ? `${colors.primary}25` : '#f3f4f6',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Ionicons
-        name={focused ? 'person' : 'person-outline'}
-        size={iconSize - 10}
-        color={focused ? colors.primary : color}
-      />
-    </View>
+    <Ionicons
+      name={focused ? 'person' : 'person-outline'}
+      size={26}
+      color={color}
+    />
   );
 },
 }}
 />
+{['index', 'progress', 'friends', 'you'].map(name => <Tabs.Screen key={name} name={name} options={{ href: null }} />)}
 </Tabs></FirstRunTutorial>
 );
 }

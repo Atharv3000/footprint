@@ -1,3 +1,4 @@
+import { COACH_MODE } from '@/constants/coach/flags';
 import React, { useEffect } from 'react';
 import { AppState, DeviceEventEmitter, Platform } from 'react-native';
 import { router } from 'expo-router';
@@ -38,7 +39,9 @@ export function EngagementNotifications() {
       const {identifier,content}=response.notification.request, data=content.data;
       if(data?.source!=='engagement'||data.owner!==owner||reminderOwner()!==owner||received.has(identifier))return;
       received.add(identifier);
-      if(data.route==='nutrition')router.push({pathname:'/(tabs)/nutrition',params:{section:data.pet?'pet':'tracker',reminder:identifier}});
+      // the coach app has one home: every reminder opens Today
+      if(COACH_MODE)router.push('/(tabs)');
+      else if(data.route==='nutrition')router.push({pathname:'/(tabs)/nutrition',params:{section:data.pet?'pet':'tracker',reminder:identifier}});
       else if(data.route==='log')router.push('/(tabs)/log');
       else if(data.route==='index')router.push('/(tabs)');
       Notifications.clearLastNotificationResponseAsync().catch(()=>{});

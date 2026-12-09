@@ -70,35 +70,12 @@ export function WorkoutStartPanel({
       >
         <View style={s.headingRow}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={[s.eyebrow, { color: colors.primary }]}>YOUR NEXT SESSION</Text>
             <Text style={[s.title, { color: colors.text }]}>
               Ready for your{'\n'}next set?
             </Text>
           </View>
 
           <View style={{ alignItems: 'flex-end', gap: 10 }}>
-            {onOpenSplit && (
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="Manage workout split and day order"
-                onPress={onOpenSplit}
-                style={[
-                  s.splitPillBtn,
-                  {
-                    backgroundColor: isDark ? 'rgba(255,255,255,0.07)' : '#f4f4f6',
-                    borderColor: colors.border,
-                  },
-                ]}
-                activeOpacity={0.75}
-              >
-                <Ionicons name="repeat" size={13} color={colors.primary} />
-                <Text style={[s.splitPillText, { color: colors.text }]} numberOfLines={1}>
-                  {splitLabel || 'Split'}
-                </Text>
-                <Ionicons name="chevron-forward" size={12} color={colors.textMuted} />
-              </TouchableOpacity>
-            )}
-
             <View
               style={[
                 s.artwork,
@@ -174,6 +151,26 @@ export function WorkoutStartPanel({
   );
 }
 
+/** Split button: shows the split (e.g. "3-Day Split") and opens the split editor. Sits in the screen header. */
+export function SplitPillButton({ label, onPress }: { label?: string; onPress: () => void }) {
+  const { colors, isDark } = useTheme();
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel="Manage workout split and day order"
+      onPress={onPress}
+      style={[s.splitPillBtn, { backgroundColor: isDark ? 'rgba(255,255,255,0.07)' : '#f4f4f6', borderColor: colors.border }]}
+      activeOpacity={0.75}
+    >
+      <Ionicons name="repeat" size={14} color={colors.primary} />
+      <Text style={[s.splitPillText, { color: colors.text }]} numberOfLines={1}>
+        {label || 'Split'}
+      </Text>
+      <Ionicons name="chevron-forward" size={12} color={colors.textMuted} />
+    </TouchableOpacity>
+  );
+}
+
 const s = StyleSheet.create({
   content: { gap: 14, marginTop: 10, width: '100%', alignItems: 'center' },
   card: { width: '100%', padding: 22, borderRadius: 24, borderWidth: 1 },
@@ -184,14 +181,14 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 999,
     borderWidth: 1,
     maxWidth: 150,
   },
   splitPillText: {
-    fontSize: 11.5,
+    fontSize: 12.5,
     fontWeight: '700',
     flexShrink: 1,
   },

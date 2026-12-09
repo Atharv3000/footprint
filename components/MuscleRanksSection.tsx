@@ -67,7 +67,7 @@ export function MuscleRanksSection({ userId, active }: { userId: string; active:
         </View>
         <View style={s.bodyStage}>
           <View pointerEvents="none" style={s.stageRing} />
-          <MuscleRankBody ranks={ranks} selected={selected} onSelect={choosePart} back={back} />
+          <View style={{ zIndex: 1 }}><MuscleRankBody ranks={ranks} selected={selected} onSelect={choosePart} back={back} /></View>
           <View pointerEvents="none" style={[s.heroChip, { borderColor: rank.tier.color + '70' }]}><RankEmblem active={active} tier={rank.tier} size={32} /><View><Text style={s.chipPart}>{part.label.toUpperCase()}</Text><Text style={[s.chipRank, { color: rank.tier.light }]}>{rank.tier.name}</Text></View></View>
         </View>
 

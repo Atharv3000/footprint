@@ -1,6 +1,8 @@
 import { EngagementNotifications } from '@/components/EngagementNotifications';
 import { useFonts } from 'expo-font';
 import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
   PlusJakartaSans_600SemiBold,
   PlusJakartaSans_700Bold,
   PlusJakartaSans_800ExtraBold,
@@ -14,6 +16,8 @@ import { AppSafeAreaProvider, PHONE_FRAME, isInPhoneFrame } from '@/components/A
 
 import { AuthProvider, useAuth } from '@/constants/AuthContext';
 import { ThemeProvider } from '@/constants/ThemeContext';
+import { CoachProvider } from '@/constants/coach/CoachContext';
+import { WalkSessionProvider } from '@/constants/coach/WalkSession';
 
 export {
   ErrorBoundary,
@@ -115,6 +119,8 @@ export default function RootLayout() {
 function AppRoot() {
   const [loaded, error] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
     PlusJakartaSans_600SemiBold,
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
@@ -149,7 +155,11 @@ function AppRoot() {
     <AppSafeAreaProvider>
       <AuthProvider>
         <ThemeProvider>
-          <RootLayoutNav />
+          <CoachProvider>
+            <WalkSessionProvider>
+              <RootLayoutNav />
+            </WalkSessionProvider>
+          </CoachProvider>
         </ThemeProvider>
       </AuthProvider>
     </AppSafeAreaProvider>
@@ -237,6 +247,18 @@ function RootLayoutNav() {
           animation: 'slide_from_bottom',
         }}
       />
+      <Stack.Screen name="plan-setup" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="walk" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
+      <Stack.Screen name="workout" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
+      <Stack.Screen name="stats" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="group" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="group-edit" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="week" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="inbox" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="notification-settings" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="widgets" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="explore" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="badges" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
     </Stack></>
   );

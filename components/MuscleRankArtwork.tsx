@@ -29,25 +29,25 @@ export function RankEmblem({ tier, size = 46, active = true }: { tier: MuscleTie
   useEffect(() => {
     cancelAnimation(phase); phase.value = 0;
     if (!playing) return;
-    // Bold, continuous foil motion stays visible even on the smallest rank badges.
-    phase.value = withRepeat(withTiming(1, { duration: 2200 + Math.max(0, level) * 40, easing: Easing.linear }), -1, false);
+    // A slow, soft sheen: noticeable, but no longer flashing across the badge.
+    phase.value = withRepeat(withTiming(1, { duration: 6500 + Math.max(0, level) * 120, easing: Easing.linear }), -1, false);
     return () => { cancelAnimation(phase); phase.value = 0; };
   }, [playing, level, phase]);
   const shineProps = useAnimatedProps(() => {
     const angle = phase.value * Math.PI * 2 + level * .43;
-    return { x: 8 + Math.sin(angle) * 48, width: 32 + Math.cos(angle * 2) * 8, opacity: .8 + (.5 + .5 * Math.cos(angle)) * .2 };
+    return { x: 8 + Math.sin(angle) * 48, width: 26 + Math.cos(angle * 2) * 6, opacity: .22 + (.5 + .5 * Math.cos(angle)) * .16 };
   });
   const foilProps = useAnimatedProps(() => {
     const angle = phase.value * Math.PI * 2 + level * .43;
-    return { x: -35 + Math.sin(angle + .8) * 30, width: 88 + Math.sin(angle * 2) * 20, opacity: .75 + (.5 + .5 * Math.sin(angle)) * .25 };
+    return { x: -35 + Math.sin(angle + .8) * 30, width: 88 + Math.sin(angle * 2) * 20, opacity: .1 + (.5 + .5 * Math.sin(angle)) * .12 };
   });
   const reflectionProps = useAnimatedProps(() => {
     const angle = phase.value * Math.PI * 2 + level * .43;
-    return { x: 5 + Math.cos(angle + 1.7) * 44, width: 28 + Math.sin(angle) * 8, opacity: .55 + (.5 + .5 * Math.sin(angle + 2)) * .4 };
+    return { x: 5 + Math.cos(angle + 1.7) * 44, width: 20 + Math.sin(angle) * 6, opacity: .08 + (.5 + .5 * Math.sin(angle + 2)) * .14 };
   });
   const glintProps = useAnimatedProps(() => {
     const angle = phase.value * Math.PI * 2 + level * .43;
-    return { cx: 32 + Math.sin(angle) * 19, cy: 29 + Math.cos(angle * 2) * 18, r: 1.4 + (.5 + .5 * Math.cos(angle * 2)) * 1.8, opacity: .35 + Math.pow(.5 + .5 * Math.sin(angle + .8), 2) * .65 };
+    return { cx: 32 + Math.sin(angle) * 19, cy: 29 + Math.cos(angle * 2) * 18, r: .8 + (.5 + .5 * Math.cos(angle * 2)) * 1, opacity: Math.pow(.5 + .5 * Math.sin(angle + .8), 6) * .55 };
   });
   return <Svg width={size} height={size} viewBox="0 0 64 64" accessibilityLabel={`${tier.name} rank`}>
     <Defs>

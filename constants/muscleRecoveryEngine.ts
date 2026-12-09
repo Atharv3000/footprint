@@ -61,6 +61,15 @@ export const MUSCLE_LABELS: Record<MuscleGroupKey, string> = {
 export function getExerciseMuscles(exerciseId: string, category?: string): MuscleGroupKey[] {
   const id = exerciseId.toLowerCase();
 
+  // Bodyweight moves used by the coach sessions, whose ids the general rules below misread
+  if (id.includes('push_up')) return ['chest', 'triceps', 'abs'];
+  if (id === 'side_leg_raises') return ['glutes'];
+  if (id.includes('side_bridge')) return ['abs'];
+  if (id.includes('bridge')) return ['glutes', 'hamstrings'];
+  if (id === 'superman') return ['upper_back'];
+  if (id === 'sit_squats') return ['quads', 'glutes'];
+  if (id === 'bent_knee_hip_raise') return ['abs'];
+
   // Specific chest exercises
   if (id.includes('bench') || id.includes('chest') || id.includes('fly') || id.includes('pec')) {
     if (id.includes('close_grip')) return ['triceps', 'chest'];

@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Footprint · Coach direction mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#eceef0;font-family:'Plus Jakarta Sans',-apple-system,sans-serif;color:#111;padding:0 40px 120px;-webkit-font-smoothing:antialiased}
+.topnav{position:sticky;top:0;z-index:50;margin:0 -40px;padding:14px 40px;background:rgba(236,238,240,.86);backdrop-filter:blur(14px);border-bottom:1px solid #dcdfe3;display:flex;align-items:center;gap:22px}
+.topnav .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.topnav .brand b{width:28px;height:28px;border-radius:8px;background:#65a30d;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px}
+.topnav nav{display:flex;gap:4px;margin-left:auto}
+.topnav nav a{font-size:13px;font-weight:600;color:#4b5563;text-decoration:none;padding:7px 12px;border-radius:999px}
+.topnav nav a:hover{background:#fff;color:#111}
+.cover{max-width:1720px;margin:56px auto 0;display:grid;grid-template-columns:1.1fr 1fr;gap:56px;align-items:end}
+.cover .kicker{font-size:13px;font-weight:700;color:#65a30d;letter-spacing:.8px;text-transform:uppercase}
+.cover h1{font-size:52px;font-weight:700;letter-spacing:-1.6px;line-height:1.05;margin-top:12px}
+.cover p{color:#4b5563;font-size:17px;line-height:1.6;margin-top:16px;max-width:620px}
+.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#dcdfe3;border:1px solid #dcdfe3;border-radius:16px;overflow:hidden}
+.meta div{background:#fff;padding:16px 18px}
+.meta span{display:block;font-size:12px;font-weight:600;color:#6b7280}
+.meta b{display:block;font-size:15px;font-weight:700;margin-top:4px}
+.changes{max-width:1720px;margin:40px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.changes .col{background:#fff;border:1px solid #dcdfe3;border-radius:20px;padding:22px 24px}
+.changes h3{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+.changes h3 i{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.changes .sub{font-size:13px;color:#6b7280;margin-top:4px;font-weight:500}
+.changes ul{list-style:none;margin-top:14px;display:flex;flex-direction:column;gap:9px}
+.changes li{font-size:14px;line-height:1.45;color:#27272a;display:flex;gap:8px}
+.changes li::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.35;margin-top:8px;flex:none}
+.changes li s{color:#9ca3af}
+.row-h{max-width:1720px;margin:36px auto 16px;font-size:13px;font-weight:800;letter-spacing:.6px;color:#4b5563;text-transform:uppercase}
+.row{display:flex;flex-wrap:wrap;gap:44px 36px;max-width:1720px;margin:0 auto;align-items:flex-start}
+.shot{display:flex;flex-direction:column;gap:16px;width:410px}
+.cap{padding:0 6px}
+.cap b{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:#18181b}
+.cap b em{font-style:normal;font-size:12px;font-weight:700;color:#6b7280;background:#fff;border:1px solid #dcdfe3;border-radius:6px;padding:1px 6px;font-variant-numeric:tabular-nums}
+.cap p{font-size:13.5px;line-height:1.5;color:#52525b;margin-top:6px;font-weight:500}
+
+.light{--bg:#f8f8fa;--surface:#fff;--elev:#efeff2;--border:#e8e8ec;--borderS:#dcdce0;--text:#111;--muted:#6b6b74;--sec:#4b5563;--primary:#65a30d;--primaryBg:rgba(101,163,13,.12);--primarySoft:#f3f9e8;--onPrimary:#fff;--tab:#fff;--tabB:#f0f0f3;--map:#eceef0;--road:#fff;--road2:#f7f7f8;--park:#dcefd2;--water:#cfe3f3;--violet:#6366f1;--violetBg:rgba(99,102,241,.1);--amber:#d97706;--amberBg:rgba(245,158,11,.12);--sky:#0284c7;--skyBg:rgba(2,132,199,.1);--sheet:#fff;--wall:linear-gradient(170deg,#e8f5d0 0%,#c9e6a0 45%,#9fcf6a 100%);--lockText:#1a2e05;--glass:rgba(255,255,255,.45);--notif:rgba(255,255,255,.82)}
+.dark{--bg:#09090b;--surface:#141417;--elev:#1c1c20;--border:#242429;--borderS:#323238;--text:#fafafa;--muted:#8e8e98;--sec:#a1a1aa;--primary:#a3e635;--primaryBg:rgba(163,230,53,.12);--primarySoft:#151a0d;--onPrimary:#0b0b0b;--tab:#0e0e11;--tabB:#1f1f24;--map:#121316;--road:#202227;--road2:#1a1b1f;--park:#14201a;--water:#10202c;--violet:#a5b4fc;--violetBg:rgba(129,140,248,.14);--amber:#fbbf24;--amberBg:rgba(251,191,36,.13);--sky:#7dd3fc;--skyBg:rgba(125,211,252,.12);--sheet:#09090b;--wall:linear-gradient(170deg,#1a2410 0%,#0f160a 50%,#050705 100%);--lockText:#f4fbe8;--glass:rgba(255,255,255,.12);--notif:rgba(30,30,34,.86)}
+
+.phone{width:410px;border-radius:56px;background:#0b0b0c;padding:10px;box-shadow:0 30px 60px -20px rgba(0,0,0,.35),inset 0 0 0 2px #2a2a2e}
+.scr{width:390px;min-height:844px;border-radius:46px;background:var(--bg);color:var(--text);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:122px;height:35px;border-radius:20px;background:#000;z-index:5}
+.status{height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 32px 0 36px;font-size:16px;font-weight:700;position:relative;z-index:4}
+.status .r{display:flex;gap:6px;font-size:17px}
+.content{flex:1;padding:8px 20px 24px;display:flex;flex-direction:column;gap:14px}
+.homebar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:var(--text);opacity:.85;z-index:6}
+
+.tabbar{display:flex;justify-content:space-around;background:var(--tab);border-top:1px solid var(--tabB);padding:10px 8px 34px}
+.tabbar div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--muted);width:72px}
+.tabbar i{font-size:25px}
+.tabbar .on{color:var(--primary)}
+
+.eyebrow{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.7px;text-transform:uppercase}
+.h1{font-size:28px;font-weight:700;letter-spacing:-.5px;line-height:1.18}
+.h2{font-size:17px;font-weight:700;letter-spacing:-.1px}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px}
+.sec-h a{font-size:13px;font-weight:700;color:var(--primary);text-decoration:none}
+.muted{color:var(--sec);font-size:13px;font-weight:500;line-height:1.45}
+.small{color:var(--muted);font-size:13px;font-weight:600}
+.serif{font-weight:700;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:16px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;padding:6px 11px;border-radius:999px;background:var(--primaryBg);color:var(--primary)}
+.avatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex:none}
+
+.task{display:flex;align-items:center;gap:13px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:13px 14px}
+.task .ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.task .t{font-size:15px;font-weight:700;line-height:1.3}
+.task .s{font-size:13px;font-weight:600;color:var(--muted);margin-top:2px}
+.task .chev{color:var(--muted);font-size:20px;margin-left:auto}
+.task.done{opacity:.6}
+.task.done .t{text-decoration:line-through}
+.task.next{border:1.5px solid var(--primary);background:var(--primarySoft)}
+.btn-p{background:var(--primary);color:var(--onPrimary);border-radius:14px;font-weight:700;font-size:14px;padding:10px 14px;display:inline-flex;align-items:center;gap:5px;margin-left:auto;white-space:nowrap}
+.btn-s{background:var(--elev);color:var(--text);border-radius:16px;font-weight:700;font-size:16px;padding:16px;text-align:center}
+
+.seg{display:flex;background:var(--elev);border-radius:12px;padding:3px}
+.seg div{flex:1;text-align:center;font-size:13px;font-weight:700;padding:7px 0;border-radius:10px;color:var(--sec)}
+.seg .on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.bar{height:8px;border-radius:4px;background:var(--elev);overflow:hidden}
+.bar>div{height:100%;background:var(--primary);border-radius:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat .v{font-size:28px;margin-top:4px;line-height:1.1}
+.stat .d{font-size:13px;font-weight:700;margin-top:4px}
+.up{color:var(--primary)}
+.divider{height:1px;background:var(--border);margin:2px 0}
+.section{max-width:1720px;margin:88px auto 0;scroll-margin-top:80px}
+.sec-top{display:flex;align-items:flex-end;gap:24px;padding-bottom:20px;border-bottom:1px solid #dcdfe3}
+.sec-top .num{font-size:15px;font-weight:700;color:#65a30d;font-variant-numeric:tabular-nums}
+.section h2{font-size:30px;font-weight:700;letter-spacing:-.6px;margin-top:4px}
+.section .lede{color:#4b5563;font-size:15px;font-weight:500;margin-top:8px;max-width:760px;line-height:1.55}
+.sec-top .count{margin-left:auto;font-size:13px;color:#6b7280;font-weight:600;white-space:nowrap}
+.theme-tag{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:#3f3f46;background:#fff;border:1px solid #dcdfe3;border-radius:999px;padding:6px 12px 6px 8px;margin:32px 0 18px}
+.theme-tag i{font-size:15px}
+.row-dark-wrap{background:#18181b;border-radius:32px;padding:4px 36px 40px;margin:0 -36px}
+.row-dark-wrap .theme-tag{background:#27272a;border-color:#3f3f46;color:#e4e4e7}
+.row-dark-wrap .cap b{color:#fafafa}.row-dark-wrap .cap p{color:#a1a1aa}
+.row-dark-wrap .cap b em{background:#27272a;border-color:#3f3f46;color:#a1a1aa}
+@media (max-width:1100px){.cover{grid-template-columns:1fr;gap:28px}.changes{grid-template-columns:1fr}.cover h1{font-size:42px}}
+.footer{max-width:1720px;margin:96px auto 0;padding-top:24px;border-top:1px solid #dcdfe3;font-size:13px;color:#6b7280;display:flex;justify-content:space-between}
+.btn-wide{background:var(--primary);color:var(--onPrimary);border-radius:18px;padding:17px;text-align:center;font-weight:700;font-size:16px}
+.btn-ghost{text-align:center;font-weight:700;font-size:15px;color:var(--sec);padding:6px}
+.opt{display:flex;gap:14px;align-items:center;padding:15px 16px;border-radius:20px;border:1.5px solid var(--border);background:var(--surface)}
+.opt.sel{border-color:var(--primary);background:var(--primarySoft)}
+.opt .ic{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:21px;flex:none;background:var(--elev);color:var(--sec)}
+.opt.sel .ic{background:var(--primary);color:var(--onPrimary)}
+.opt .t{font-size:15px;font-weight:700}
+.opt .s{font-size:13px;font-weight:600;color:var(--muted);margin-top:2px}
+.radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--borderS);margin-left:auto;flex:none}
+.opt.sel .radio{border:7px solid var(--primary)}
+.steps{display:flex;gap:6px}
+.steps div{flex:1;height:5px;border-radius:3px;background:var(--elev)}
+.steps .on{background:var(--primary)}
+.pill{padding:11px 0;flex:1;text-align:center;border-radius:14px;font-weight:700;font-size:15px;background:var(--surface);border:1.5px solid var(--border)}
+.pill.sel{border-color:var(--primary);background:var(--primarySoft);color:var(--primary)}
+.li{display:flex;align-items:center;gap:13px;padding:13px 0;border-bottom:1px solid var(--border)}
+.li:last-child{border-bottom:none}
+.li .ic{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.li .t{font-size:15px;font-weight:700;flex:1}
+.li .v{font-size:14px;font-weight:600;color:var(--muted)}
+.li .chev{color:var(--muted);font-size:18px}
+.toggle{width:46px;height:28px;border-radius:14px;background:var(--elev);position:relative;flex:none}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle.on{background:var(--primary)}
+.toggle.on::after{left:21px}
+.grp-h{font-size:13px;font-weight:700;letter-spacing:.5px;color:var(--muted);margin:8px 0 -6px 4px}
+.light .card,.light .task,.light .opt{box-shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.03)}
+.phone{position:relative}
+.phone::before{content:"";position:absolute;left:-3px;top:150px;width:3px;height:64px;border-radius:2px 0 0 2px;background:#2a2a2e;box-shadow:0 84px 0 #2a2a2e}
+.phone::after{content:"";position:absolute;right:-3px;top:200px;width:3px;height:96px;border-radius:0 2px 2px 0;background:#2a2a2e}
+.cheer{width:38px;height:38px;border-radius:12px;background:var(--elev);display:flex;align-items:center;justify-content:center;font-size:19px;color:var(--sec);margin-left:auto;flex:none}
+</style>
+</head>
+<body>
+<header class="topnav">
+  <div class="brand"><b><i class="ti ti-shoe"></i></b>Footprint <span style="color:#9ca3af;font-weight:600">/ Coach direction</span></div>
+  <nav id="nav"></nav>
+</header>
+
+<section class="cover">
+  <div>
+    <div class="kicker">Product direction · Draft 3</div>
+    <h1>One plan for today.<br>Nothing else to figure out.</h1>
+    <p>Footprint, rebuilt around a single job: tell someone who is new to exercise exactly what to do today, then adjust tomorrow based on how it went. Every screen below is shown at full iPhone size, in light and dark.</p>
+  </div>
+  <div class="meta">
+    <div><span>Audience</span><b>Beginners, 25–55</b></div>
+    <div><span>Daily time</span><b>15–40 minutes</b></div>
+    <div><span>Screens</span><b id="screenCount"></b></div>
+    <div><span>Device</span><b>iPhone 15 · 390 × 844</b></div>
+    <div><span>Type</span><b>Plus Jakarta Sans</b></div>
+    <div><span>Default theme</span><b>Light, dark optional</b></div>
+  </div>
+</section>
+
+<section class="changes">
+  <div class="col"><h3><i class="ti ti-check" style="background:#ecfccb;color:#4d7c0f"></i>Kept and front and centre</h3><div class="sub">What the daily plan is built from</div>
+    <ul><li>Walk tracking with the map</li><li>Guided workout player</li><li>Simple meal logging and water</li><li>Muscle recovery, which decides light days</li><li>Streaks, reminders and charts</li><li>Small private groups (was Squads)</li></ul></div>
+  <div class="col"><h3><i class="ti ti-arrow-merge" style="background:#e0e7ff;color:#4338ca"></i>Folded into something simpler</h3><div class="sub">Still there, no longer its own feature</div>
+    <ul><li>Macro customizer and quiz → four setup questions</li><li>AI food photo → one optional quick-log option</li><li>Badges → milestones on Progress</li><li>Routines → content inside the plan</li><li>AI insights → the weekly coach note</li></ul></div>
+  <div class="col"><h3><i class="ti ti-eye-off" style="background:#f4f4f5;color:#52525b"></i>Hidden behind flags</h3><div class="sub">Switched off, not deleted, so any can come back</div>
+    <ul><li>Body-fat scanner, camera rep counter</li><li>Muscle ranks, soreness map, race predictor</li><li>Boxing, nutrition pet, country quests</li><li>Calorie challenges, progress photos</li><li>Label, receipt and recipe readers</li><li>QR and barcode friend sharing</li></ul></div>
+</section>
+
+<div id="sections"></div>
+<div class="footer"><span>Footprint · coach direction mockups</span><span>Colours and type from constants/ThemeContext.tsx</span></div>
+
+<script>
+const status = `<div class="island"></div><div class="status"><span>9:41</span><span class="r"><i class="ti ti-antenna-bars-5"></i><i class="ti ti-wifi"></i><i class="ti ti-battery-4"></i></span></div>`;
+const tabbar = on => `<div class="tabbar">${[['sun','Today'],['chart-line','Progress'],['users','Friends'],['user-circle','You']].map(([i,l])=>`<div class="${l===on?'on':''}"><i class="ti ti-${i}"></i>${l}</div>`).join('')}</div>`;
+const home = `<div class="homebar"></div>`;
+
+const today = `${status}
+<div class="content">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-top:4px">
+    <div><div class="eyebrow">Tuesday, Dec 8 · Week 3</div><div class="h1" style="margin-top:6px">Good morning,<br>Sam</div></div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px">
+      <div class="avatar" style="background:var(--primaryBg);color:var(--primary)">S</div>
+      <div class="chip"><i class="ti ti-flame"></i>12 days</div>
+    </div>
+  </div>
+
+  <div class="card" style="display:flex;gap:16px;align-items:center;padding:18px">
+    <svg width="86" height="86" viewBox="0 0 86 86"><circle cx="43" cy="43" r="36" fill="none" stroke="var(--elev)" stroke-width="9"/><circle cx="43" cy="43" r="36" fill="none" stroke="var(--primary)" stroke-width="9" stroke-linecap="round" stroke-dasharray="226" stroke-dashoffset="170" transform="rotate(-90 43 43)"/><text x="43" y="49" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="700" font-size="22" fill="var(--text)">1/4</text></svg>
+    <div style="flex:1">
+      <div class="h2">A lighter day today</div>
+      <div class="muted" style="margin-top:4px">Your legs are still recovering from Sunday's walk, so today is easy. About 35 minutes left.</div>
+    </div>
+  </div>
+
+  <div class="sec-h"><div class="h2">Today's plan</div><a>Edit</a></div>
+
+  <div class="task done"><div class="ic" style="background:var(--primaryBg);color:var(--primary)"><i class="ti ti-check"></i></div><div><div class="t">Log breakfast</div><div class="s">Done at 7:40 · oats and berries</div></div></div>
+
+  <div class="task next"><div class="ic" style="background:var(--primary);color:var(--onPrimary)"><i class="ti ti-walk"></i></div><div><div class="t">25 min easy walk</div><div class="s">About 3,000 steps</div></div><div class="btn-p"><i class="ti ti-player-play"></i>Start</div></div>
+
+  <div class="task"><div class="ic" style="background:var(--violetBg);color:var(--violet)"><i class="ti ti-barbell"></i></div><div><div class="t">10 min upper body</div><div class="s">4 moves · no equipment</div></div><i class="ti ti-chevron-right chev"></i></div>
+
+  <div class="task"><div class="ic" style="background:var(--amberBg);color:var(--amber)"><i class="ti ti-bowl"></i></div><div><div class="t">Protein with dinner</div><div class="s">A palm-size portion is enough</div></div><i class="ti ti-chevron-right chev"></i></div>
+
+  <div class="task"><div class="ic" style="background:var(--skyBg);color:var(--sky)"><i class="ti ti-moon"></i></div><div><div class="t">5 min wind-down stretch</div><div class="s">Optional · before bed</div></div><i class="ti ti-chevron-right chev"></i></div>
+
+  <div class="card" style="display:flex;gap:12px;align-items:center">
+    <div style="display:flex">
+      <div class="avatar" style="width:34px;height:34px;font-size:13px;background:#fde68a;color:#92400e;border:2px solid var(--surface)">M</div>
+      <div class="avatar" style="width:34px;height:34px;font-size:13px;background:#bfdbfe;color:#1e40af;border:2px solid var(--surface);margin-left:-10px">J</div>
+    </div>
+    <div style="flex:1"><div style="font-size:14px;font-weight:700">Maya and Jordan finished today</div><div class="small" style="margin-top:2px">You're the last one in your group</div></div>
+    <i class="ti ti-chevron-right" style="color:var(--muted);font-size:20px"></i>
+  </div>
+
+  <div class="card" style="background:var(--elev);border-color:transparent">
+    <div class="eyebrow">Tomorrow</div>
+    <div style="font-size:15px;font-weight:700;margin-top:6px">Rest day</div>
+    <div class="small" style="margin-top:3px">Thursday steps up to 30 minutes, because you finished 4 of 5 days last week</div>
+  </div>
+</div>
+${tabbar('Today')}${home}`;
+
+const map = `<svg width="390" height="844" viewBox="0 0 390 844" style="position:absolute;inset:0">
+  <rect width="390" height="844" fill="var(--map)"/>
+  <path d="M250 0 Q300 120 390 150 L390 0Z" fill="var(--water)"/>
+  <rect x="30" y="250" width="120" height="150" rx="18" fill="var(--park)"/>
+  <rect x="250" y="420" width="110" height="90" rx="16" fill="var(--park)"/>
+  <g stroke="var(--road)" stroke-linecap="round" fill="none">
+    <path d="M-20 200 L410 170" stroke-width="18"/><path d="M-20 440 L410 410" stroke-width="22"/>
+    <path d="M-20 620 L410 600" stroke-width="16"/><path d="M90 -20 L120 860" stroke-width="16"/>
+    <path d="M220 -20 L240 860" stroke-width="20"/><path d="M335 -20 L350 860" stroke-width="14"/>
+  </g>
+  <g stroke="var(--road2)" stroke-width="7" fill="none"><path d="M-20 320 L410 290"/><path d="M-20 530 L410 505"/><path d="M165 -20 L180 860"/><path d="M290 -20 L300 860"/></g>
+  <path d="M60 700 L108 612 L103 430 L232 420 L228 300 L222 185" stroke="var(--primary)" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M222 185 L330 175 L340 90" stroke="var(--primary)" stroke-opacity=".35" stroke-width="7" stroke-dasharray="1 13" fill="none" stroke-linecap="round"/>
+  <circle cx="340" cy="90" r="9" fill="var(--surface)" stroke="var(--primary)" stroke-width="3"/>
+  <circle cx="226" cy="250" r="26" fill="var(--primary)" fill-opacity=".16"/>
+  <circle cx="226" cy="250" r="11" fill="var(--primary)" stroke="var(--surface)" stroke-width="4"/>
+</svg>`;
+
+const walk = `${map}${status}
+<div style="position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:6px 20px">
+  <div style="width:44px;height:44px;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 14px rgba(0,0,0,.12)"><i class="ti ti-chevron-down"></i></div>
+  <div style="background:var(--surface);border-radius:999px;padding:10px 16px;font-size:14px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.12)">Easy walk</div>
+  <div style="width:44px;height:44px;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 4px 14px rgba(0,0,0,.12)"><i class="ti ti-volume"></i></div>
+</div>
+<div style="margin-top:auto;position:relative;z-index:3;background:var(--sheet);border-radius:32px 32px 0 0;border-top:1px solid var(--border);padding:12px 22px 44px;display:flex;flex-direction:column;gap:16px;box-shadow:0 -10px 30px rgba(0,0,0,.08)">
+  <div style="width:40px;height:5px;border-radius:3px;background:var(--borderS);align-self:center"></div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end">
+    <div><div class="serif" style="font-size:58px;line-height:1">14:20</div><div class="small" style="margin-top:4px">of 25 minutes</div></div>
+    <div class="chip" style="margin-bottom:6px"><span style="width:8px;height:8px;border-radius:50%;background:var(--primary)"></span>Nice and steady</div>
+  </div>
+  <div style="display:flex;gap:6px">
+    <div style="flex:3"><div class="bar"><div style="width:100%"></div></div><div class="small" style="margin-top:6px">Warm up</div></div>
+    <div style="flex:7"><div class="bar"><div style="width:62%"></div></div><div class="small" style="margin-top:6px;color:var(--text)">Easy walk</div></div>
+    <div style="flex:3"><div class="bar"><div style="width:0"></div></div><div class="small" style="margin-top:6px">Cool down</div></div>
+  </div>
+  <div class="grid2" style="grid-template-columns:1fr 1fr 1fr">
+    <div><div class="small">Steps</div><div class="serif" style="font-size:24px;margin-top:2px">1,742</div></div>
+    <div><div class="small">Distance</div><div class="serif" style="font-size:24px;margin-top:2px">0.8<span style="font-size:14px"> mi</span></div></div>
+    <div><div class="small">Time left</div><div class="serif" style="font-size:24px;margin-top:2px">10:40</div></div>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center;background:var(--primarySoft);border:1px solid var(--primaryBg);border-radius:18px;padding:13px 14px">
+    <div style="width:34px;height:34px;border-radius:11px;background:var(--primary);color:var(--onPrimary);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none"><i class="ti ti-message-circle-2"></i></div>
+    <div style="font-size:14px;font-weight:600;line-height:1.4">Over halfway. Walk at a speed where you could still chat.</div>
+  </div>
+  <div style="display:flex;gap:12px">
+    <div class="btn-s" style="flex:1"><i class="ti ti-player-pause"></i> Pause</div>
+    <div class="btn-s" style="flex:1;background:var(--primary);color:var(--onPrimary)">Finish walk</div>
+  </div>
+</div>${home}`;
+
+const bars = [3400,7600,7900,5200,9100,8100,1240];
+const progress = `${status}
+<div class="content">
+  <div class="h1" style="margin-top:4px">Progress</div>
+  <div class="seg"><div class="on">Week</div><div>Month</div><div>All time</div></div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div class="h2">Dec 7 – 13</div><div class="chip">1 of 5 days</div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:16px">
+      ${['M','T','W','T','F','S','S'].map((d,i)=>{
+        const s = i===0 ? `background:var(--primary);color:var(--onPrimary)` : i===1 ? `border:2px solid var(--primary);color:var(--primary)` : (i===2||i>4) ? `background:var(--elev);color:var(--muted)` : `border:2px dashed var(--borderS)`;
+        const inner = i===0 ? '<i class="ti ti-check"></i>' : i===1 ? '<span style="font-size:13px;font-weight:700">1/4</span>' : (i===2||i>4) ? '<i class="ti ti-moon" style="font-size:15px"></i>' : '';
+        return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;${s}">${inner}</div><div class="small" style="${i===1?'color:var(--primary)':''}">${d}</div></div>`;}).join('')}
+    </div>
+  </div>
+
+  <div class="card" style="background:var(--primarySoft);border-color:var(--primaryBg)">
+    <div style="display:flex;gap:8px;align-items:center;font-size:13px;font-weight:800;color:var(--primary);letter-spacing:.4px"><i class="ti ti-sparkles" style="font-size:16px"></i>COACH NOTE</div>
+    <div style="font-size:15px;font-weight:600;line-height:1.5;margin-top:8px">You're walking 20% more than in week 1. Next week adds a second strength day, still under 15 minutes.</div>
+  </div>
+
+  <div class="sec-h"><div class="h2">Last 7 days</div><span class="small">vs the 7 before</span></div>
+  <div class="grid2">
+    <div class="card stat"><div class="small">Avg steps</div><div class="v serif">6,980</div><div class="d up">▲ 1,150 a day</div></div>
+    <div class="card stat"><div class="small">Active minutes</div><div class="v serif">142</div><div class="d up">▲ 31 min</div></div>
+    <div class="card stat"><div class="small">Workouts</div><div class="v serif">3</div><div class="d" style="color:var(--muted)">Same as before</div></div>
+    <div class="card stat"><div class="small">Weight</div><div class="v serif">−1.5<span style="font-size:16px"> lb</span></div><div class="d" style="color:var(--muted)">Since you started</div></div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><div class="h2">Steps</div><div class="small">Daily goal 7,000</div></div>
+    <div style="position:relative;height:150px;margin-top:16px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 4px">
+      <div style="position:absolute;left:0;right:0;bottom:${7000/9500*130+20}px;border-top:1.5px dashed var(--borderS)"></div>
+      ${bars.map((b,i)=>`<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:40px"><div style="width:26px;height:${b/9500*130}px;border-radius:8px;background:${i===6?'var(--primaryBg)':b>=7000?'var(--primary)':'var(--elev)'};${i===6?'border:1.5px dashed var(--primary)':''}"></div><div class="small" style="${i===6?'color:var(--primary)':''}">${i===6?'Today':'WTFSSM'[i]}</div></div>`).join('')}
+    </div>
+  </div>
+
+  <div class="sec-h"><div class="h2">Milestones</div><a>See all</a></div>
+  <div class="task"><div class="ic" style="background:var(--amberBg);color:var(--amber)"><i class="ti ti-medal"></i></div><div><div class="t">10 walks done</div><div class="s">Earned Monday</div></div></div>
+  <div class="task"><div class="ic" style="background:var(--elev);color:var(--muted)"><i class="ti ti-lock"></i></div><div style="flex:1"><div class="t">2-week streak</div><div class="bar" style="margin-top:8px;height:6px"><div style="width:86%"></div></div></div><div class="small" style="margin-left:10px">12/14</div></div>
+
+  <div style="text-align:center;font-size:14px;font-weight:700;color:var(--primary);padding:6px 0">All stats and charts <i class="ti ti-chevron-right"></i></div>
+</div>
+${tabbar('Progress')}${home}`;
+
+const people = [
+  ['M','Maya','Walked 32 min','2h ago','#fde68a','#92400e',100],
+  ['J','Jordan',"Finished today's plan",'4h ago','#bfdbfe','#1e40af',100],
+  ['A','Alex','1 of 4 done','10 min ago','#fbcfe8','#9d174d',33],
+];
+const friends = `${status}
+<div class="content">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><div class="h1">Friends</div><div class="btn-p" style="margin:0"><i class="ti ti-user-plus"></i>Invite</div></div>
+
+  <div class="card" style="padding:18px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div><div class="eyebrow">Your group</div><div class="h2" style="margin-top:4px">Morning Walkers</div></div>
+      <div style="display:flex">${people.map((p,i)=>`<div class="avatar" style="width:34px;height:34px;font-size:13px;background:${p[4]};color:${p[5]};border:2px solid var(--surface);${i?'margin-left:-10px':''}">${p[0]}</div>`).join('')}<div class="avatar" style="width:34px;height:34px;font-size:13px;background:var(--primaryBg);color:var(--primary);border:2px solid var(--surface);margin-left:-10px">S</div></div>
+    </div>
+    <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:14px;font-weight:700">2 of 4 finished today</span><span class="small">Goal: 20 this week</span></div>
+    <div class="bar" style="margin-top:8px;height:10px;border-radius:5px"><div style="width:30%"></div></div>
+    <div class="small" style="margin-top:8px">6 of 20 · on track for Friday</div>
+  </div>
+
+  <div class="sec-h"><div class="h2">Today</div></div>
+  ${people.map(p=>`<div class="task"><div class="avatar" style="background:${p[4]};color:${p[5]}">${p[0]}</div><div style="flex:1"><div class="t">${p[1]}</div><div class="s">${p[2]} · ${p[3]}</div></div>${p[6]===100?`<div class="cheer" style="background:var(--primaryBg);color:var(--primary)"><i class="ti ti-confetti"></i></div>`:`<div class="cheer"><i class="ti ti-hand-finger"></i></div>`}</div>`).join('')}
+
+  <div class="sec-h"><div class="h2">This week</div><span class="small">Days completed</span></div>
+  <div class="card" style="padding:6px 16px">
+    ${[['Maya',2,'#fde68a','#92400e','M'],['Jordan',2,'#bfdbfe','#1e40af','J'],['You',1,'var(--primaryBg)','var(--primary)','S'],['Alex',1,'#fbcfe8','#9d174d','A']].map((r,i,a)=>`<div style="display:flex;align-items:center;gap:12px;padding:11px 0;${i<a.length-1?'border-bottom:1px solid var(--border)':''}"><div class="avatar" style="width:32px;height:32px;font-size:13px;background:${r[2]};color:${r[3]}">${r[4]}</div><div style="flex:1;font-size:14px;font-weight:700">${r[0]}</div><div style="display:flex;gap:4px">${[0,1,2,3,4].map(k=>`<div style="width:14px;height:14px;border-radius:4px;background:${k<r[1]?'var(--primary)':'var(--elev)'}"></div>`).join('')}</div></div>`).join('')}
+  </div>
+
+  <div class="card" style="background:var(--elev);border-color:transparent;display:flex;gap:12px;align-items:center">
+    <div style="width:44px;height:44px;border-radius:14px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--primary)"><i class="ti ti-link"></i></div>
+    <div style="flex:1"><div style="font-size:15px;font-weight:700">Walking is easier together</div><div class="small" style="margin-top:2px">Share a link to add someone to your group</div></div>
+  </div>
+</div>
+${tabbar('Friends')}${home}`;
+
+/* ---------- Onboarding ---------- */
+const obTop = (n,back=true) => `<div style="display:flex;align-items:center;gap:14px;margin-top:4px">${back?'<i class="ti ti-arrow-left" style="font-size:24px"></i>':''}<div class="steps" style="flex:1">${[1,2,3,4].map(i=>`<div class="${i<=n?'on':''}"></div>`).join('')}</div><span class="small">${n} of 4</span></div>`;
+
+const welcome = `${status}
+<div class="content" style="padding-bottom:44px">
+  <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><div style="width:30px;height:30px;border-radius:9px;background:var(--primary);color:var(--onPrimary);display:flex;align-items:center;justify-content:center;font-size:18px"><i class="ti ti-shoe"></i></div><span style="font-size:17px;font-weight:800">Footprint</span></div>
+  <div style="position:relative;height:330px;margin:10px 0 0">
+    <svg width="350" height="330" viewBox="0 0 350 330">
+      <circle cx="175" cy="165" r="150" fill="var(--primaryBg)"/>
+      <circle cx="175" cy="165" r="112" fill="none" stroke="var(--primary)" stroke-opacity=".25" stroke-width="2" stroke-dasharray="3 9"/>
+      <circle cx="175" cy="165" r="74" fill="var(--surface)" stroke="var(--border)"/>
+      <circle cx="175" cy="165" r="58" fill="none" stroke="var(--elev)" stroke-width="12"/>
+      <circle cx="175" cy="165" r="58" fill="none" stroke="var(--primary)" stroke-width="12" stroke-linecap="round" stroke-dasharray="364" stroke-dashoffset="120" transform="rotate(-90 175 165)"/>
+      <text x="175" y="160" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="700" font-size="30" fill="var(--text)">2/3</text>
+      <text x="175" y="184" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="700" font-size="12" fill="var(--muted)">done today</text>
+    </svg>
+    <div class="task" style="position:absolute;left:0;top:34px;padding:9px 12px;gap:9px;transform:rotate(-4deg)"><div class="ic" style="width:30px;height:30px;font-size:16px;border-radius:10px;background:var(--primary);color:var(--onPrimary)"><i class="ti ti-walk"></i></div><div class="t" style="font-size:13px">25 min walk</div></div>
+    <div class="task" style="position:absolute;right:0;top:248px;padding:9px 12px;gap:9px;transform:rotate(3deg)"><div class="ic" style="width:30px;height:30px;font-size:16px;border-radius:10px;background:var(--violetBg);color:var(--violet)"><i class="ti ti-barbell"></i></div><div class="t" style="font-size:13px">10 min strength</div></div>
+    <div class="task" style="position:absolute;left:0;bottom:-6px;padding:9px 12px;gap:9px;transform:rotate(2deg)"><div class="ic" style="width:30px;height:30px;font-size:16px;border-radius:10px;background:var(--amberBg);color:var(--amber)"><i class="ti ti-bowl"></i></div><div class="t" style="font-size:13px">Protein at dinner</div></div>
+  </div>
+  <div class="h1" style="font-size:34px;margin-top:6px">Know exactly what to do today.</div>
+  <div class="muted" style="font-size:16px">A short daily plan for walking, moving and eating a bit better. It adapts to how your week actually goes.</div>
+  <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px">
+    <div class="btn-wide">Get started</div>
+    <div class="btn-ghost">I already have an account</div>
+  </div>
+</div>${home}`;
+
+const goal = `${status}
+<div class="content" style="padding-bottom:44px">
+  ${obTop(1,false)}
+  <div class="h1" style="margin-top:14px">What do you want most right now?</div>
+  <div class="muted">Pick one. You can change it any time.</div>
+  <div style="display:flex;flex-direction:column;gap:10px;margin-top:6px">
+    <div class="opt sel"><div class="ic"><i class="ti ti-bolt"></i></div><div><div class="t">More energy</div><div class="s">Feel less tired during the day</div></div><div class="radio"></div></div>
+    <div class="opt"><div class="ic"><i class="ti ti-scale"></i></div><div><div class="t">Lose some weight</div><div class="s">Slow and steady, no crash diets</div></div><div class="radio"></div></div>
+    <div class="opt"><div class="ic"><i class="ti ti-barbell"></i></div><div><div class="t">Get stronger</div><div class="s">Short workouts, no gym needed</div></div><div class="radio"></div></div>
+    <div class="opt"><div class="ic"><i class="ti ti-repeat"></i></div><div><div class="t">Build a habit</div><div class="s">Show up most days, that's it</div></div><div class="radio"></div></div>
+    <div class="opt"><div class="ic"><i class="ti ti-mood-smile"></i></div><div><div class="t">Feel better overall</div><div class="s">Mood, sleep and stress</div></div><div class="radio"></div></div>
+  </div>
+  <div class="btn-wide" style="margin-top:auto">Continue</div>
+</div>${home}`;
+
+const starting = `${status}
+<div class="content" style="padding-bottom:44px">
+  ${obTop(2)}
+  <div class="h1" style="margin-top:14px">Where are you starting from?</div>
+  <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+    <div class="opt"><div><div class="t">Mostly sitting</div><div class="s">Desk job, not much walking</div></div><div class="radio"></div></div>
+    <div class="opt sel"><div><div class="t">Some walking</div><div class="s">Errands, the odd walk</div></div><div class="radio"></div></div>
+    <div class="opt"><div><div class="t">Active a few days a week</div><div class="s">Sports, gym or long walks</div></div><div class="radio"></div></div>
+  </div>
+  <div class="h2" style="margin-top:14px">Time most days</div>
+  <div style="display:flex;gap:8px"><div class="pill">15 min</div><div class="pill sel">25 min</div><div class="pill">40 min</div><div class="pill">60</div></div>
+  <div class="h2" style="margin-top:14px">Days per week</div>
+  <div style="display:flex;gap:6px">${['M','T','W','T','F','S','S'].map((d,i)=>`<div class="pill ${i<5?'sel':''}" style="padding:12px 0;font-size:14px">${d}</div>`).join('')}</div>
+  <div class="small" style="margin-top:2px">Weekends are rest days. Rest is part of the plan.</div>
+  <div class="btn-wide" style="margin-top:auto">Continue</div>
+</div>${home}`;
+
+const health = `${status}
+<div class="content" style="padding-bottom:44px">
+  ${obTop(3)}
+  <div style="width:76px;height:76px;border-radius:24px;background:var(--primaryBg);color:var(--primary);display:flex;align-items:center;justify-content:center;font-size:40px;margin-top:22px"><i class="ti ti-heart-rate-monitor"></i></div>
+  <div class="h1" style="margin-top:8px">Let your phone count your steps</div>
+  <div class="muted" style="font-size:15px">Footprint reads steps and walks from Apple Health, so you never have to log them. Nothing leaves your phone without asking.</div>
+  <div class="card" style="padding:4px 16px;margin-top:6px">
+    <div class="li"><div class="ic" style="background:var(--primaryBg);color:var(--primary)"><i class="ti ti-shoe"></i></div><div class="t">Steps and distance</div><div class="toggle on"></div></div>
+    <div class="li"><div class="ic" style="background:var(--violetBg);color:var(--violet)"><i class="ti ti-activity"></i></div><div class="t">Workouts</div><div class="toggle on"></div></div>
+    <div class="li"><div class="ic" style="background:var(--skyBg);color:var(--sky)"><i class="ti ti-moon"></i></div><div class="t">Sleep</div><div class="toggle on"></div></div>
+    <div class="li"><div class="ic" style="background:var(--amberBg);color:var(--amber)"><i class="ti ti-scale"></i></div><div class="t">Weight</div><div class="toggle"></div></div>
+  </div>
+  <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px">
+    <div class="btn-wide">Connect Apple Health</div>
+    <div class="btn-ghost">Not now</div>
+  </div>
+</div>${home}`;
+
+const week1 = [['Mon','20 min walk','Learn the basics','done'],['Tue','25 min walk','+ 8 min upper body',''],['Wed','Rest','Gentle stretch, optional','rest'],['Thu','25 min walk','+ 8 min legs',''],['Fri','30 min walk','Your longest yet',''],['Sat','Rest','','rest'],['Sun','Rest','','rest']];
+const firstWeek = `${status}
+<div class="content" style="padding-bottom:44px">
+  ${obTop(4)}
+  <div class="h1" style="margin-top:14px">Here's your first week</div>
+  <div class="muted">Built for more energy, 25 minutes a day. It changes as you go: miss a day and it eases off, breeze through and it steps up.</div>
+  <div class="card" style="padding:4px 16px">
+    ${week1.slice(0,5).map(([d,a,b,k],i)=>`<div class="li"><div style="width:40px;font-size:13px;font-weight:800;color:${i===0?'var(--primary)':'var(--muted)'}">${d}</div><div style="flex:1"><div style="font-size:14.5px;font-weight:700;${k==='rest'?'color:var(--muted)':''}">${a}</div>${b?`<div class="small" style="margin-top:2px">${b}</div>`:''}</div>${k==='rest'?'<i class="ti ti-moon" style="color:var(--muted)"></i>':'<i class="ti ti-walk" style="color:var(--primary)"></i>'}</div>`).join('')}
+    <div class="li"><div style="width:40px;font-size:13px;font-weight:800;color:var(--muted)">Sat–Sun</div><div style="flex:1;font-size:14.5px;font-weight:700;color:var(--muted)">Rest</div><i class="ti ti-moon" style="color:var(--muted)"></i></div>
+  </div>
+  <div class="card" style="background:var(--elev);border-color:transparent;display:flex;gap:12px;align-items:center;padding:14px">
+    <i class="ti ti-bell" style="font-size:22px;color:var(--primary)"></i><div style="flex:1"><div style="font-size:14px;font-weight:700">Daily nudge at 8:00 AM</div><div class="small">Change it any time</div></div><div class="toggle on"></div>
+  </div>
+  <div class="btn-wide" style="margin-top:auto">Start my plan</div>
+</div>${home}`;
+
+/* ---------- Daily loop extras ---------- */
+const weekDays = [['Mon',7,'done','20 min walk · breakfast logged'],['Tue',8,'today','Walk · upper body · protein'],['Wed',9,'rest','Gentle stretch, if you like'],['Thu',10,'','30 min walk · legs'],['Fri',11,'','35 min walk'],['Sat',12,'rest','Nothing planned'],['Sun',13,'rest','Nothing planned']];
+const weekPlan = `${status}
+<div class="content">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px"><i class="ti ti-arrow-left" style="font-size:24px"></i><span class="h2">This week</span><i class="ti ti-adjustments-horizontal" style="font-size:22px"></i></div>
+  <div class="card" style="display:flex;gap:14px;align-items:center">
+    <div style="flex:1"><div class="eyebrow">Week 3 of your plan</div><div style="font-size:15px;font-weight:700;margin-top:5px">A little more walking, two short strength days</div></div>
+    <div class="chip">1/5</div>
+  </div>
+  ${weekDays.map(([d,n,k,txt])=>`
+  <div class="task ${k==='today'?'next':''}" style="${k==='done'?'opacity:.6':''}${k==='rest'?'background:transparent;border-style:dashed':''}">
+    <div style="width:44px;text-align:center"><div class="small" style="${k==='today'?'color:var(--primary)':''}">${d}</div><div class="serif" style="font-size:22px;${k==='today'?'color:var(--primary)':''}">${n}</div></div>
+    <div style="flex:1"><div class="t">${k==='today'?'Today':k==='rest'?'Rest day':k==='done'?'Done':'Planned'}</div><div class="s">${txt}</div></div>
+    ${k==='done'?'<i class="ti ti-circle-check" style="font-size:22px;color:var(--primary)"></i>':k==='rest'?'<i class="ti ti-moon" style="font-size:20px;color:var(--muted)"></i>':'<i class="ti ti-chevron-right chev"></i>'}
+  </div>`).join('')}
+  <div class="muted" style="text-align:center;font-size:13px">Plans for next week appear on Sunday evening, based on how this one went.</div>
+</div>
+${tabbar('Today')}${home}`;
+
+const miniMap = `<svg width="100%" height="150" viewBox="0 0 350 150" preserveAspectRatio="xMidYMid slice" style="display:block;border-radius:18px">
+  <rect width="350" height="150" fill="var(--map)"/><rect x="20" y="70" width="80" height="60" rx="10" fill="var(--park)"/>
+  <g stroke="var(--road)" stroke-width="11" fill="none"><path d="M-10 40 L360 30"/><path d="M-10 110 L360 100"/><path d="M130 -10 L140 160"/><path d="M250 -10 L258 160"/></g>
+  <path d="M60 140 L136 104 L132 36 L252 30 L256 102 L310 98" stroke="var(--primary)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="60" cy="140" r="6" fill="var(--surface)" stroke="var(--primary)" stroke-width="3"/><circle cx="310" cy="98" r="7" fill="var(--primary)" stroke="var(--surface)" stroke-width="3"/></svg>`;
+
+const walkDone = `${status}
+<div class="content" style="padding-bottom:44px">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:10px">
+    <div style="width:74px;height:74px;border-radius:50%;background:var(--primary);color:var(--onPrimary);display:flex;align-items:center;justify-content:center;font-size:40px"><i class="ti ti-check"></i></div>
+    <div class="h1" style="text-align:center">Walk done</div>
+    <div class="muted" style="text-align:center">2 of 4 done today · 13-day streak</div>
+  </div>
+  ${miniMap}
+  <div class="grid2" style="grid-template-columns:1fr 1fr 1fr">
+    <div class="card" style="padding:12px"><div class="small">Time</div><div class="serif" style="font-size:22px;margin-top:2px">25:04</div></div>
+    <div class="card" style="padding:12px"><div class="small">Steps</div><div class="serif" style="font-size:22px;margin-top:2px">3,118</div></div>
+    <div class="card" style="padding:12px"><div class="small">Distance</div><div class="serif" style="font-size:22px;margin-top:2px">1.4<span style="font-size:13px"> mi</span></div></div>
+  </div>
+  <div class="h2" style="margin-top:4px">How did that feel?</div>
+  <div style="display:flex;gap:8px"><div class="pill">Too easy</div><div class="pill sel">Just right</div><div class="pill">Hard</div></div>
+  <div class="card" style="background:var(--primarySoft);border-color:var(--primaryBg);display:flex;gap:12px;align-items:center;padding:14px">
+    <i class="ti ti-adjustments-check" style="font-size:22px;color:var(--primary)"></i><div style="font-size:13.5px;font-weight:600;line-height:1.45">Got it. Thursday stays at 30 minutes.</div>
+  </div>
+  <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px">
+    <div class="btn-wide">Back to today</div>
+    <div class="btn-ghost"><i class="ti ti-share"></i> Share with your group</div>
+  </div>
+</div>${home}`;
+
+const figure = `<svg width="300" height="190" viewBox="0 0 300 190">
+  <ellipse cx="150" cy="168" rx="120" ry="8" fill="var(--elev)"/>
+  <g stroke="var(--primary)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M78 128 L196 112"/><path d="M78 128 L60 160"/><path d="M60 160 L40 162"/>
+    <path d="M196 112 L204 136 L206 162"/><path d="M196 112 L218 138 L222 162"/>
+  </g>
+  <circle cx="226" cy="96" r="15" fill="var(--primary)"/>
+  <path d="M60 162 L110 162" stroke="var(--borderS)" stroke-width="3" stroke-dasharray="4 6"/>
+</svg>`;
+const workout = `${status}
+<div class="content" style="padding-bottom:44px">
+  <div style="display:flex;align-items:center;gap:14px;margin-top:4px"><i class="ti ti-x" style="font-size:24px"></i><div class="steps" style="flex:1"><div class="on"></div><div class="on"></div><div></div><div></div></div><span class="small">Move 2 of 4</span></div>
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:28px;display:flex;justify-content:center;padding:18px 0 6px;margin-top:6px">${figure}</div>
+  <div>
+    <div class="eyebrow">Upper body · Round 2 of 3</div>
+    <div class="h1" style="margin-top:6px">Knee push-ups</div>
+    <div class="muted" style="margin-top:4px">Hands under shoulders, knees on the floor. Lower slowly, push up.</div>
+  </div>
+  <div class="card" style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px">
+    <div style="width:46px;height:46px;border-radius:50%;background:var(--elev);display:flex;align-items:center;justify-content:center;font-size:22px"><i class="ti ti-minus"></i></div>
+    <div style="text-align:center"><div class="serif" style="font-size:52px;line-height:1">10</div><div class="small">times</div></div>
+    <div style="width:46px;height:46px;border-radius:50%;background:var(--elev);display:flex;align-items:center;justify-content:center;font-size:22px"><i class="ti ti-plus"></i></div>
+  </div>
+  <div style="display:flex;justify-content:space-between" class="small"><span>Up next</span><span>About 6 min left</span></div>
+  <div style="display:flex;gap:8px">
+    <div class="task" style="flex:1;padding:10px 12px;gap:10px"><div class="ic" style="width:34px;height:34px;font-size:18px;border-radius:11px;background:var(--violetBg);color:var(--violet)"><i class="ti ti-stretching"></i></div><div class="t" style="font-size:13px">Wall plank<div class="s" style="font-size:13px">30 sec</div></div></div>
+    <div class="task" style="flex:1;padding:10px 12px;gap:10px"><div class="ic" style="width:34px;height:34px;font-size:18px;border-radius:11px;background:var(--violetBg);color:var(--violet)"><i class="ti ti-arms-up"></i></div><div class="t" style="font-size:13px">Arm circles<div class="s" style="font-size:13px">40 sec</div></div></div>
+  </div>
+  <div style="margin-top:auto;display:flex;gap:12px"><div class="btn-s" style="flex:1">Swap move</div><div class="btn-wide" style="flex:1.4">Done · rest 45 sec</div></div>
+</div>${home}`;
+
+const recent = [['Chicken and rice bowl','Yesterday','#fde68a'],['Greek yogurt and fruit','2 days ago','#fbcfe8'],['Turkey sandwich','Mon','#bfdbfe']];
+const logMeal = `${status}
+<div style="background:rgba(0,0,0,.35);position:absolute;inset:0;z-index:1"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;top:110px;z-index:2;background:var(--bg);border-radius:30px 30px 0 0;padding:12px 20px 44px;display:flex;flex-direction:column;gap:14px">
+  <div style="width:40px;height:5px;border-radius:3px;background:var(--borderS);align-self:center"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center"><div class="h1" style="font-size:24px">Log dinner</div><i class="ti ti-x" style="font-size:22px;color:var(--muted)"></i></div>
+  <div class="grid2">
+    <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px"><div style="width:42px;height:42px;border-radius:13px;background:var(--primary);color:var(--onPrimary);display:flex;align-items:center;justify-content:center;font-size:22px"><i class="ti ti-camera"></i></div><div style="font-size:15px;font-weight:700">Snap a photo</div><div class="small">Quickest</div></div>
+    <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px"><div style="width:42px;height:42px;border-radius:13px;background:var(--elev);color:var(--text);display:flex;align-items:center;justify-content:center;font-size:22px"><i class="ti ti-message"></i></div><div style="font-size:15px;font-weight:700">Describe it</div><div class="small">"Pasta and salad"</div></div>
+  </div>
+  <div class="h2" style="margin-top:2px">Or pick a recent meal</div>
+  <div class="card" style="padding:4px 16px">
+    ${recent.map(([n,w,c])=>`<div class="li"><div style="width:38px;height:38px;border-radius:11px;background:${c};display:flex;align-items:center;justify-content:center;color:#3f3f46;font-size:18px"><i class="ti ti-bowl"></i></div><div style="flex:1"><div style="font-size:14.5px;font-weight:700">${n}</div><div class="small">${w}</div></div><i class="ti ti-plus" style="font-size:20px;color:var(--primary)"></i></div>`).join('')}
+  </div>
+  <div class="card" style="display:flex;gap:14px;align-items:center">
+    <svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="var(--elev)"/><path d="M32 32 L32 3 A29 29 0 0 1 32 61Z" fill="#84cc16" fill-opacity=".75"/><path d="M32 32 L32 61 A29 29 0 0 1 3 32Z" fill="#f59e0b" fill-opacity=".75"/><path d="M32 32 L3 32 A29 29 0 0 1 32 3Z" fill="#a78bfa" fill-opacity=".8"/></svg>
+    <div style="flex:1"><div style="font-size:14px;font-weight:700">Tonight's plate</div><div class="small" style="margin-top:3px;line-height:1.5">Half veg, a quarter protein, a quarter carbs. No counting needed.</div></div>
+  </div>
+</div>${home}`;
+
+const scale = (label, sel, icons) => `<div><div style="font-size:14px;font-weight:700;margin-bottom:8px">${label}</div><div style="display:flex;gap:8px">${icons.map((ic,i)=>`<div class="pill ${i===sel?'sel':''}" style="padding:12px 0;font-size:20px"><i class="ti ti-${ic}"></i></div>`).join('')}</div></div>`;
+const checkin = `${status}
+<div class="content" style="padding-bottom:44px">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px"><span class="eyebrow">9:30 PM check-in</span><i class="ti ti-x" style="font-size:22px;color:var(--muted)"></i></div>
+  <div class="h1">How was today, Sam?</div>
+  <div class="card" style="display:flex;align-items:center;gap:14px">
+    <div style="flex:1"><div style="font-size:15px;font-weight:700">4 of 4 done</div><div class="small" style="margin-top:2px">Breakfast, walk, upper body, protein at dinner</div></div>
+    <div class="chip"><i class="ti ti-flame"></i>13</div>
+  </div>
+  ${scale('Energy today',3,['battery-1','battery-2','battery-3','battery-4'])}
+  ${scale('How well did you sleep?',2,['mood-sad','mood-empty','mood-smile','mood-happy'])}
+  <div><div style="font-size:14px;font-weight:700;margin-bottom:8px">Anything sore?</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">${[['Nothing',0],['Legs',0],['Arms',1],['Back',0],['Feet',0]].map(([t,s])=>`<div class="pill ${s?'sel':''}" style="flex:none;padding:9px 16px;font-size:14px">${t}</div>`).join('')}</div>
+  </div>
+  <div class="card" style="background:var(--elev);border-color:transparent">
+    <div class="eyebrow">Tomorrow</div>
+    <div style="font-size:15px;font-weight:700;margin-top:6px">Rest day, good timing</div>
+    <div class="small" style="margin-top:3px">Your arms get a day off. Try the 10 min stretch if they still feel tight.</div>
+  </div>
+  <div class="btn-wide" style="margin-top:auto">Save and close</div>
+</div>${home}`;
+
+/* ---------- Progress detail ---------- */
+const wpts = [182.4,182.1,182.6,181.9,181.7,181.8,181.3,181.5,181.0,180.9,181.2,180.6,180.8,180.4,180.5,180.1,180.3,179.9,180.0,179.7,179.9,179.5,179.6,179.4,179.7,179.2,179.3,179.0,179.1,178.9];
+const wpath = wpts.map((v,i)=>`${i?'L':'M'}${(i/29*310).toFixed(1)} ${((183-v)/4.5*130+10).toFixed(1)}`).join(' ');
+const allStats = `${status}
+<div class="content">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px"><i class="ti ti-arrow-left" style="font-size:24px"></i><span class="h2">All stats</span><i class="ti ti-download" style="font-size:22px"></i></div>
+  <div class="seg"><div>Steps</div><div class="on">Weight</div><div>Workouts</div><div>Sleep</div></div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div><div class="small">Last 30 days</div><div class="serif" style="font-size:36px;margin-top:2px">178.9<span style="font-size:16px"> lb</span></div><div class="d up" style="font-size:13px;font-weight:700;margin-top:2px">▼ 3.5 lb in 30 days · 1.5 since you started</div></div>
+      <div class="seg" style="width:120px"><div class="on" style="font-size:13px">30D</div><div style="font-size:13px">90D</div><div style="font-size:13px">1Y</div></div>
+    </div>
+    <svg width="100%" height="160" viewBox="0 0 310 150" preserveAspectRatio="none" style="margin-top:12px;overflow:visible">
+      ${[0,1,2,3].map(i=>`<line x1="0" x2="310" y1="${10+i*43}" y2="${10+i*43}" stroke="var(--border)"/>`).join('')}
+      <path d="${wpath} L310 150 L0 150Z" fill="var(--primaryBg)"/>
+      <path d="${wpath}" stroke="var(--primary)" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+      <circle cx="310" cy="${((183-178.9)/4.5*130+10).toFixed(1)}" r="5" fill="var(--primary)" stroke="var(--surface)" stroke-width="2"/>
+    </svg>
+    <div style="display:flex;justify-content:space-between;margin-top:6px" class="small"><span>Nov 9</span><span>Nov 23</span><span>Dec 8</span></div>
+  </div>
+  <div class="card" style="padding:4px 16px">
+    ${[['Average this week','179.2 lb'],['Lowest','178.9 lb'],['Weekly change','−0.8 lb'],['Weigh-ins','22 of 30 days'],['Source','Apple Health']].map(([a,b])=>`<div class="li"><div class="t" style="font-weight:600;color:var(--sec)">${a}</div><div style="font-size:14.5px;font-weight:700">${b}</div></div>`).join('')}
+  </div>
+  <div class="card" style="display:flex;gap:12px;align-items:center">
+    <i class="ti ti-file-spreadsheet" style="font-size:24px;color:var(--primary)"></i><div style="flex:1"><div style="font-size:14.5px;font-weight:700">Export your data</div><div class="small">CSV of everything, any time</div></div><i class="ti ti-chevron-right" style="color:var(--muted)"></i>
+  </div>
+</div>
+${tabbar('Progress')}${home}`;
+
+/* ---------- Group ---------- */
+const feed = [['M','Maya','#fde68a','#92400e','Finished today\'s plan','7:12 AM','3 cheers'],['J','Jordan','#bfdbfe','#1e40af','Walked 41 min, longest this month','Yesterday','5 cheers'],['A','Alex','#fbcfe8','#9d174d','Back after 3 days off','Yesterday','4 cheers']];
+const group = `${status}
+<div class="content">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px"><i class="ti ti-arrow-left" style="font-size:24px"></i><span class="h2">Morning Walkers</span><i class="ti ti-dots" style="font-size:22px"></i></div>
+  <div class="card" style="padding:18px;text-align:center">
+    <div class="eyebrow">Group goal this week</div>
+    <div style="display:flex;justify-content:center;margin-top:8px"><svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="62" fill="none" stroke="var(--elev)" stroke-width="13"/><circle cx="75" cy="75" r="62" fill="none" stroke="var(--primary)" stroke-width="13" stroke-linecap="round" stroke-dasharray="390" stroke-dashoffset="273" transform="rotate(-90 75 75)"/><text x="75" y="80" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="700" font-size="34" fill="var(--text)">6</text><text x="75" y="102" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-weight="700" font-size="12" fill="var(--muted)">of 20 plans</text></svg></div>
+    <div class="muted" style="margin-top:6px">14 more by Friday earns the group's December milestone</div>
+  </div>
+  <div class="grid2" style="grid-template-columns:repeat(4,1fr);gap:8px">
+    ${[['M','#fde68a','#92400e',2],['J','#bfdbfe','#1e40af',2],['S','var(--primaryBg)','var(--primary)',1],['A','#fbcfe8','#9d174d',1]].map(([l,b,c,n])=>`<div class="card" style="padding:12px 0;display:flex;flex-direction:column;align-items:center;gap:6px"><div class="avatar" style="background:${b};color:${c}">${l}</div><div class="serif" style="font-size:18px">${n}<span class="small">/5</span></div></div>`).join('')}
+  </div>
+  <div class="sec-h"><div class="h2">Activity</div></div>
+  ${feed.map(([l,n,b,c,what,when,ch])=>`<div class="card" style="padding:14px"><div style="display:flex;gap:12px;align-items:center"><div class="avatar" style="background:${b};color:${c}">${l}</div><div style="flex:1"><div style="font-size:14.5px;font-weight:700">${n}</div><div class="small">${when}</div></div></div><div style="font-size:14.5px;font-weight:600;margin-top:10px">${what}</div><div style="display:flex;gap:8px;margin-top:12px"><div class="chip" style="background:var(--elev);color:var(--sec)"><i class="ti ti-confetti"></i>${ch}</div><div class="chip" style="background:var(--elev);color:var(--sec)"><i class="ti ti-message-circle"></i>Reply</div></div></div>`).join('')}
+</div>
+${tabbar('Friends')}${home}`;
+
+/* ---------- You ---------- */
+const you = `${status}
+<div class="content">
+  <div style="display:flex;align-items:center;gap:14px;margin-top:6px">
+    <div class="avatar" style="width:64px;height:64px;font-size:24px;background:var(--primaryBg);color:var(--primary)">S</div>
+    <div style="flex:1"><div class="h1" style="font-size:24px">Sam Rivera</div><div class="small" style="margin-top:2px">Week 3 · joined Nov 23</div></div>
+    <i class="ti ti-settings" style="font-size:24px;color:var(--sec)"></i>
+  </div>
+  <div class="grid2" style="grid-template-columns:1fr 1fr 1fr">
+    <div class="card" style="padding:12px;text-align:center"><div class="serif" style="font-size:24px">12</div><div class="small">day streak</div></div>
+    <div class="card" style="padding:12px;text-align:center"><div class="serif" style="font-size:24px">11</div><div class="small">plans done</div></div>
+    <div class="card" style="padding:12px;text-align:center"><div class="serif" style="font-size:24px">21<span style="font-size:13px"> mi</span></div><div class="small">walked</div></div>
+  </div>
+  <div class="card" style="background:var(--primarySoft);border-color:var(--primaryBg);display:flex;gap:12px;align-items:center">
+    <div style="width:44px;height:44px;border-radius:14px;background:var(--primary);color:var(--onPrimary);display:flex;align-items:center;justify-content:center;font-size:22px"><i class="ti ti-crown"></i></div>
+    <div style="flex:1"><div style="font-size:15px;font-weight:700">Plus, earned</div><div class="small" style="margin-top:2px">Your 7-day streak unlocked a free month. It's yours to keep.</div></div>
+  </div>
+  <div class="grp-h">YOUR PLAN</div>
+  <div class="card" style="padding:2px 16px">
+    <div class="li"><div class="ic" style="background:var(--primaryBg);color:var(--primary)"><i class="ti ti-target"></i></div><div class="t">Goal</div><div class="v">More energy</div><i class="ti ti-chevron-right chev"></i></div>
+    <div class="li"><div class="ic" style="background:var(--primaryBg);color:var(--primary)"><i class="ti ti-clock"></i></div><div class="t">Time per day</div><div class="v">25 min</div><i class="ti ti-chevron-right chev"></i></div>
+    <div class="li"><div class="ic" style="background:var(--primaryBg);color:var(--primary)"><i class="ti ti-calendar"></i></div><div class="t">Active days</div><div class="v">Mon–Fri</div><i class="ti ti-chevron-right chev"></i></div>
+    <div class="li"><div class="ic" style="background:var(--primaryBg);color:var(--primary)"><i class="ti ti-bowl"></i></div><div class="t">Food tips</div><div class="toggle on"></div></div>
+  </div>
+  <div class="grp-h">APP</div>
+  <div class="card" style="padding:2px 16px">
+    <div class="li"><div class="ic" style="background:var(--amberBg);color:var(--amber)"><i class="ti ti-bell"></i></div><div class="t">Reminders</div><div class="v">8:00 AM, 9:30 PM</div><i class="ti ti-chevron-right chev"></i></div>
+    <div class="li"><div class="ic" style="background:#fee2e2;color:#dc2626"><i class="ti ti-heart"></i></div><div class="t">Apple Health</div><div class="v" style="color:var(--primary)">Connected</div><i class="ti ti-chevron-right chev"></i></div>
+    <div class="li"><div class="ic" style="background:var(--violetBg);color:var(--violet)"><i class="ti ti-moon"></i></div><div class="t">Dark mode</div><div class="toggle THEMETOGGLE"></div></div>
+    <div class="li"><div class="ic" style="background:var(--skyBg);color:var(--sky)"><i class="ti ti-lock"></i></div><div class="t">Privacy and data</div><i class="ti ti-chevron-right chev"></i></div>
+  </div>
+</div>
+${tabbar('You')}${home}`;
+
+/* ---------- Outside the app ---------- */
+const lock = `<div style="position:absolute;inset:0;background:var(--wall)"></div>
+<div style="position:relative;z-index:2;display:flex;flex-direction:column;min-height:844px;color:var(--lockText)">
+  <div class="island"></div>
+  <div class="status" style="color:var(--lockText)"><span></span><span class="r"><i class="ti ti-antenna-bars-5"></i><i class="ti ti-wifi"></i><i class="ti ti-battery-4"></i></span></div>
+  <div style="text-align:center;margin-top:30px"><div style="font-size:18px;font-weight:700;opacity:.85">Tuesday, December 8</div><div style="font-size:96px;font-weight:700;letter-spacing:-3px;line-height:1">8:02</div></div>
+  <div style="display:flex;justify-content:center;gap:12px;margin-top:16px">
+    <div style="width:76px;height:76px;border-radius:50%;background:var(--glass);display:flex;align-items:center;justify-content:center;position:relative">
+      <svg width="76" height="76" viewBox="0 0 76 76" style="position:absolute"><circle cx="38" cy="38" r="31" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="6"/><circle cx="38" cy="38" r="31" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="195" stroke-dashoffset="146" transform="rotate(-90 38 38)"/></svg><span style="font-size:15px;font-weight:700">1/4</span></div>
+    <div style="height:76px;border-radius:22px;background:var(--glass);padding:12px 16px;display:flex;flex-direction:column;justify-content:center"><div style="font-size:13px;font-weight:700;opacity:.75">Next</div><div style="font-size:15px;font-weight:700">25 min walk</div><div style="font-size:13px;font-weight:600;opacity:.75">Dry until 4 PM</div></div>
+  </div>
+  <div style="margin:auto 12px 0;display:flex;flex-direction:column;gap:8px;padding-bottom:110px">
+    <div style="background:var(--notif);color:var(--text);border-radius:22px;padding:13px 14px;display:flex;gap:12px">
+      <div style="width:38px;height:38px;border-radius:10px;background:var(--primary);color:var(--onPrimary);display:flex;align-items:center;justify-content:center;font-size:21px;flex:none"><i class="ti ti-shoe"></i></div>
+      <div style="flex:1"><div style="display:flex;justify-content:space-between"><span style="font-size:14px;font-weight:800">Footprint</span><span class="small">now</span></div><div style="font-size:14px;font-weight:600;margin-top:2px;line-height:1.4">Good morning. Today's a lighter day: a 25 min walk and 10 min upper body. Dry until 4 PM.</div></div>
+    </div>
+    <div style="background:var(--notif);color:var(--text);border-radius:22px;padding:13px 14px;display:flex;gap:12px;opacity:.85">
+      <div style="width:38px;height:38px;border-radius:10px;background:var(--primary);color:var(--onPrimary);display:flex;align-items:center;justify-content:center;font-size:21px;flex:none"><i class="ti ti-confetti"></i></div>
+      <div style="flex:1"><div style="display:flex;justify-content:space-between"><span style="font-size:14px;font-weight:800">Footprint</span><span class="small">7:12 AM</span></div><div style="font-size:14px;font-weight:600;margin-top:2px">Maya finished her plan. Send a cheer?</div></div>
+    </div>
+  </div>
+  <div style="position:absolute;bottom:40px;left:48px;right:48px;display:flex;justify-content:space-between">
+    <div style="width:50px;height:50px;border-radius:50%;background:var(--glass);display:flex;align-items:center;justify-content:center;font-size:22px"><i class="ti ti-bulb"></i></div>
+    <div style="width:50px;height:50px;border-radius:50%;background:var(--glass);display:flex;align-items:center;justify-content:center;font-size:22px"><i class="ti ti-camera"></i></div>
+  </div>
+</div>${home}`;
+
+const sections = [
+  ['first-run','First run', 'Four short questions, then a plan. No macros, no body scans, nothing to set up by hand.', [
+    ['Welcome',welcome,'Shows the product in one picture: a short list for today with a ring that fills up.'],
+    ['Goal',goal,'One goal in plain words. It sets the tone of the plan, not a calorie target.'],
+    ['Starting point',starting,'Replaces the macro quiz. Three answers are enough to size week one.'],
+    ['Apple Health',health,'Steps and walks come in by themselves, so the daily log stays short.'],
+    ['Your first week',firstWeek,'The plan up front, plus the promise that it eases off or steps up.']]],
+  ['daily-loop','The daily loop', 'Open the app, see today, do the next thing. Each step opens one focused screen and drops you back on Today.', [
+    ['Today',today,'The home screen. One highlighted next step, everything else one tap away.'],
+    ['This week',weekPlan,'The whole week at a glance, with rest days shown as part of the plan.'],
+    ['During a walk',walk,'Big time, a progress bar and one coaching line. No pace or splits.'],
+    ['Walk finished',walkDone,'A single "how did that feel?" question tunes the rest of the week.'],
+    ['Strength session',workout,'One move at a time with a drawing, a counter and an easy swap.'],
+    ['Log a meal',logMeal,'Photo, a sentence or a repeat. A plate guide instead of numbers.'],
+    ['Evening check-in',checkin,'Thirty seconds at night. Soreness and energy shape tomorrow.']]],
+  ['progress','Progress', 'A story first, then the raw numbers one tap down for anyone who wants them, with export.', [
+    ['Progress',progress,'This week, a coach note in plain words, then the last seven days.'],
+    ['All stats',allStats,'The detail lives here for people who like numbers, with CSV export.']]],
+  ['friends','Friends', 'Small private groups with a shared weekly goal. Cheers, not step leaderboards.', [
+    ['Friends',friends,'Who finished today and a shared goal everyone pushes together.'],
+    ['Group',group,'One group in full: the goal ring, each person\'s week and the activity feed.']]],
+  ['you','You and outside the app', 'Settings stay about the plan. Notifications and the lock-screen widget carry most of the daily nudge.', [
+    ['You',you,'Plan settings first, app settings second. Plus is earned with a streak.'],
+    ['Lock screen',lock,'Most days start here: the widget and one morning notification.']]],
+];
+let n=0;
+document.getElementById('screenCount').textContent = sections.reduce((t,x)=>t+x[3].length,0)+' × 2 themes';
+document.getElementById('nav').innerHTML = sections.map(([id,t])=>`<a href="#${id}">${t.replace(' and outside the app','')}</a>`).join('');
+document.getElementById('sections').innerHTML = sections.map(([id,title,desc,list],si)=>{
+  const start=n; n+=list.length;
+  const row = th => `<div class="theme-tag"><i class="ti ti-${th==='light'?'sun':'moon'}"></i>${th==='light'?'Light':'Dark'}</div><div class="row ${th}">${list.map(([nm,h,cap],k)=>`<div class="shot"><div class="phone"><div class="scr">${h.replace('THEMETOGGLE', th==='dark'?'on':'')}</div></div><div class="cap"><b><em>${String(start+k+1).padStart(2,'0')}</em>${nm}</b><p>${cap}</p></div></div>`).join('')}</div>`;
+  return `<section class="section" id="${id}"><div class="sec-top"><div><div class="num">${String(si+1).padStart(2,'0')}</div><h2>${title}</h2><div class="lede">${desc}</div></div><div class="count">${list.length} screen${list.length>1?'s':''}</div></div>
+  ${row('light')}<div class="row-dark-wrap">${row('dark')}</div></section>`;}).join('');
+</script>
+</body>
+</html>

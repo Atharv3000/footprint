@@ -123,7 +123,7 @@ const ThemeContext = createContext<ThemeContextType>({
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<AppTheme>('dark');
+  const [theme, setThemeState] = useState<AppTheme>('light');
   const [showsBuildings, setShowsBuildingsState] = useState<boolean>(true);
 
   useEffect(() => {
@@ -131,8 +131,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       if (stored === 'light' || stored === 'dark') {
         setThemeState(stored);
       } else {
-        // Fallback default
-        setThemeState('dark');
+        // New installs start in light mode: calmer and easier to read for beginners
+        setThemeState('light');
       }
     });
     AsyncStorage.getItem(BUILDINGS_STORAGE_KEY).then((stored) => {

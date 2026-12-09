@@ -2,6 +2,7 @@ import { ReminderSettingsModal } from '@/components/ReminderSettingsModal';
 import { TutorialButton, TutorialScrollView } from "@/components/FirstRunTutorial";
 import { previewOnboardingTutorial } from '@/components/FirstRunTutorial';
 import { ProfileProgressSection } from '@/components/ProfileProgressSection';
+import { ThemeToggleButton } from '@/components/ThemeToggleButton';
 import { useScreenInsets } from '@/constants/useScreenInsets';
 import { AppModal as Modal } from '@/components/AppModal';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -38,6 +39,7 @@ import { getOrCreateMyUsername, setMyUsername } from '@/constants/socialEngine';
 import {
   getUserBadgeStats,
   computeBadges,
+  withEarnedDates,
   BadgeDefinition,
   TIER_METALLIC,
 } from '@/constants/badgesEngine';
@@ -127,10 +129,8 @@ export default function ProfileScreen() {
       .catch(() => {});
     // Compute user badges
     getUserBadgeStats(effectiveUserId)
-      .then((stats) => {
-        const computed = computeBadges(stats);
-        setBadges(computed);
-      })
+      .then((stats) => withEarnedDates(computeBadges(stats), effectiveUserId))
+      .then(setBadges)
       .catch(() => {});
   }, [user?.id, effectiveUserId]);
 
@@ -138,10 +138,8 @@ export default function ProfileScreen() {
   useFocusEffect(
     useCallback(() => {
       getUserBadgeStats(effectiveUserId)
-        .then((stats) => {
-          const computed = computeBadges(stats);
-          setBadges(computed);
-        })
+        .then((stats) => withEarnedDates(computeBadges(stats), effectiveUserId))
+        .then(setBadges)
         .catch(() => {});
     }, [effectiveUserId])
   );
@@ -420,30 +418,13 @@ export default function ProfileScreen() {
             <Text style={[styles.retroPillBtnText, { color: colors.text }]}>Edit Profile</Text>
           </TouchableOpacity>
 
-          {/* Sun and Moon to switch between light and dark mode in another pill */}
-          <TouchableOpacity
-            style={[styles.retroThemePill, { borderColor: colors.border, backgroundColor: colors.surface }]}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-              setTheme(theme === 'dark' ? 'light' : 'dark');
-            }}
-            activeOpacity={0.7}
-          >
-            <View style={[styles.themePillSegment, theme === 'light' && [styles.themePillSegmentActive, { backgroundColor: colors.surfaceElevated }]]}>
-              <Ionicons
-                name="sunny"
-                size={16}
-                color={theme === 'light' ? '#f59e0b' : colors.textMuted}
-              />
-            </View>
-            <View style={[styles.themePillSegment, theme === 'dark' && [styles.themePillSegmentActive, { backgroundColor: colors.surfaceElevated }]]}>
-              <Ionicons
-                name="moon"
-                size={15}
-                color={theme === 'dark' ? '#818cf8' : colors.textMuted}
-              />
-            </View>
-          </TouchableOpacity>
+          {/* Day / night switch: one flat button whose icon turns between sun and moon */}
+          <ThemeToggleButton
+            isDark={isDark}
+            onToggle={() => setTheme(isDark ? 'light' : 'dark')}
+            background={colors.surfaceSecondary}
+            moonColor={isDark ? '#c7d2fe' : '#6366f1'}
+          />
 
           {/* 3-Dots Button with Dropdown Menu for Sign Out */}
           <View style={styles.dotsMenuWrapper}>
@@ -839,27 +820,23 @@ export default function ProfileScreen() {
 
           <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 22, fontWeight: '700', marginBottom: 16 }}>Badges</Text>
           {/* Badges Header Summary */}
-          <View style={[styles.badgesSummaryBanner, { backgroundColor: isDark ? '#0d0d10' : '#f8f8fb', borderColor: isDark ? '#232328' : '#e8e8ed' }]}>
-            <View style={styles.badgesSummaryCol}>
-              <Text style={[styles.badgesSummaryNum, { color: TIER_METALLIC.gold.base }]}>
-                {badges.filter((b) => b.currentTier === 'gold').length}
-              </Text>
-              <Text style={[styles.badgesSummaryLabel, { color: colors.textMuted }]}>GOLD</Text>
-            </View>
-            <View style={[styles.badgesSummaryDivider, { backgroundColor: isDark ? '#27272a' : '#e4e4e7' }]} />
-            <View style={styles.badgesSummaryCol}>
-              <Text style={[styles.badgesSummaryNum, { color: TIER_METALLIC.silver.base }]}>
-                {badges.filter((b) => b.currentTier === 'silver').length}
-              </Text>
-              <Text style={[styles.badgesSummaryLabel, { color: colors.textMuted }]}>SILVER</Text>
-            </View>
-            <View style={[styles.badgesSummaryDivider, { backgroundColor: isDark ? '#27272a' : '#e4e4e7' }]} />
-            <View style={styles.badgesSummaryCol}>
-              <Text style={[styles.badgesSummaryNum, { color: TIER_METALLIC.bronze.base }]}>
-                {badges.filter((b) => b.currentTier === 'bronze').length}
-              </Text>
-              <Text style={[styles.badgesSummaryLabel, { color: colors.textMuted }]}>BRONZE</Text>
-            </View>
+          <View style={styles.badgesSummaryRow}>
+            {(['gold', 'silver', 'bronze'] as const).map((tier) => (
+              <View
+                key={tier}
+                style={[
+                  styles.badgesSummaryCard,
+                  { backgroundColor: TIER_METALLIC[tier].bg },
+                ]}
+              >
+                <Text style={[styles.badgesSummaryNum, { color: TIER_METALLIC[tier].base }]}>
+                  {badges.filter((b) => b.currentTier === tier).length}
+                </Text>
+                <Text style={[styles.badgesSummaryLabel, { color: colors.textMuted }]}>
+                  {tier === 'gold' ? 'Gold' : tier === 'silver' ? 'Silver' : 'Bronze'}
+                </Text>
+              </View>
+            ))}
           </View>
 
           {/* Badges Grid with 3D Physics, Sheen and Depth */}
@@ -1441,7 +1418,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   retroPillBtnIconOnly: {
-    width: 44,
+    width: 38,
     height: 38,
     borderRadius: 19,
     borderWidth: 1,
@@ -1451,36 +1428,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.03,
     shadowRadius: 3,
-    elevation: 1,
-  },
-
-  /* ── Sun and Moon Theme Pill ── */
-  retroThemePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
-    padding: 3,
-    gap: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.03,
-    shadowRadius: 3,
-    elevation: 1,
-  },
-  themePillSegment: {
-    width: 32,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  themePillSegmentActive: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
-    shadowRadius: 2,
     elevation: 1,
   },
 
@@ -1844,16 +1791,26 @@ const styles = StyleSheet.create({
   badgesSummaryCol: {
     alignItems: 'center',
   },
+  badgesSummaryRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 18,
+  },
+  badgesSummaryCard: {
+    flex: 1,
+    alignItems: 'center',
+    borderRadius: 16,
+    paddingVertical: 12,
+    gap: 2,
+  },
   badgesSummaryNum: {
     fontSize: 22,
     fontWeight: '800',
     letterSpacing: -0.5,
   },
   badgesSummaryLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.7,
-    marginTop: 2,
+    fontSize: 11.5,
+    fontWeight: '600',
   },
   badgesSummaryDivider: {
     width: 1,
