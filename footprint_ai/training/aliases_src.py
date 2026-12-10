@@ -226,3 +226,11 @@ A.update({
  'water': '14411', 'warm water': '14411', 'cold water': '14411', 'salt': '02047', 'kosher salt': '02047', 'sea salt': '02047',
  'table salt': '02047', 'salt and pepper': '02047', 'mini marshmallow': '19116', 'marshmallow': '19116', 'egg yolk': '01125',
 })
+# recipe benchmark (dev) fixes: "feta cheese" fell to cheddar, "fettuccine" to a frozen entree,
+# "vegetable stock" to beef stock, "dried bread crumbs" to soft white bread, kalamata olives to green olives
+A.update({
+ 'feta cheese': '01019', 'crumbled feta': '01019', 'kalamata olive': '09193', 'black olive': '09193',
+ 'vegetable stock': '06700', 'vegetable broth': '06700',
+ 'fettuccine': '20121', 'linguine': '20121', 'lasagna noodle': '20121', 'elbow macaroni': '20121',
+ 'bread crumb': '18079', 'breadcrumb': '18079', 'jasmine rice': '20045', 'basmati rice': '20045',
+})

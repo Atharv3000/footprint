@@ -1,0 +1,712 @@
+{
+ "_about": "Recipe reader on training/recipe_benchmark.json (44 recipes: 22 dev used while fixing, 22 held-out scored at the end). Reference = hand-computed USDA per-ingredient sums, not published nutrition panels; the reader uses the same USDA tables, so a correct match scores near 0% error. before = code at commit 2b001bc, after = Dec 2026 fixes. Reproduce: python footprint_ai/training/eval_recipes.py all",
+ "typed_meal_benchmarks_after": {
+  "meal_benchmark": {
+   "within_25pct": 69,
+   "n": 69,
+   "median_abs_err": 0.007
+  },
+  "meal_heldout": {
+   "within_25pct": 37,
+   "n": 40,
+   "median_abs_err": 0.089
+  },
+  "meal_final_test": {
+   "within_25pct": 26,
+   "n": 30,
+   "median_abs_err": 0.026
+  }
+ },
+ "known_heldout_misses_after": [
+  "lasagna (+35%): ricotta and mozzarella both match cheddar",
+  "coleslaw (+55%): \"coleslaw mix\" matches dressed restaurant coleslaw"
+ ],
+ "before": {
+  "dev": {
+   "n": 22,
+   "within_20pct": 16,
+   "within_35pct": 17,
+   "servings_correct": 20,
+   "total_kcal_within_20pct": 17,
+   "median_abs_err": 0.126,
+   "mean_abs_err": 0.808,
+   "ingredient_lines": 179,
+   "lines_matched": 178,
+   "lines_matched_share": 0.994,
+   "lines_kcal_ok": 157,
+   "lines_kcal_ok_share": 0.877,
+   "spurious_lines": 2,
+   "recipes": [
+    {
+     "id": "toll_house_cookies",
+     "ref": 107,
+     "got": 109,
+     "err": 0.019,
+     "servings_ok": true
+    },
+    {
+     "id": "banana_bread",
+     "ref": 184,
+     "got": 2195,
+     "err": 10.929,
+     "servings_ok": false
+    },
+    {
+     "id": "beef_chili",
+     "ref": 474,
+     "got": 269,
+     "err": 0.432,
+     "servings_ok": true
+    },
+    {
+     "id": "pancakes",
+     "ref": 326,
+     "got": 308,
+     "err": 0.055,
+     "servings_ok": true
+    },
+    {
+     "id": "guacamole",
+     "ref": 259,
+     "got": 266,
+     "err": 0.027,
+     "servings_ok": true
+    },
+    {
+     "id": "chicken_stir_fry",
+     "ref": 475,
+     "got": 414,
+     "err": 0.128,
+     "servings_ok": true
+    },
+    {
+     "id": "mac_and_cheese",
+     "ref": 428,
+     "got": 374,
+     "err": 0.126,
+     "servings_ok": true
+    },
+    {
+     "id": "hummus",
+     "ref": 123,
+     "got": 652,
+     "err": 4.301,
+     "servings_ok": false
+    },
+    {
+     "id": "oatmeal_raisin_cookies",
+     "ref": 106,
+     "got": 107,
+     "err": 0.009,
+     "servings_ok": true
+    },
+    {
+     "id": "spaghetti_bolognese",
+     "ref": 653,
+     "got": 530,
+     "err": 0.188,
+     "servings_ok": true
+    },
+    {
+     "id": "greek_salad",
+     "ref": 303,
+     "got": 387,
+     "err": 0.277,
+     "servings_ok": true
+    },
+    {
+     "id": "brownies",
+     "ref": 127,
+     "got": 126,
+     "err": 0.008,
+     "servings_ok": true
+    },
+    {
+     "id": "chicken_noodle_soup",
+     "ref": 111,
+     "got": 125,
+     "err": 0.126,
+     "servings_ok": true
+    },
+    {
+     "id": "fried_rice",
+     "ref": 290,
+     "got": 280,
+     "err": 0.034,
+     "servings_ok": true
+    },
+    {
+     "id": "pizza_dough",
+     "ref": 251,
+     "got": 251,
+     "err": 0.0,
+     "servings_ok": true
+    },
+    {
+     "id": "blueberry_muffins",
+     "ref": 191,
+     "got": 186,
+     "err": 0.026,
+     "servings_ok": true
+    },
+    {
+     "id": "lentil_soup",
+     "ref": 264,
+     "got": 166,
+     "err": 0.371,
+     "servings_ok": true
+    },
+    {
+     "id": "meatloaf",
+     "ref": 328,
+     "got": 284,
+     "err": 0.134,
+     "servings_ok": true
+    },
+    {
+     "id": "fettuccine_alfredo",
+     "ref": 889,
+     "got": 551,
+     "err": 0.38,
+     "servings_ok": true
+    },
+    {
+     "id": "peanut_butter_cookies",
+     "ref": 168,
+     "got": 168,
+     "err": 0.0,
+     "servings_ok": true
+    },
+    {
+     "id": "black_bean_tacos",
+     "ref": 412,
+     "got": 469,
+     "err": 0.138,
+     "servings_ok": true
+    },
+    {
+     "id": "berry_smoothie",
+     "ref": 211,
+     "got": 224,
+     "err": 0.062,
+     "servings_ok": true
+    }
+   ]
+  },
+  "heldout": {
+   "n": 22,
+   "within_20pct": 17,
+   "within_35pct": 19,
+   "servings_correct": 21,
+   "total_kcal_within_20pct": 18,
+   "median_abs_err": 0.046,
+   "mean_abs_err": 0.424,
+   "ingredient_lines": 158,
+   "lines_matched": 156,
+   "lines_matched_share": 0.987,
+   "lines_kcal_ok": 130,
+   "lines_kcal_ok_share": 0.823,
+   "spurious_lines": 2,
+   "recipes": [
+    {
+     "id": "sugar_cookies",
+     "ref": 86,
+     "got": 86,
+     "err": 0.0,
+     "servings_ok": true
+    },
+    {
+     "id": "cornbread",
+     "ref": 218,
+     "got": 213,
+     "err": 0.023,
+     "servings_ok": true
+    },
+    {
+     "id": "chicken_tikka_masala",
+     "ref": 439,
+     "got": 286,
+     "err": 0.349,
+     "servings_ok": true
+    },
+    {
+     "id": "waffles",
+     "ref": 399,
+     "got": 382,
+     "err": 0.043,
+     "servings_ok": true
+    },
+    {
+     "id": "pesto",
+     "ref": 188,
+     "got": 1495,
+     "err": 6.952,
+     "servings_ok": false
+    },
+    {
+     "id": "shrimp_scampi",
+     "ref": 427,
+     "got": 231,
+     "err": 0.459,
+     "servings_ok": true
+    },
+    {
+     "id": "lasagna",
+     "ref": 370,
+     "got": 463,
+     "err": 0.251,
+     "servings_ok": true
+    },
+    {
+     "id": "potato_salad",
+     "ref": 312,
+     "got": 291,
+     "err": 0.067,
+     "servings_ok": true
+    },
+    {
+     "id": "granola",
+     "ref": 266,
+     "got": 301,
+     "err": 0.132,
+     "servings_ok": true
+    },
+    {
+     "id": "chicken_curry",
+     "ref": 465,
+     "got": 516,
+     "err": 0.11,
+     "servings_ok": true
+    },
+    {
+     "id": "coleslaw",
+     "ref": 119,
+     "got": 185,
+     "err": 0.555,
+     "servings_ok": true
+    },
+    {
+     "id": "french_toast",
+     "ref": 347,
+     "got": 340,
+     "err": 0.02,
+     "servings_ok": true
+    },
+    {
+     "id": "tomato_soup",
+     "ref": 213,
+     "got": 180,
+     "err": 0.155,
+     "servings_ok": true
+    },
+    {
+     "id": "turkey_burgers",
+     "ref": 449,
+     "got": 492,
+     "err": 0.096,
+     "servings_ok": true
+    },
+    {
+     "id": "quinoa_salad",
+     "ref": 296,
+     "got": 295,
+     "err": 0.003,
+     "servings_ok": true
+    },
+    {
+     "id": "chocolate_cake",
+     "ref": 315,
+     "got": 309,
+     "err": 0.019,
+     "servings_ok": true
+    },
+    {
+     "id": "honey_garlic_salmon",
+     "ref": 423,
+     "got": 419,
+     "err": 0.009,
+     "servings_ok": true
+    },
+    {
+     "id": "biscuits",
+     "ref": 160,
+     "got": 160,
+     "err": 0.0,
+     "servings_ok": true
+    },
+    {
+     "id": "egg_salad",
+     "ref": 346,
+     "got": 346,
+     "err": 0.0,
+     "servings_ok": true
+    },
+    {
+     "id": "minestrone",
+     "ref": 195,
+     "got": 186,
+     "err": 0.046,
+     "servings_ok": true
+    },
+    {
+     "id": "energy_bites",
+     "ref": 95,
+     "got": 99,
+     "err": 0.042,
+     "servings_ok": true
+    },
+    {
+     "id": "overnight_oats",
+     "ref": 417,
+     "got": 414,
+     "err": 0.007,
+     "servings_ok": true
+    }
+   ]
+  }
+ },
+ "after": {
+  "dev": {
+   "n": 22,
+   "within_20pct": 22,
+   "within_35pct": 22,
+   "servings_correct": 22,
+   "total_kcal_within_20pct": 22,
+   "median_abs_err": 0.009,
+   "mean_abs_err": 0.024,
+   "ingredient_lines": 179,
+   "lines_matched": 179,
+   "lines_matched_share": 1.0,
+   "lines_kcal_ok": 174,
+   "lines_kcal_ok_share": 0.972,
+   "spurious_lines": 0,
+   "recipes": [
+    {
+     "id": "toll_house_cookies",
+     "ref": 107,
+     "got": 109,
+     "err": 0.019,
+     "servings_ok": true
+    },
+    {
+     "id": "banana_bread",
+     "ref": 184,
+     "got": 183,
+     "err": 0.005,
+     "servings_ok": true
+    },
+    {
+     "id": "beef_chili",
+     "ref": 474,
+     "got": 471,
+     "err": 0.006,
+     "servings_ok": true
+    },
+    {
+     "id": "pancakes",
+     "ref": 326,
+     "got": 308,
+     "err": 0.055,
+     "servings_ok": true
+    },
+    {
+     "id": "guacamole",
+     "ref": 259,
+     "got": 266,
+     "err": 0.027,
+     "servings_ok": true
+    },
+    {
+     "id": "chicken_stir_fry",
+     "ref": 475,
+     "got": 475,
+     "err": 0.0,
+     "servings_ok": true
+    },
+    {
+     "id": "mac_and_cheese",
+     "ref": 428,
+     "got": 455,
+     "err": 0.063,
+     "servings_ok": true
+    },
+    {
+     "id": "hummus",
+     "ref": 123,
+     "got": 123,
+     "err": 0.0,
+     "servings_ok": true
+    },
+    {
+     "id": "oatmeal_raisin_cookies",
+     "ref": 106,
+     "got": 107,
+     "err": 0.009,
+     "servings_ok": true
+    },
+    {
+     "id": "spaghetti_bolognese",
+     "ref": 653,
+     "got": 650,
+     "err": 0.005,
+     "servings_ok": true
+    },
+    {
+     "id": "greek_salad",
+     "ref": 303,
+     "got": 318,
+     "err": 0.05,
+     "servings_ok": true
+    },
+    {
+     "id": "brownies",
+     "ref": 127,
+     "got": 126,
+     "err": 0.008,
+     "servings_ok": true
+    },
+    {
+     "id": "chicken_noodle_soup",
+     "ref": 111,
+     "got": 111,
+     "err": 0.0,
+     "servings_ok": true
+    },
+    {
+     "id": "fried_rice",
+     "ref": 290,
+     "got": 280,
+     "err": 0.034,
+     "servings_ok": true
+    },
+    {
+     "id": "pizza_dough",
+     "ref": 251,
+     "got": 251,
+     "err": 0.0,
+     "servings_ok": true
+    },
+    {
+     "id": "blueberry_muffins",
+     "ref": 191,
+     "got": 186,
+     "err": 0.026,
+     "servings_ok": true
+    },
+    {
+     "id": "lentil_soup",
+     "ref": 264,
+     "got": 263,
+     "err": 0.004,
+     "servings_ok": true
+    },
+    {
+     "id": "meatloaf",
+     "ref": 328,
+     "got": 288,
+     "err": 0.122,
+     "servings_ok": true
+    },
+    {
+     "id": "fettuccine_alfredo",
+     "ref": 889,
+     "got": 882,
+     "err": 0.008,
+     "servings_ok": true
+    },
+    {
+     "id": "peanut_butter_cookies",
+     "ref": 168,
+     "got": 168,
+     "err": 0.0,
+     "servings_ok": true
+    },
+    {
+     "id": "black_bean_tacos",
+     "ref": 412,
+     "got": 426,
+     "err": 0.034,
+     "servings_ok": true
+    },
+    {
+     "id": "berry_smoothie",
+     "ref": 211,
+     "got": 224,
+     "err": 0.062,
+     "servings_ok": true
+    }
+   ]
+  },
+  "heldout": {
+   "n": 22,
+   "within_20pct": 20,
+   "within_35pct": 21,
+   "servings_correct": 22,
+   "total_kcal_within_20pct": 20,
+   "median_abs_err": 0.009,
+   "mean_abs_err": 0.06,
+   "ingredient_lines": 158,
+   "lines_matched": 158,
+   "lines_matched_share": 1.0,
+   "lines_kcal_ok": 146,
+   "lines_kcal_ok_share": 0.924,
+   "spurious_lines": 0,
+   "recipes": [
+    {
+     "id": "sugar_cookies",
+     "ref": 86,
+     "got": 86,
+     "err": 0.0,
+     "servings_ok": true
+    },
+    {
+     "id": "cornbread",
+     "ref": 218,
+     "got": 213,
+     "err": 0.023,
+     "servings_ok": true
+    },
+    {
+     "id": "chicken_tikka_masala",
+     "ref": 439,
+     "got": 436,
+     "err": 0.007,
+     "servings_ok": true
+    },
+    {
+     "id": "waffles",
+     "ref": 399,
+     "got": 382,
+     "err": 0.043,
+     "servings_ok": true
+    },
+    {
+     "id": "pesto",
+     "ref": 188,
+     "got": 187,
+     "err": 0.005,
+     "servings_ok": true
+    },
+    {
+     "id": "shrimp_scampi",
+     "ref": 427,
+     "got": 426,
+     "err": 0.002,
+     "servings_ok": true
+    },
+    {
+     "id": "lasagna",
+     "ref": 370,
+     "got": 499,
+     "err": 0.349,
+     "servings_ok": true
+    },
+    {
+     "id": "potato_salad",
+     "ref": 312,
+     "got": 327,
+     "err": 0.048,
+     "servings_ok": true
+    },
+    {
+     "id": "granola",
+     "ref": 266,
+     "got": 301,
+     "err": 0.132,
+     "servings_ok": true
+    },
+    {
+     "id": "chicken_curry",
+     "ref": 465,
+     "got": 466,
+     "err": 0.002,
+     "servings_ok": true
+    },
+    {
+     "id": "coleslaw",
+     "ref": 119,
+     "got": 185,
+     "err": 0.555,
+     "servings_ok": true
+    },
+    {
+     "id": "french_toast",
+     "ref": 347,
+     "got": 340,
+     "err": 0.02,
+     "servings_ok": true
+    },
+    {
+     "id": "tomato_soup",
+     "ref": 213,
+     "got": 211,
+     "err": 0.009,
+     "servings_ok": true
+    },
+    {
+     "id": "turkey_burgers",
+     "ref": 449,
+     "got": 449,
+     "err": 0.0,
+     "servings_ok": true
+    },
+    {
+     "id": "quinoa_salad",
+     "ref": 296,
+     "got": 297,
+     "err": 0.003,
+     "servings_ok": true
+    },
+    {
+     "id": "chocolate_cake",
+     "ref": 315,
+     "got": 309,
+     "err": 0.019,
+     "servings_ok": true
+    },
+    {
+     "id": "honey_garlic_salmon",
+     "ref": 423,
+     "got": 422,
+     "err": 0.002,
+     "servings_ok": true
+    },
+    {
+     "id": "biscuits",
+     "ref": 160,
+     "got": 160,
+     "err": 0.0,
+     "servings_ok": true
+    },
+    {
+     "id": "egg_salad",
+     "ref": 346,
+     "got": 346,
+     "err": 0.0,
+     "servings_ok": true
+    },
+    {
+     "id": "minestrone",
+     "ref": 195,
+     "got": 206,
+     "err": 0.056,
+     "servings_ok": true
+    },
+    {
+     "id": "energy_bites",
+     "ref": 95,
+     "got": 99,
+     "err": 0.042,
+     "servings_ok": true
+    },
+    {
+     "id": "overnight_oats",
+     "ref": 417,
+     "got": 414,
+     "err": 0.007,
+     "servings_ok": true
+    }
+   ]
+  }
+ }
+}

@@ -1,27 +1,39 @@
 {
  "what": "Nutrition label reader (OCR + parser) on rendered phone-photo-like labels (US panels and EU tables)",
- "dev_while_writing": {
-  "set": "dev",
-  "labels": 40,
-  "all_fields_right": 0.975
+ "updated": "2026-12-10",
+ "how_scored": "OCR boxes were computed once per label and cached; 'before' is the code at commit 2b001bc and 'after' is the new label.py + ocr.rows(bend=True), both scored on the same OCR boxes. The machine was heavily loaded (about 10-30 s of OCR per label on 2 threads), so only the first labels of each held-out set were run; the counts are stated per set.",
+ "old_held_out_test": {
+  "set": "test (seeds 10000+), first 33 of 150 labels",
+  "labels": 33,
+  "before": {"all_fields_right": 0.848, "per_field": {"calories": 1.0, "fatG": 0.97, "carbsG": 1.0, "proteinG": 0.97, "sugarG": 0.97, "fiberG": 0.97, "sodiumMg": 0.97, "servingSizeG": 1.0}, "macros_agree": 0.939, "no_calories_found": 0},
+  "after": {"all_fields_right": 0.848, "per_field": {"calories": 1.0, "fatG": 0.97, "carbsG": 1.0, "proteinG": 0.97, "sugarG": 0.97, "fiberG": 0.97, "sodiumMg": 0.97, "servingSizeG": 1.0}, "macros_agree": 0.939, "no_calories_found": 0},
+  "note": "No change in any rate: no regression and no improvement on the old set. The full 150 labels were NOT re-run this time."
  },
- "held_out_test": {
-  "set": "test",
-  "labels": 150,
-  "all_fields_right": 0.893,
-  "per_field": {
-   "calories": 1.0,
-   "fatG": 0.98,
-   "carbsG": 1.0,
-   "proteinG": 0.987,
-   "sugarG": 0.987,
-   "fiberG": 0.98,
-   "sodiumMg": 0.96,
-   "servingSizeG": 1.0
+ "hard_held_out_test": {
+  "set": "hard-test (seeds 30000+), first 30 labels, never looked at while fixing",
+  "labels": 30,
+  "before": {"all_fields_right": 0.4, "per_field": {"calories": 0.833, "fatG": 0.733, "carbsG": 0.767, "proteinG": 0.633, "sugarG": 0.567, "fiberG": 0.567, "sodiumMg": 0.567, "servingSizeG": 0.88, "satFatG": 0.567, "basis": 0.7}, "macros_agree": 0.533, "no_calories_found": 1,
+             "by_kind": {"eu_de": "0/5", "eu_en": "1/2", "eu_en+fr": "0/3", "eu_es": "0/5", "eu_fr": "0/1", "us": "7/8", "us_dual": "3/3", "us_prepared": "1/3"}},
+  "after": {"all_fields_right": 0.733, "per_field": {"calories": 0.933, "fatG": 0.933, "carbsG": 0.933, "proteinG": 0.867, "sugarG": 0.933, "fiberG": 0.9, "sodiumMg": 0.867, "servingSizeG": 0.92, "satFatG": 0.867, "basis": 0.967}, "macros_agree": 0.867, "no_calories_found": 1,
+            "by_kind": {"eu_de": "2/5", "eu_en": "2/2", "eu_en+fr": "1/3", "eu_es": "4/5", "eu_fr": "1/1", "us": "7/8", "us_dual": "3/3", "us_prepared": "2/3"}},
+  "note": "30 labels is a small sample: the 95% interval on 73% is roughly 56-86%. The hard sets check fields to 0.06 g (tables print one decimal) and also score saturated fat and the basis (per 100 g / per serving)."
+ },
+ "hard_dev_while_fixing": {
+  "set": "hard-dev (seeds 20000+), 42 labels",
+  "labels": 42,
+  "before": {"all_fields_right": 0.5},
+  "after": {"all_fields_right": 0.881, "per_field": {"calories": 0.976, "fatG": 0.976, "carbsG": 0.976, "proteinG": 0.929, "sugarG": 0.976, "fiberG": 0.952, "sodiumMg": 0.929, "servingSizeG": 0.972, "satFatG": 0.952, "basis": 1.0}, "macros_agree": 0.976}
+ },
+ "previous_full_run_2026_11": {
+  "dev_while_writing": {"set": "dev", "labels": 40, "all_fields_right": 0.975},
+  "held_out_test": {
+   "set": "test", "labels": 150, "all_fields_right": 0.893,
+   "per_field": {"calories": 1.0, "fatG": 0.98, "carbsG": 1.0, "proteinG": 0.987, "sugarG": 0.987, "fiberG": 0.98, "sodiumMg": 0.96, "servingSizeG": 1.0},
+   "macros_agree": 0.967, "no_calories_found": 0
   },
-  "macros_agree": 0.967,
-  "no_calories_found": 0
+  "first_version_dev_all_fields_right": 0.7,
+  "note": "Numbers of the earlier reader on all 150 labels, kept for reference; not reproduced in full on 2026-12-10."
  },
- "first_version_dev_all_fields_right": 0.7,
- "note": "Rendered labels, not real photos; real packaging adds glare, curvature and odd layouts."
+ "not_done": "No real label photos were scored (the optional Open Food Facts check was skipped for time).",
+ "note": "Rendered labels, not real photos. Errors seen on hard-dev that remain: text that OCR reads upside down or drops under glare, a 'g' read as a digit ('3g' -> '38'), and rows that still merge under strong perspective."
 }

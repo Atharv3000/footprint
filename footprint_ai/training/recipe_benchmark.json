@@ -1,0 +1,1925 @@
+{
+ "_about": "Recipe reader benchmark. dev = looked at while fixing the code; heldout = scored only at the end. Reference calories are per-ingredient USDA sums computed by hand, raw/as-purchased ingredients, no cooking losses, canned beans counted on the label basis. \"Serves 4-6\" counts as 5.",
+ "recipes": [
+  {
+   "id": "toll_house_cookies",
+   "split": "dev",
+   "cuisine": "American baking",
+   "text": "ORIGINAL CHOCOLATE CHIP COOKIES\n\nINGREDIENTS:\n2 1/4 cups all-purpose flour\n1 teaspoon baking soda\n1 teaspoon salt\n1 cup (2 sticks) butter, softened\n3/4 cup granulated sugar\n3/4 cup packed brown sugar\n1 teaspoon vanilla extract\n2 large eggs\n2 cups (12-oz. pkg.) semi-sweet chocolate morsels\n1 cup chopped nuts\n\nDIRECTIONS:\nPreheat oven to 375 degrees F. Combine the dry ingredients in a small bowl.\nBeat butter and sugars in a large mixer bowl until creamy. Add eggs, one at a time, beating well after each addition.\nBake for 9 to 11 minutes or until golden brown. Cool on baking sheets for 2 minutes.\n\nMakes about 5 dozen cookies.",
+   "servings": 60,
+   "servings_line": "Makes about 5 dozen cookies",
+   "ref_kcal_total": 6410,
+   "ref_kcal_per_serving": 107,
+   "ingredients": [
+    {
+     "line": "2 1/4 cups all-purpose flour",
+     "ref_kcal": 1024
+    },
+    {
+     "line": "1 teaspoon baking soda",
+     "ref_kcal": 0
+    },
+    {
+     "line": "1 teaspoon salt",
+     "ref_kcal": 0
+    },
+    {
+     "line": "1 cup (2 sticks) butter, softened",
+     "ref_kcal": 1628
+    },
+    {
+     "line": "3/4 cup granulated sugar",
+     "ref_kcal": 581
+    },
+    {
+     "line": "3/4 cup packed brown sugar",
+     "ref_kcal": 627
+    },
+    {
+     "line": "1 teaspoon vanilla extract",
+     "ref_kcal": 12
+    },
+    {
+     "line": "2 large eggs",
+     "ref_kcal": 144
+    },
+    {
+     "line": "2 cups (12-oz. pkg.) semi-sweet chocolate morsels",
+     "ref_kcal": 1629
+    },
+    {
+     "line": "1 cup chopped nuts",
+     "ref_kcal": 765
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel. Package recipe; the pack panel says 110 kcal per cookie."
+  },
+  {
+   "id": "banana_bread",
+   "split": "dev",
+   "cuisine": "American baking",
+   "text": "Banana Bread\nYield: 1 loaf (12 slices)\n\nIngredients\n3 ripe bananas, mashed\n1/3 cup melted butter\n3/4 cup sugar\n1 egg, beaten\n1 teaspoon vanilla extract\n1 teaspoon baking soda\nPinch of salt\n1 1/2 cups all-purpose flour\n\nInstructions\nPreheat oven to 375 degrees F. Combine the dry ingredients in a small bowl.\nBeat butter and sugars in a large mixer bowl until creamy. Add eggs, one at a time, beating well after each addition.\nBake for 9 to 11 minutes or until golden brown. Cool on baking sheets for 2 minutes.",
+   "servings": 12,
+   "servings_line": "Yield: 1 loaf (12 slices)",
+   "ref_kcal_total": 2206,
+   "ref_kcal_per_serving": 184,
+   "ingredients": [
+    {
+     "line": "3 ripe bananas, mashed",
+     "ref_kcal": 315
+    },
+    {
+     "line": "1/3 cup melted butter",
+     "ref_kcal": 543
+    },
+    {
+     "line": "3/4 cup sugar",
+     "ref_kcal": 581
+    },
+    {
+     "line": "1 egg, beaten",
+     "ref_kcal": 72
+    },
+    {
+     "line": "1 teaspoon vanilla extract",
+     "ref_kcal": 12
+    },
+    {
+     "line": "1 teaspoon baking soda",
+     "ref_kcal": 0
+    },
+    {
+     "line": "Pinch of salt",
+     "ref_kcal": 0
+    },
+    {
+     "line": "1 1/2 cups all-purpose flour",
+     "ref_kcal": 683
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "beef_chili",
+   "split": "dev",
+   "cuisine": "Tex-Mex",
+   "text": "Classic Beef Chili\nPrep time: 15 minutes\nServes 6-8\n\n- 2 tbsp olive oil\n- 1 large onion, diced\n- 3 cloves garlic, minced\n- 2 lbs ground beef (85% lean)\n- 2 (15 oz) cans kidney beans, drained and rinsed\n- 1 (28 oz) can crushed tomatoes\n- 2 tbsp chili powder\n- 1 tbsp ground cumin\n- 1 tsp salt\n- 1 cup beef broth\n\n1. Heat the oil in a large pot over medium heat. Add the onion and cook for 5 minutes until soft.\n2. Add the remaining ingredients and bring to a boil.\n3. Reduce heat and simmer for 30 minutes, stirring occasionally. Season to taste and serve hot.",
+   "servings": 7,
+   "servings_line": "Serves 6-8",
+   "ref_kcal_total": 3321,
+   "ref_kcal_per_serving": 474,
+   "ingredients": [
+    {
+     "line": "2 tbsp olive oil",
+     "ref_kcal": 238
+    },
+    {
+     "line": "1 large onion, diced",
+     "ref_kcal": 60
+    },
+    {
+     "line": "3 cloves garlic, minced",
+     "ref_kcal": 13
+    },
+    {
+     "line": "2 lbs ground beef (85% lean)",
+     "ref_kcal": 1950
+    },
+    {
+     "line": "2 (15 oz) cans kidney beans, drained and rinsed",
+     "ref_kcal": 720
+    },
+    {
+     "line": "1 (28 oz) can crushed tomatoes",
+     "ref_kcal": 254
+    },
+    {
+     "line": "2 tbsp chili powder",
+     "ref_kcal": 46
+    },
+    {
+     "line": "1 tbsp ground cumin",
+     "ref_kcal": 23
+    },
+    {
+     "line": "1 tsp salt",
+     "ref_kcal": 0
+    },
+    {
+     "line": "1 cup beef broth",
+     "ref_kcal": 17
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "pancakes",
+   "split": "dev",
+   "cuisine": "American breakfast",
+   "text": "Good Old Fashioned Pancakes\nServes 4\n\nIngredients\n1 ½ cups all-purpose flour\n3 ½ teaspoons baking powder\n1 tablespoon white sugar\n¼ teaspoon salt\n1 ¼ cups milk\n1 egg\n3 tablespoons butter, melted\n\nInstructions\nIn a large bowl, mix everything together until just combined.\nCook for 2 to 3 minutes per side until golden.\nServe immediately.",
+   "servings": 4,
+   "servings_line": "Serves 4",
+   "ref_kcal_total": 1303,
+   "ref_kcal_per_serving": 326,
+   "ingredients": [
+    {
+     "line": "1 ½ cups all-purpose flour",
+     "ref_kcal": 683
+    },
+    {
+     "line": "3 ½ teaspoons baking powder",
+     "ref_kcal": 8
+    },
+    {
+     "line": "1 tablespoon white sugar",
+     "ref_kcal": 48
+    },
+    {
+     "line": "¼ teaspoon salt",
+     "ref_kcal": 0
+    },
+    {
+     "line": "1 ¼ cups milk",
+     "ref_kcal": 186
+    },
+    {
+     "line": "1 egg",
+     "ref_kcal": 72
+    },
+    {
+     "line": "3 tablespoons butter, melted",
+     "ref_kcal": 306
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "guacamole",
+   "split": "dev",
+   "cuisine": "Mexican",
+   "text": "Guacamole\n\n3 ripe avocados\n1 lime, juiced\n1/2 cup diced onion\n3 tablespoons chopped fresh cilantro\n2 roma tomatoes, diced\n1 teaspoon minced garlic\n1 teaspoon salt\n\nCombine all ingredients in a bowl and stir well.\nChill for at least 1 hour before serving.\n\nMakes 4 servings",
+   "servings": 4,
+   "servings_line": "Makes 4 servings",
+   "ref_kcal_total": 1036,
+   "ref_kcal_per_serving": 259,
+   "ingredients": [
+    {
+     "line": "3 ripe avocados",
+     "ref_kcal": 966
+    },
+    {
+     "line": "1 lime, juiced",
+     "ref_kcal": 11
+    },
+    {
+     "line": "1/2 cup diced onion",
+     "ref_kcal": 32
+    },
+    {
+     "line": "3 tablespoons chopped fresh cilantro",
+     "ref_kcal": 1
+    },
+    {
+     "line": "2 roma tomatoes, diced",
+     "ref_kcal": 22
+    },
+    {
+     "line": "1 teaspoon minced garlic",
+     "ref_kcal": 4
+    },
+    {
+     "line": "1 teaspoon salt",
+     "ref_kcal": 0
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "chicken_stir_fry",
+   "split": "dev",
+   "cuisine": "Chinese-style (metric)",
+   "text": "Chicken and Broccoli Stir-Fry\nServes 4\n\nIngredients\n500 g chicken breast, thinly sliced\n30 ml soy sauce\n15 ml sesame oil\n1 tbsp cornstarch\n300 g broccoli florets\n1 red bell pepper, sliced\n2 cloves garlic, minced\n1 tbsp grated fresh ginger\n2 tbsp vegetable oil\n200 g jasmine rice, uncooked\n\nInstructions\n1. Heat the oil in a large pot over medium heat. Add the onion and cook for 5 minutes until soft.\n2. Add the remaining ingredients and bring to a boil.\n3. Reduce heat and simmer for 30 minutes, stirring occasionally. Season to taste and serve hot.",
+   "servings": 4,
+   "servings_line": "Serves 4",
+   "ref_kcal_total": 1899,
+   "ref_kcal_per_serving": 475,
+   "ingredients": [
+    {
+     "line": "500 g chicken breast, thinly sliced",
+     "ref_kcal": 600
+    },
+    {
+     "line": "30 ml soy sauce",
+     "ref_kcal": 18
+    },
+    {
+     "line": "15 ml sesame oil",
+     "ref_kcal": 120
+    },
+    {
+     "line": "1 tbsp cornstarch",
+     "ref_kcal": 30
+    },
+    {
+     "line": "300 g broccoli florets",
+     "ref_kcal": 102
+    },
+    {
+     "line": "1 red bell pepper, sliced",
+     "ref_kcal": 37
+    },
+    {
+     "line": "2 cloves garlic, minced",
+     "ref_kcal": 9
+    },
+    {
+     "line": "1 tbsp grated fresh ginger",
+     "ref_kcal": 5
+    },
+    {
+     "line": "2 tbsp vegetable oil",
+     "ref_kcal": 248
+    },
+    {
+     "line": "200 g jasmine rice, uncooked",
+     "ref_kcal": 730
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "mac_and_cheese",
+   "split": "dev",
+   "cuisine": "American",
+   "text": "Stovetop Mac and Cheese\nServings: 6\n\nIngredients\n8 oz elbow macaroni\n1/4 cup butter\n1/4 cup all-purpose flour\n2 cups whole milk\n2 cups shredded sharp Cheddar cheese\n1/2 tsp salt\n1/4 tsp black pepper\n\nInstructions\nStep 1: Bring a large pot of salted water to a boil and cook the pasta for 10 minutes.\nStep 2: Meanwhile, make the sauce in a large skillet over medium heat.\nStep 3: Toss together and serve with extra cheese if you like.",
+   "servings": 6,
+   "servings_line": "Servings: 6",
+   "ref_kcal_total": 2571,
+   "ref_kcal_per_serving": 428,
+   "ingredients": [
+    {
+     "line": "8 oz elbow macaroni",
+     "ref_kcal": 841
+    },
+    {
+     "line": "1/4 cup butter",
+     "ref_kcal": 407
+    },
+    {
+     "line": "1/4 cup all-purpose flour",
+     "ref_kcal": 114
+    },
+    {
+     "line": "2 cups whole milk",
+     "ref_kcal": 298
+    },
+    {
+     "line": "2 cups shredded sharp Cheddar cheese",
+     "ref_kcal": 910
+    },
+    {
+     "line": "1/2 tsp salt",
+     "ref_kcal": 0
+    },
+    {
+     "line": "1/4 tsp black pepper",
+     "ref_kcal": 1
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "hummus",
+   "split": "dev",
+   "cuisine": "Middle Eastern",
+   "text": "Easy Hummus\nPrep time: 15 minutes\nMakes about 2 cups (8 servings)\n\n- 1 (15 oz) can chickpeas, drained\n- 1/4 cup tahini\n- 3 tbsp lemon juice\n- 1 clove garlic\n- 2 tbsp extra-virgin olive oil\n- 1/2 tsp ground cumin\n- 2-3 tbsp water\n- Salt to taste\n\nCombine all ingredients in a bowl and stir well.\nChill for at least 1 hour before serving.",
+   "servings": 8,
+   "servings_line": "Makes about 2 cups (8 servings)",
+   "ref_kcal_total": 982,
+   "ref_kcal_per_serving": 123,
+   "ingredients": [
+    {
+     "line": "1 (15 oz) can chickpeas, drained",
+     "ref_kcal": 370
+    },
+    {
+     "line": "1/4 cup tahini",
+     "ref_kcal": 356
+    },
+    {
+     "line": "3 tbsp lemon juice",
+     "ref_kcal": 10
+    },
+    {
+     "line": "1 clove garlic",
+     "ref_kcal": 4
+    },
+    {
+     "line": "2 tbsp extra-virgin olive oil",
+     "ref_kcal": 238
+    },
+    {
+     "line": "1/2 tsp ground cumin",
+     "ref_kcal": 4
+    },
+    {
+     "line": "2-3 tbsp water",
+     "ref_kcal": 0
+    },
+    {
+     "line": "Salt to taste",
+     "ref_kcal": 0
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "oatmeal_raisin_cookies",
+   "split": "dev",
+   "cuisine": "American baking",
+   "text": "Oatmeal Raisin Cookies\nMakes 2 dozen\n\nIngredients\n1/2 cup butter, softened\n1/2 cup packed brown sugar\n1/4 cup granulated sugar\n1 large egg\n1 tsp vanilla\n3/4 cup all-purpose flour\n1/2 tsp baking soda\n1/2 tsp ground cinnamon\n1 1/2 cups old-fashioned rolled oats\n1/2 cup raisins\n\nInstructions\nPreheat oven to 375 degrees F. Combine the dry ingredients in a small bowl.\nBeat butter and sugars in a large mixer bowl until creamy. Add eggs, one at a time, beating well after each addition.\nBake for 9 to 11 minutes or until golden brown. Cool on baking sheets for 2 minutes.",
+   "servings": 24,
+   "servings_line": "Makes 2 dozen",
+   "ref_kcal_total": 2532,
+   "ref_kcal_per_serving": 106,
+   "ingredients": [
+    {
+     "line": "1/2 cup butter, softened",
+     "ref_kcal": 814
+    },
+    {
+     "line": "1/2 cup packed brown sugar",
+     "ref_kcal": 418
+    },
+    {
+     "line": "1/4 cup granulated sugar",
+     "ref_kcal": 194
+    },
+    {
+     "line": "1 large egg",
+     "ref_kcal": 72
+    },
+    {
+     "line": "1 tsp vanilla",
+     "ref_kcal": 12
+    },
+    {
+     "line": "3/4 cup all-purpose flour",
+     "ref_kcal": 341
+    },
+    {
+     "line": "1/2 tsp baking soda",
+     "ref_kcal": 0
+    },
+    {
+     "line": "1/2 tsp ground cinnamon",
+     "ref_kcal": 3
+    },
+    {
+     "line": "1 1/2 cups old-fashioned rolled oats",
+     "ref_kcal": 461
+    },
+    {
+     "line": "1/2 cup raisins",
+     "ref_kcal": 217
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "spaghetti_bolognese",
+   "split": "dev",
+   "cuisine": "Italian-American",
+   "text": "Weeknight Spaghetti with Meat Sauce\nServes 4 to 6\n\nIngredients\n1 lb spaghetti\n1 tbsp olive oil\n1 lb lean ground beef\n1 medium onion, finely chopped\n2 carrots, diced\n2 cloves garlic, minced\n1 (24 oz) jar marinara sauce\n1/2 cup grated Parmesan cheese\n\nInstructions\nStep 1: Bring a large pot of salted water to a boil and cook the pasta for 10 minutes.\nStep 2: Meanwhile, make the sauce in a large skillet over medium heat.\nStep 3: Toss together and serve with extra cheese if you like.",
+   "servings": 5,
+   "servings_line": "Serves 4 to 6",
+   "ref_kcal_total": 3264,
+   "ref_kcal_per_serving": 653,
+   "ingredients": [
+    {
+     "line": "1 lb spaghetti",
+     "ref_kcal": 1683
+    },
+    {
+     "line": "1 tbsp olive oil",
+     "ref_kcal": 119
+    },
+    {
+     "line": "1 lb lean ground beef",
+     "ref_kcal": 798
+    },
+    {
+     "line": "1 medium onion, finely chopped",
+     "ref_kcal": 44
+    },
+    {
+     "line": "2 carrots, diced",
+     "ref_kcal": 50
+    },
+    {
+     "line": "2 cloves garlic, minced",
+     "ref_kcal": 9
+    },
+    {
+     "line": "1 (24 oz) jar marinara sauce",
+     "ref_kcal": 345
+    },
+    {
+     "line": "1/2 cup grated Parmesan cheese",
+     "ref_kcal": 216
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "greek_salad",
+   "split": "dev",
+   "cuisine": "Greek",
+   "text": "Greek Salad\nPrep time: 15 minutes\nServes 4\n\n- 2 large cucumbers, chopped\n- 4 medium tomatoes, cut into wedges\n- 1/2 red onion, thinly sliced\n- 1/2 cup kalamata olives, pitted\n- 6 oz feta cheese, crumbled\n- 1/4 cup extra virgin olive oil\n- 2 tbsp red wine vinegar\n- 1 tsp dried oregano\n\nCombine all ingredients in a bowl and stir well.\nChill for at least 1 hour before serving.",
+   "servings": 4,
+   "servings_line": "Serves 4",
+   "ref_kcal_total": 1213,
+   "ref_kcal_per_serving": 303,
+   "ingredients": [
+    {
+     "line": "2 large cucumbers, chopped",
+     "ref_kcal": 90
+    },
+    {
+     "line": "4 medium tomatoes, cut into wedges",
+     "ref_kcal": 88
+    },
+    {
+     "line": "1/2 red onion, thinly sliced",
+     "ref_kcal": 22
+    },
+    {
+     "line": "1/2 cup kalamata olives, pitted",
+     "ref_kcal": 78
+    },
+    {
+     "line": "6 oz feta cheese, crumbled",
+     "ref_kcal": 449
+    },
+    {
+     "line": "1/4 cup extra virgin olive oil",
+     "ref_kcal": 477
+    },
+    {
+     "line": "2 tbsp red wine vinegar",
+     "ref_kcal": 6
+    },
+    {
+     "line": "1 tsp dried oregano",
+     "ref_kcal": 3
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "brownies",
+   "split": "dev",
+   "cuisine": "American baking",
+   "text": "FUDGY COCOA BROWNIES\n\nINGREDIENTS:\n1/2 cup (1 stick) unsalted butter, melted\n1 cup granulated sugar\n2 eggs\n1 teaspoon vanilla extract\n1/3 cup unsweetened cocoa powder\n1/2 cup all-purpose flour\n1/4 teaspoon salt\n1/4 teaspoon baking powder\n\nDIRECTIONS:\nPreheat oven to 375 degrees F. Combine the dry ingredients in a small bowl.\nBeat butter and sugars in a large mixer bowl until creamy. Add eggs, one at a time, beating well after each addition.\nBake for 9 to 11 minutes or until golden brown. Cool on baking sheets for 2 minutes.\n\nMakes 16 brownies.",
+   "servings": 16,
+   "servings_line": "Makes 16 brownies",
+   "ref_kcal_total": 2038,
+   "ref_kcal_per_serving": 127,
+   "ingredients": [
+    {
+     "line": "1/2 cup (1 stick) unsalted butter, melted",
+     "ref_kcal": 814
+    },
+    {
+     "line": "1 cup granulated sugar",
+     "ref_kcal": 774
+    },
+    {
+     "line": "2 eggs",
+     "ref_kcal": 144
+    },
+    {
+     "line": "1 teaspoon vanilla extract",
+     "ref_kcal": 12
+    },
+    {
+     "line": "1/3 cup unsweetened cocoa powder",
+     "ref_kcal": 65
+    },
+    {
+     "line": "1/2 cup all-purpose flour",
+     "ref_kcal": 228
+    },
+    {
+     "line": "1/4 teaspoon salt",
+     "ref_kcal": 0
+    },
+    {
+     "line": "1/4 teaspoon baking powder",
+     "ref_kcal": 1
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "chicken_noodle_soup",
+   "split": "dev",
+   "cuisine": "American soup",
+   "text": "Quick Chicken Noodle Soup\nYield: 8 servings\n\nIngredients\n1 tablespoon butter\n1/2 cup chopped onion\n1/2 cup chopped celery\n4 (14.5 ounce) cans chicken broth\n1/2 pound cooked chicken breast, chopped\n1 1/2 cups egg noodles\n1 cup sliced carrots\n1/2 teaspoon dried basil\n1/2 teaspoon dried oregano\nsalt and pepper to taste\n\nInstructions\n1. Heat the oil in a large pot over medium heat. Add the onion and cook for 5 minutes until soft.\n2. Add the remaining ingredients and bring to a boil.\n3. Reduce heat and simmer for 30 minutes, stirring occasionally. Season to taste and serve hot.",
+   "servings": 8,
+   "servings_line": "Yield: 8 servings",
+   "ref_kcal_total": 890,
+   "ref_kcal_per_serving": 111,
+   "ingredients": [
+    {
+     "line": "1 tablespoon butter",
+     "ref_kcal": 102
+    },
+    {
+     "line": "1/2 cup chopped onion",
+     "ref_kcal": 32
+    },
+    {
+     "line": "1/2 cup chopped celery",
+     "ref_kcal": 8
+    },
+    {
+     "line": "4 (14.5 ounce) cans chicken broth",
+     "ref_kcal": 103
+    },
+    {
+     "line": "1/2 pound cooked chicken breast, chopped",
+     "ref_kcal": 374
+    },
+    {
+     "line": "1 1/2 cups egg noodles",
+     "ref_kcal": 219
+    },
+    {
+     "line": "1 cup sliced carrots",
+     "ref_kcal": 50
+    },
+    {
+     "line": "1/2 teaspoon dried basil",
+     "ref_kcal": 1
+    },
+    {
+     "line": "1/2 teaspoon dried oregano",
+     "ref_kcal": 1
+    },
+    {
+     "line": "salt and pepper to taste",
+     "ref_kcal": 0
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "fried_rice",
+   "split": "dev",
+   "cuisine": "Chinese-style",
+   "text": "Egg Fried Rice\n\n3 cups cooked white rice\n2 tbsp vegetable oil\n2 eggs, lightly beaten\n1 cup frozen peas and carrots\n3 green onions, sliced\n3 tbsp soy sauce\n1 tsp sesame oil\n\nIn a large bowl, mix everything together until just combined.\nCook for 2 to 3 minutes per side until golden.\nServe immediately.\n\nServes: 4",
+   "servings": 4,
+   "servings_line": "Serves: 4",
+   "ref_kcal_total": 1159,
+   "ref_kcal_per_serving": 290,
+   "ingredients": [
+    {
+     "line": "3 cups cooked white rice",
+     "ref_kcal": 615
+    },
+    {
+     "line": "2 tbsp vegetable oil",
+     "ref_kcal": 248
+    },
+    {
+     "line": "2 eggs, lightly beaten",
+     "ref_kcal": 144
+    },
+    {
+     "line": "1 cup frozen peas and carrots",
+     "ref_kcal": 70
+    },
+    {
+     "line": "3 green onions, sliced",
+     "ref_kcal": 15
+    },
+    {
+     "line": "3 tbsp soy sauce",
+     "ref_kcal": 27
+    },
+    {
+     "line": "1 tsp sesame oil",
+     "ref_kcal": 40
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "pizza_dough",
+   "split": "dev",
+   "cuisine": "Italian",
+   "text": "Basic Pizza Dough\nMakes 8 servings\n\nIngredients\n3 1/2 cups bread flour\n1 packet active dry yeast\n1 tsp sugar\n2 tsp salt\n1 1/3 cups warm water\n2 Tbsp olive oil\n\nInstructions\nIn a large bowl, mix everything together until just combined.\nCook for 2 to 3 minutes per side until golden.\nServe immediately.",
+   "servings": 8,
+   "servings_line": "Makes 8 servings",
+   "ref_kcal_total": 2008,
+   "ref_kcal_per_serving": 251,
+   "ingredients": [
+    {
+     "line": "3 1/2 cups bread flour",
+     "ref_kcal": 1733
+    },
+    {
+     "line": "1 packet active dry yeast",
+     "ref_kcal": 21
+    },
+    {
+     "line": "1 tsp sugar",
+     "ref_kcal": 16
+    },
+    {
+     "line": "2 tsp salt",
+     "ref_kcal": 0
+    },
+    {
+     "line": "1 1/3 cups warm water",
+     "ref_kcal": 0
+    },
+    {
+     "line": "2 Tbsp olive oil",
+     "ref_kcal": 238
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "blueberry_muffins",
+   "split": "dev",
+   "cuisine": "American baking",
+   "text": "Blueberry Muffins\nYield: 12\n\nIngredients\n2 cups all-purpose flour\n1/2 cup sugar\n2 tsp baking powder\n1/2 tsp salt\n1 cup milk\n1/3 cup vegetable oil\n1 egg\n1 1/2 cups fresh blueberries\n\nInstructions\nPreheat oven to 375 degrees F. Combine the dry ingredients in a small bowl.\nBeat butter and sugars in a large mixer bowl until creamy. Add eggs, one at a time, beating well after each addition.\nBake for 9 to 11 minutes or until golden brown. Cool on baking sheets for 2 minutes.",
+   "servings": 12,
+   "servings_line": "Yield: 12",
+   "ref_kcal_total": 2292,
+   "ref_kcal_per_serving": 191,
+   "ingredients": [
+    {
+     "line": "2 cups all-purpose flour",
+     "ref_kcal": 910
+    },
+    {
+     "line": "1/2 cup sugar",
+     "ref_kcal": 387
+    },
+    {
+     "line": "2 tsp baking powder",
+     "ref_kcal": 5
+    },
+    {
+     "line": "1/2 tsp salt",
+     "ref_kcal": 0
+    },
+    {
+     "line": "1 cup milk",
+     "ref_kcal": 149
+    },
+    {
+     "line": "1/3 cup vegetable oil",
+     "ref_kcal": 643
+    },
+    {
+     "line": "1 egg",
+     "ref_kcal": 72
+    },
+    {
+     "line": "1 1/2 cups fresh blueberries",
+     "ref_kcal": 126
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "lentil_soup",
+   "split": "dev",
+   "cuisine": "British/metric",
+   "text": "Lentil Soup\nServes 6\n\nIngredients\n2 tbsp olive oil\n1 onion, chopped\n2 carrots, chopped\n2 stalks celery, chopped\n3 garlic cloves, crushed\n300 g dried brown lentils\n400 g can chopped tomatoes\n1.5 litres vegetable stock\n1 tsp ground cumin\nJuice of 1/2 lemon\n\nInstructions\n1. Heat the oil in a large pot over medium heat. Add the onion and cook for 5 minutes until soft.\n2. Add the remaining ingredients and bring to a boil.\n3. Reduce heat and simmer for 30 minutes, stirring occasionally. Season to taste and serve hot.",
+   "servings": 6,
+   "servings_line": "Serves 6",
+   "ref_kcal_total": 1585,
+   "ref_kcal_per_serving": 264,
+   "ingredients": [
+    {
+     "line": "2 tbsp olive oil",
+     "ref_kcal": 238
+    },
+    {
+     "line": "1 onion, chopped",
+     "ref_kcal": 44
+    },
+    {
+     "line": "2 carrots, chopped",
+     "ref_kcal": 50
+    },
+    {
+     "line": "2 stalks celery, chopped",
+     "ref_kcal": 12
+    },
+    {
+     "line": "3 garlic cloves, crushed",
+     "ref_kcal": 13
+    },
+    {
+     "line": "300 g dried brown lentils",
+     "ref_kcal": 1059
+    },
+    {
+     "line": "400 g can chopped tomatoes",
+     "ref_kcal": 80
+    },
+    {
+     "line": "1.5 litres vegetable stock",
+     "ref_kcal": 75
+    },
+    {
+     "line": "1 tsp ground cumin",
+     "ref_kcal": 8
+    },
+    {
+     "line": "Juice of 1/2 lemon",
+     "ref_kcal": 6
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "meatloaf",
+   "split": "dev",
+   "cuisine": "American",
+   "text": "Easy Meatloaf\nServes 8\n\nIngredients\n1 1/2 pounds ground beef\n1 egg\n1 onion, chopped\n1 cup milk\n1 cup dried bread crumbs\n2 tablespoons brown sugar\n2 tablespoons prepared mustard\n1/3 cup ketchup\n\nInstructions\nPreheat oven to 375 degrees F. Combine the dry ingredients in a small bowl.\nBeat butter and sugars in a large mixer bowl until creamy. Add eggs, one at a time, beating well after each addition.\nBake for 9 to 11 minutes or until golden brown. Cool on baking sheets for 2 minutes.",
+   "servings": 8,
+   "servings_line": "Serves 8",
+   "ref_kcal_total": 2626,
+   "ref_kcal_per_serving": 328,
+   "ingredients": [
+    {
+     "line": "1 1/2 pounds ground beef",
+     "ref_kcal": 1728
+    },
+    {
+     "line": "1 egg",
+     "ref_kcal": 72
+    },
+    {
+     "line": "1 onion, chopped",
+     "ref_kcal": 44
+    },
+    {
+     "line": "1 cup milk",
+     "ref_kcal": 149
+    },
+    {
+     "line": "1 cup dried bread crumbs",
+     "ref_kcal": 427
+    },
+    {
+     "line": "2 tablespoons brown sugar",
+     "ref_kcal": 105
+    },
+    {
+     "line": "2 tablespoons prepared mustard",
+     "ref_kcal": 20
+    },
+    {
+     "line": "1/3 cup ketchup",
+     "ref_kcal": 81
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "fettuccine_alfredo",
+   "split": "dev",
+   "cuisine": "Italian-American",
+   "text": "Fettuccine Alfredo\n\n12 oz fettuccine\n1/2 cup butter\n1 cup heavy cream\n1 1/2 cups freshly grated Parmesan cheese\n2 cloves garlic, minced\n1/4 tsp ground nutmeg\nFresh parsley, for garnish\n\nStep 1: Bring a large pot of salted water to a boil and cook the pasta for 10 minutes.\nStep 2: Meanwhile, make the sauce in a large skillet over medium heat.\nStep 3: Toss together and serve with extra cheese if you like.\n\n4 servings",
+   "servings": 4,
+   "servings_line": "4 servings",
+   "ref_kcal_total": 3556,
+   "ref_kcal_per_serving": 889,
+   "ingredients": [
+    {
+     "line": "12 oz fettuccine",
+     "ref_kcal": 1262
+    },
+    {
+     "line": "1/2 cup butter",
+     "ref_kcal": 814
+    },
+    {
+     "line": "1 cup heavy cream",
+     "ref_kcal": 821
+    },
+    {
+     "line": "1 1/2 cups freshly grated Parmesan cheese",
+     "ref_kcal": 647
+    },
+    {
+     "line": "2 cloves garlic, minced",
+     "ref_kcal": 9
+    },
+    {
+     "line": "1/4 tsp ground nutmeg",
+     "ref_kcal": 3
+    },
+    {
+     "line": "Fresh parsley, for garnish",
+     "ref_kcal": 0
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "peanut_butter_cookies",
+   "split": "dev",
+   "cuisine": "American baking",
+   "text": "Classic Peanut Butter Cookies\nMakes 3 dozen cookies\n\nIngredients\n2 sticks (1 cup) butter, softened\n1 cup creamy peanut butter\n1 cup white sugar\n1 cup packed brown sugar\n2 eggs\n2 1/2 cups all-purpose flour\n1 teaspoon baking powder\n1/2 teaspoon salt\n1 1/2 teaspoons baking soda\n\nInstructions\nPreheat oven to 375 degrees F. Combine the dry ingredients in a small bowl.\nBeat butter and sugars in a large mixer bowl until creamy. Add eggs, one at a time, beating well after each addition.\nBake for 9 to 11 minutes or until golden brown. Cool on baking sheets for 2 minutes.",
+   "servings": 36,
+   "servings_line": "Makes 3 dozen cookies",
+   "ref_kcal_total": 6039,
+   "ref_kcal_per_serving": 168,
+   "ingredients": [
+    {
+     "line": "2 sticks (1 cup) butter, softened",
+     "ref_kcal": 1628
+    },
+    {
+     "line": "1 cup creamy peanut butter",
+     "ref_kcal": 1517
+    },
+    {
+     "line": "1 cup white sugar",
+     "ref_kcal": 774
+    },
+    {
+     "line": "1 cup packed brown sugar",
+     "ref_kcal": 836
+    },
+    {
+     "line": "2 eggs",
+     "ref_kcal": 144
+    },
+    {
+     "line": "2 1/2 cups all-purpose flour",
+     "ref_kcal": 1138
+    },
+    {
+     "line": "1 teaspoon baking powder",
+     "ref_kcal": 2
+    },
+    {
+     "line": "1/2 teaspoon salt",
+     "ref_kcal": 0
+    },
+    {
+     "line": "1 1/2 teaspoons baking soda",
+     "ref_kcal": 0
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "black_bean_tacos",
+   "split": "dev",
+   "cuisine": "Mexican",
+   "text": "Black Bean Tacos\nPrep time: 15 minutes\nServes 4 (2 tacos each)\n\n- 1 tbsp olive oil\n- 1 (15 oz) can black beans, drained and rinsed\n- 1 cup frozen corn kernels\n- 1 tsp chili powder\n- 8 corn tortillas\n- 1 avocado, sliced\n- 1/2 cup salsa\n- 1/2 cup shredded cheddar cheese\n\nIn a large bowl, mix everything together until just combined.\nCook for 2 to 3 minutes per side until golden.\nServe immediately.",
+   "servings": 4,
+   "servings_line": "Serves 4 (2 tacos each)",
+   "ref_kcal_total": 1646,
+   "ref_kcal_per_serving": 412,
+   "ingredients": [
+    {
+     "line": "1 tbsp olive oil",
+     "ref_kcal": 119
+    },
+    {
+     "line": "1 (15 oz) can black beans, drained and rinsed",
+     "ref_kcal": 385
+    },
+    {
+     "line": "1 cup frozen corn kernels",
+     "ref_kcal": 130
+    },
+    {
+     "line": "1 tsp chili powder",
+     "ref_kcal": 8
+    },
+    {
+     "line": "8 corn tortillas",
+     "ref_kcal": 416
+    },
+    {
+     "line": "1 avocado, sliced",
+     "ref_kcal": 322
+    },
+    {
+     "line": "1/2 cup salsa",
+     "ref_kcal": 38
+    },
+    {
+     "line": "1/2 cup shredded cheddar cheese",
+     "ref_kcal": 228
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "berry_smoothie",
+   "split": "dev",
+   "cuisine": "Drinks",
+   "text": "Strawberry Banana Smoothie\n\n1 banana\n1 cup frozen strawberries\n1 cup nonfat plain Greek yogurt\n1/2 cup orange juice\n1 tbsp honey\n\nCombine all ingredients in a bowl and stir well.\nChill for at least 1 hour before serving.\n\nServes 2",
+   "servings": 2,
+   "servings_line": "Serves 2",
+   "ref_kcal_total": 422,
+   "ref_kcal_per_serving": 211,
+   "ingredients": [
+    {
+     "line": "1 banana",
+     "ref_kcal": 105
+    },
+    {
+     "line": "1 cup frozen strawberries",
+     "ref_kcal": 52
+    },
+    {
+     "line": "1 cup nonfat plain Greek yogurt",
+     "ref_kcal": 145
+    },
+    {
+     "line": "1/2 cup orange juice",
+     "ref_kcal": 56
+    },
+    {
+     "line": "1 tbsp honey",
+     "ref_kcal": 64
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "sugar_cookies",
+   "split": "heldout",
+   "cuisine": "American baking",
+   "text": "Easy Sugar Cookies\nMakes 4 dozen\n\nIngredients\n2 3/4 cups all-purpose flour\n1 teaspoon baking soda\n1/2 teaspoon baking powder\n2 sticks unsalted butter, softened\n1 1/2 cups white sugar\n1 egg\n1 teaspoon vanilla extract\n\nInstructions\nPreheat oven to 375 degrees F. Combine the dry ingredients in a small bowl.\nBeat butter and sugars in a large mixer bowl until creamy. Add eggs, one at a time, beating well after each addition.\nBake for 9 to 11 minutes or until golden brown. Cool on baking sheets for 2 minutes.",
+   "servings": 48,
+   "servings_line": "Makes 4 dozen",
+   "ref_kcal_total": 4125,
+   "ref_kcal_per_serving": 86,
+   "ingredients": [
+    {
+     "line": "2 3/4 cups all-purpose flour",
+     "ref_kcal": 1251
+    },
+    {
+     "line": "1 teaspoon baking soda",
+     "ref_kcal": 0
+    },
+    {
+     "line": "1/2 teaspoon baking powder",
+     "ref_kcal": 1
+    },
+    {
+     "line": "2 sticks unsalted butter, softened",
+     "ref_kcal": 1628
+    },
+    {
+     "line": "1 1/2 cups white sugar",
+     "ref_kcal": 1161
+    },
+    {
+     "line": "1 egg",
+     "ref_kcal": 72
+    },
+    {
+     "line": "1 teaspoon vanilla extract",
+     "ref_kcal": 12
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "cornbread",
+   "split": "heldout",
+   "cuisine": "Southern US",
+   "text": "GOLDEN CORNBREAD\n\nINGREDIENTS:\n1 cup yellow cornmeal\n1 cup all-purpose flour\n1/4 cup sugar\n1 tablespoon baking powder\n1 teaspoon salt\n1 cup milk\n1/3 cup vegetable oil\n1 large egg\n\nDIRECTIONS:\nPreheat oven to 375 degrees F. Combine the dry ingredients in a small bowl.\nBeat butter and sugars in a large mixer bowl until creamy. Add eggs, one at a time, beating well after each addition.\nBake for 9 to 11 minutes or until golden brown. Cool on baking sheets for 2 minutes.\n\nYield: 9 squares.",
+   "servings": 9,
+   "servings_line": "Yield: 9 squares",
+   "ref_kcal_total": 1962,
+   "ref_kcal_per_serving": 218,
+   "ingredients": [
+    {
+     "line": "1 cup yellow cornmeal",
+     "ref_kcal": 442
+    },
+    {
+     "line": "1 cup all-purpose flour",
+     "ref_kcal": 455
+    },
+    {
+     "line": "1/4 cup sugar",
+     "ref_kcal": 194
+    },
+    {
+     "line": "1 tablespoon baking powder",
+     "ref_kcal": 7
+    },
+    {
+     "line": "1 teaspoon salt",
+     "ref_kcal": 0
+    },
+    {
+     "line": "1 cup milk",
+     "ref_kcal": 149
+    },
+    {
+     "line": "1/3 cup vegetable oil",
+     "ref_kcal": 643
+    },
+    {
+     "line": "1 large egg",
+     "ref_kcal": 72
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "chicken_tikka_masala",
+   "split": "heldout",
+   "cuisine": "Indian",
+   "text": "Chicken Tikka Masala\nServes 4-6\n\nIngredients\n1.5 lbs boneless skinless chicken thighs, cut into bite-size pieces\n1 cup plain yogurt\n2 tbsp butter\n1 large onion, finely diced\n4 cloves garlic, minced\n1 tbsp garam masala\n1 (15 oz) can tomato sauce\n1 cup heavy cream\n1 tsp salt\n\nInstructions\n1. Heat the oil in a large pot over medium heat. Add the onion and cook for 5 minutes until soft.\n2. Add the remaining ingredients and bring to a boil.\n3. Reduce heat and simmer for 30 minutes, stirring occasionally. Season to taste and serve hot.",
+   "servings": 5,
+   "servings_line": "Serves 4-6",
+   "ref_kcal_total": 2197,
+   "ref_kcal_per_serving": 439,
+   "ingredients": [
+    {
+     "line": "1.5 lbs boneless skinless chicken thighs, cut into bite-size pieces",
+     "ref_kcal": 823
+    },
+    {
+     "line": "1 cup plain yogurt",
+     "ref_kcal": 149
+    },
+    {
+     "line": "2 tbsp butter",
+     "ref_kcal": 204
+    },
+    {
+     "line": "1 large onion, finely diced",
+     "ref_kcal": 60
+    },
+    {
+     "line": "4 cloves garlic, minced",
+     "ref_kcal": 18
+    },
+    {
+     "line": "1 tbsp garam masala",
+     "ref_kcal": 20
+    },
+    {
+     "line": "1 (15 oz) can tomato sauce",
+     "ref_kcal": 102
+    },
+    {
+     "line": "1 cup heavy cream",
+     "ref_kcal": 821
+    },
+    {
+     "line": "1 tsp salt",
+     "ref_kcal": 0
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "waffles",
+   "split": "heldout",
+   "cuisine": "American breakfast",
+   "text": "Classic Waffles\nMakes 6 waffles\n\nIngredients\n2 cups all-purpose flour\n1 tablespoon baking powder\n2 tablespoons sugar\n½ teaspoon salt\n2 eggs\n1 ¾ cups milk\n½ cup vegetable oil\n1 teaspoon vanilla extract\n\nInstructions\nIn a large bowl, mix everything together until just combined.\nCook for 2 to 3 minutes per side until golden.\nServe immediately.",
+   "servings": 6,
+   "servings_line": "Makes 6 waffles",
+   "ref_kcal_total": 2395,
+   "ref_kcal_per_serving": 399,
+   "ingredients": [
+    {
+     "line": "2 cups all-purpose flour",
+     "ref_kcal": 910
+    },
+    {
+     "line": "1 tablespoon baking powder",
+     "ref_kcal": 7
+    },
+    {
+     "line": "2 tablespoons sugar",
+     "ref_kcal": 97
+    },
+    {
+     "line": "½ teaspoon salt",
+     "ref_kcal": 0
+    },
+    {
+     "line": "2 eggs",
+     "ref_kcal": 144
+    },
+    {
+     "line": "1 ¾ cups milk",
+     "ref_kcal": 261
+    },
+    {
+     "line": "½ cup vegetable oil",
+     "ref_kcal": 964
+    },
+    {
+     "line": "1 teaspoon vanilla extract",
+     "ref_kcal": 12
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "pesto",
+   "split": "heldout",
+   "cuisine": "Italian",
+   "text": "Basil Pesto\nPrep time: 15 minutes\nMakes about 1 cup (8 servings)\n\n- 2 cups fresh basil leaves, packed\n- 1/2 cup freshly grated Parmesan cheese\n- 1/2 cup extra virgin olive oil\n- 1/3 cup pine nuts\n- 3-4 cloves garlic\n- Salt and pepper to taste\n\nCombine all ingredients in a bowl and stir well.\nChill for at least 1 hour before serving.",
+   "servings": 8,
+   "servings_line": "Makes about 1 cup (8 servings)",
+   "ref_kcal_total": 1500,
+   "ref_kcal_per_serving": 188,
+   "ingredients": [
+    {
+     "line": "2 cups fresh basil leaves, packed",
+     "ref_kcal": 11
+    },
+    {
+     "line": "1/2 cup freshly grated Parmesan cheese",
+     "ref_kcal": 216
+    },
+    {
+     "line": "1/2 cup extra virgin olive oil",
+     "ref_kcal": 955
+    },
+    {
+     "line": "1/3 cup pine nuts",
+     "ref_kcal": 303
+    },
+    {
+     "line": "3-4 cloves garlic",
+     "ref_kcal": 15
+    },
+    {
+     "line": "Salt and pepper to taste",
+     "ref_kcal": 0
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "shrimp_scampi",
+   "split": "heldout",
+   "cuisine": "Italian-American",
+   "text": "Shrimp Scampi with Linguine\nServes 4\n\nIngredients\n8 oz linguine\n2 tbsp butter\n2 tbsp olive oil\n4 cloves garlic, minced\n1 lb large shrimp, peeled and deveined\n1/4 cup lemon juice\n1/4 cup chopped fresh parsley\n1/2 tsp red pepper flakes\n\nInstructions\nStep 1: Bring a large pot of salted water to a boil and cook the pasta for 10 minutes.\nStep 2: Meanwhile, make the sauce in a large skillet over medium heat.\nStep 3: Toss together and serve with extra cheese if you like.",
+   "servings": 4,
+   "servings_line": "Serves 4",
+   "ref_kcal_total": 1708,
+   "ref_kcal_per_serving": 427,
+   "ingredients": [
+    {
+     "line": "8 oz linguine",
+     "ref_kcal": 841
+    },
+    {
+     "line": "2 tbsp butter",
+     "ref_kcal": 204
+    },
+    {
+     "line": "2 tbsp olive oil",
+     "ref_kcal": 238
+    },
+    {
+     "line": "4 cloves garlic, minced",
+     "ref_kcal": 18
+    },
+    {
+     "line": "1 lb large shrimp, peeled and deveined",
+     "ref_kcal": 386
+    },
+    {
+     "line": "1/4 cup lemon juice",
+     "ref_kcal": 13
+    },
+    {
+     "line": "1/4 cup chopped fresh parsley",
+     "ref_kcal": 5
+    },
+    {
+     "line": "1/2 tsp red pepper flakes",
+     "ref_kcal": 3
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "lasagna",
+   "split": "heldout",
+   "cuisine": "Italian-American",
+   "text": "Classic Lasagna\nServes 12\n\nIngredients\n1 lb lean ground beef\n12 oz lasagna noodles\n1 (24 oz) jar marinara sauce\n15 oz ricotta cheese\n1 egg\n3 cups shredded mozzarella cheese\n1/2 cup grated Parmesan cheese\n\nInstructions\nStep 1: Bring a large pot of salted water to a boil and cook the pasta for 10 minutes.\nStep 2: Meanwhile, make the sauce in a large skillet over medium heat.\nStep 3: Toss together and serve with extra cheese if you like.",
+   "servings": 12,
+   "servings_line": "Serves 12",
+   "ref_kcal_total": 4441,
+   "ref_kcal_per_serving": 370,
+   "ingredients": [
+    {
+     "line": "1 lb lean ground beef",
+     "ref_kcal": 798
+    },
+    {
+     "line": "12 oz lasagna noodles",
+     "ref_kcal": 1262
+    },
+    {
+     "line": "1 (24 oz) jar marinara sauce",
+     "ref_kcal": 345
+    },
+    {
+     "line": "15 oz ricotta cheese",
+     "ref_kcal": 740
+    },
+    {
+     "line": "1 egg",
+     "ref_kcal": 72
+    },
+    {
+     "line": "3 cups shredded mozzarella cheese",
+     "ref_kcal": 1008
+    },
+    {
+     "line": "1/2 cup grated Parmesan cheese",
+     "ref_kcal": 216
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "potato_salad",
+   "split": "heldout",
+   "cuisine": "American",
+   "text": "Classic Potato Salad\n\n2 lbs russet potatoes, peeled and cubed\n3 hard-boiled eggs, chopped\n1 cup mayonnaise\n2 tbsp yellow mustard\n2 stalks celery, diced\n1/4 cup chopped red onion\n1 tsp salt\n\nCombine all ingredients in a bowl and stir well.\nChill for at least 1 hour before serving.\n\n8 servings",
+   "servings": 8,
+   "servings_line": "8 servings",
+   "ref_kcal_total": 2494,
+   "ref_kcal_per_serving": 312,
+   "ingredients": [
+    {
+     "line": "2 lbs russet potatoes, peeled and cubed",
+     "ref_kcal": 717
+    },
+    {
+     "line": "3 hard-boiled eggs, chopped",
+     "ref_kcal": 233
+    },
+    {
+     "line": "1 cup mayonnaise",
+     "ref_kcal": 1496
+    },
+    {
+     "line": "2 tbsp yellow mustard",
+     "ref_kcal": 20
+    },
+    {
+     "line": "2 stalks celery, diced",
+     "ref_kcal": 12
+    },
+    {
+     "line": "1/4 cup chopped red onion",
+     "ref_kcal": 16
+    },
+    {
+     "line": "1 tsp salt",
+     "ref_kcal": 0
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "granola",
+   "split": "heldout",
+   "cuisine": "Breakfast",
+   "text": "Honey Almond Granola\nMakes 10 servings\n\nIngredients\n3 cups old-fashioned oats\n1 cup sliced almonds\n1/2 cup honey\n1/4 cup coconut oil\n1 tsp vanilla extract\n1/2 tsp cinnamon\n1/2 cup dried cranberries\n\nInstructions\nPreheat oven to 375 degrees F. Combine the dry ingredients in a small bowl.\nBeat butter and sugars in a large mixer bowl until creamy. Add eggs, one at a time, beating well after each addition.\nBake for 9 to 11 minutes or until golden brown. Cool on baking sheets for 2 minutes.",
+   "servings": 10,
+   "servings_line": "Makes 10 servings",
+   "ref_kcal_total": 2655,
+   "ref_kcal_per_serving": 266,
+   "ingredients": [
+    {
+     "line": "3 cups old-fashioned oats",
+     "ref_kcal": 921
+    },
+    {
+     "line": "1 cup sliced almonds",
+     "ref_kcal": 533
+    },
+    {
+     "line": "1/2 cup honey",
+     "ref_kcal": 515
+    },
+    {
+     "line": "1/4 cup coconut oil",
+     "ref_kcal": 486
+    },
+    {
+     "line": "1 tsp vanilla extract",
+     "ref_kcal": 12
+    },
+    {
+     "line": "1/2 tsp cinnamon",
+     "ref_kcal": 3
+    },
+    {
+     "line": "1/2 cup dried cranberries",
+     "ref_kcal": 185
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "chicken_curry",
+   "split": "heldout",
+   "cuisine": "South Asian-style",
+   "text": "Coconut Chicken Curry\nPrep time: 15 minutes\nServes 4\n\n- 1 lb boneless skinless chicken breast, cubed\n- 1 tbsp vegetable oil\n- 1 onion, chopped\n- 2 tbsp curry powder\n- 1 (13.5 oz) can coconut milk\n- 1 cup chicken broth\n- 2 medium potatoes, peeled and diced\n- 1 tsp salt\n\n1. Heat the oil in a large pot over medium heat. Add the onion and cook for 5 minutes until soft.\n2. Add the remaining ingredients and bring to a boil.\n3. Reduce heat and simmer for 30 minutes, stirring occasionally. Season to taste and serve hot.",
+   "servings": 4,
+   "servings_line": "Serves 4",
+   "ref_kcal_total": 1859,
+   "ref_kcal_per_serving": 465,
+   "ingredients": [
+    {
+     "line": "1 lb boneless skinless chicken breast, cubed",
+     "ref_kcal": 544
+    },
+    {
+     "line": "1 tbsp vegetable oil",
+     "ref_kcal": 124
+    },
+    {
+     "line": "1 onion, chopped",
+     "ref_kcal": 44
+    },
+    {
+     "line": "2 tbsp curry powder",
+     "ref_kcal": 41
+    },
+    {
+     "line": "1 (13.5 oz) can coconut milk",
+     "ref_kcal": 755
+    },
+    {
+     "line": "1 cup chicken broth",
+     "ref_kcal": 15
+    },
+    {
+     "line": "2 medium potatoes, peeled and diced",
+     "ref_kcal": 336
+    },
+    {
+     "line": "1 tsp salt",
+     "ref_kcal": 0
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "coleslaw",
+   "split": "heldout",
+   "cuisine": "American",
+   "text": "Creamy Coleslaw\n\n1 (14 oz) bag coleslaw mix\n1/2 cup mayonnaise\n2 tbsp apple cider vinegar\n2 tbsp sugar\n1/2 tsp celery seed\n\nCombine all ingredients in a bowl and stir well.\nChill for at least 1 hour before serving.\n\nServes 8",
+   "servings": 8,
+   "servings_line": "Serves 8",
+   "ref_kcal_total": 954,
+   "ref_kcal_per_serving": 119,
+   "ingredients": [
+    {
+     "line": "1 (14 oz) bag coleslaw mix",
+     "ref_kcal": 99
+    },
+    {
+     "line": "1/2 cup mayonnaise",
+     "ref_kcal": 748
+    },
+    {
+     "line": "2 tbsp apple cider vinegar",
+     "ref_kcal": 6
+    },
+    {
+     "line": "2 tbsp sugar",
+     "ref_kcal": 97
+    },
+    {
+     "line": "1/2 tsp celery seed",
+     "ref_kcal": 4
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "french_toast",
+   "split": "heldout",
+   "cuisine": "American breakfast",
+   "text": "French Toast\nServes 4\n\nIngredients\n4 eggs\n2/3 cup milk\n2 teaspoons ground cinnamon\n8 slices white bread\n2 tablespoons butter\n1/4 cup maple syrup\n\nInstructions\nIn a large bowl, mix everything together until just combined.\nCook for 2 to 3 minutes per side until golden.\nServe immediately.",
+   "servings": 4,
+   "servings_line": "Serves 4",
+   "ref_kcal_total": 1388,
+   "ref_kcal_per_serving": 347,
+   "ingredients": [
+    {
+     "line": "4 eggs",
+     "ref_kcal": 288
+    },
+    {
+     "line": "2/3 cup milk",
+     "ref_kcal": 99
+    },
+    {
+     "line": "2 teaspoons ground cinnamon",
+     "ref_kcal": 13
+    },
+    {
+     "line": "8 slices white bread",
+     "ref_kcal": 576
+    },
+    {
+     "line": "2 tablespoons butter",
+     "ref_kcal": 204
+    },
+    {
+     "line": "1/4 cup maple syrup",
+     "ref_kcal": 208
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "tomato_soup",
+   "split": "heldout",
+   "cuisine": "British/metric",
+   "text": "Roasted Tomato Soup\nServes 4\n\nIngredients\n1 kg ripe tomatoes, halved\n1 onion, quartered\n2 garlic cloves\n2 tbsp olive oil\n500 ml vegetable stock\n100 ml heavy cream\n1 tsp sugar\n\nInstructions\n1. Heat the oil in a large pot over medium heat. Add the onion and cook for 5 minutes until soft.\n2. Add the remaining ingredients and bring to a boil.\n3. Reduce heat and simmer for 30 minutes, stirring occasionally. Season to taste and serve hot.",
+   "servings": 4,
+   "servings_line": "Serves 4",
+   "ref_kcal_total": 852,
+   "ref_kcal_per_serving": 213,
+   "ingredients": [
+    {
+     "line": "1 kg ripe tomatoes, halved",
+     "ref_kcal": 180
+    },
+    {
+     "line": "1 onion, quartered",
+     "ref_kcal": 44
+    },
+    {
+     "line": "2 garlic cloves",
+     "ref_kcal": 9
+    },
+    {
+     "line": "2 tbsp olive oil",
+     "ref_kcal": 238
+    },
+    {
+     "line": "500 ml vegetable stock",
+     "ref_kcal": 25
+    },
+    {
+     "line": "100 ml heavy cream",
+     "ref_kcal": 340
+    },
+    {
+     "line": "1 tsp sugar",
+     "ref_kcal": 16
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "turkey_burgers",
+   "split": "heldout",
+   "cuisine": "American",
+   "text": "Turkey Burgers\nMakes 4 burgers\n\nIngredients\n1 lb ground turkey\n1/4 cup dry bread crumbs\n1 egg\n1 tsp Worcestershire sauce\n1/2 tsp garlic powder\n4 hamburger buns\n4 oz cheddar cheese, sliced\n\nInstructions\nIn a large bowl, mix everything together until just combined.\nCook for 2 to 3 minutes per side until golden.\nServe immediately.",
+   "servings": 4,
+   "servings_line": "Makes 4 burgers",
+   "ref_kcal_total": 1796,
+   "ref_kcal_per_serving": 449,
+   "ingredients": [
+    {
+     "line": "1 lb ground turkey",
+     "ref_kcal": 671
+    },
+    {
+     "line": "1/4 cup dry bread crumbs",
+     "ref_kcal": 107
+    },
+    {
+     "line": "1 egg",
+     "ref_kcal": 72
+    },
+    {
+     "line": "1 tsp Worcestershire sauce",
+     "ref_kcal": 4
+    },
+    {
+     "line": "1/2 tsp garlic powder",
+     "ref_kcal": 5
+    },
+    {
+     "line": "4 hamburger buns",
+     "ref_kcal": 480
+    },
+    {
+     "line": "4 oz cheddar cheese, sliced",
+     "ref_kcal": 457
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "quinoa_salad",
+   "split": "heldout",
+   "cuisine": "Mediterranean",
+   "text": "Mediterranean Quinoa Salad\nPrep time: 15 minutes\nServes 6\n\n- 1 cup quinoa, rinsed\n- 2 cups water\n- 1 (15 oz) can chickpeas, drained\n- 1 cucumber, diced\n- 1 pint cherry tomatoes, halved\n- 1/2 cup crumbled feta cheese\n- 1/4 cup olive oil\n- 2 tbsp lemon juice\n\nCombine all ingredients in a bowl and stir well.\nChill for at least 1 hour before serving.",
+   "servings": 6,
+   "servings_line": "Serves 6",
+   "ref_kcal_total": 1777,
+   "ref_kcal_per_serving": 296,
+   "ingredients": [
+    {
+     "line": "1 cup quinoa, rinsed",
+     "ref_kcal": 626
+    },
+    {
+     "line": "2 cups water",
+     "ref_kcal": 0
+    },
+    {
+     "line": "1 (15 oz) can chickpeas, drained",
+     "ref_kcal": 370
+    },
+    {
+     "line": "1 cucumber, diced",
+     "ref_kcal": 45
+    },
+    {
+     "line": "1 pint cherry tomatoes, halved",
+     "ref_kcal": 54
+    },
+    {
+     "line": "1/2 cup crumbled feta cheese",
+     "ref_kcal": 198
+    },
+    {
+     "line": "1/4 cup olive oil",
+     "ref_kcal": 477
+    },
+    {
+     "line": "2 tbsp lemon juice",
+     "ref_kcal": 7
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "chocolate_cake",
+   "split": "heldout",
+   "cuisine": "American baking",
+   "text": "ONE-BOWL CHOCOLATE CAKE\n\nINGREDIENTS:\n2 cups sugar\n1 3/4 cups all-purpose flour\n3/4 cup unsweetened cocoa powder\n1 1/2 teaspoons baking powder\n1 1/2 teaspoons baking soda\n1 teaspoon salt\n2 eggs\n1 cup milk\n1/2 cup vegetable oil\n2 teaspoons vanilla extract\n1 cup boiling water\n\nDIRECTIONS:\nPreheat oven to 375 degrees F. Combine the dry ingredients in a small bowl.\nBeat butter and sugars in a large mixer bowl until creamy. Add eggs, one at a time, beating well after each addition.\nBake for 9 to 11 minutes or until golden brown. Cool on baking sheets for 2 minutes.\n\nMakes 12 servings.",
+   "servings": 12,
+   "servings_line": "Makes 12 servings",
+   "ref_kcal_total": 3776,
+   "ref_kcal_per_serving": 315,
+   "ingredients": [
+    {
+     "line": "2 cups sugar",
+     "ref_kcal": 1548
+    },
+    {
+     "line": "1 3/4 cups all-purpose flour",
+     "ref_kcal": 796
+    },
+    {
+     "line": "3/4 cup unsweetened cocoa powder",
+     "ref_kcal": 147
+    },
+    {
+     "line": "1 1/2 teaspoons baking powder",
+     "ref_kcal": 4
+    },
+    {
+     "line": "1 1/2 teaspoons baking soda",
+     "ref_kcal": 0
+    },
+    {
+     "line": "1 teaspoon salt",
+     "ref_kcal": 0
+    },
+    {
+     "line": "2 eggs",
+     "ref_kcal": 144
+    },
+    {
+     "line": "1 cup milk",
+     "ref_kcal": 149
+    },
+    {
+     "line": "1/2 cup vegetable oil",
+     "ref_kcal": 964
+    },
+    {
+     "line": "2 teaspoons vanilla extract",
+     "ref_kcal": 24
+    },
+    {
+     "line": "1 cup boiling water",
+     "ref_kcal": 0
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "honey_garlic_salmon",
+   "split": "heldout",
+   "cuisine": "American",
+   "text": "Honey Garlic Salmon\nServes 4\n\nIngredients\n4 (6 oz) salmon fillets\n2 tbsp honey\n2 tbsp soy sauce\n1 tbsp olive oil\n2 cloves garlic, minced\n1 tbsp lemon juice\n\nInstructions\nIn a large bowl, mix everything together until just combined.\nCook for 2 to 3 minutes per side until golden.\nServe immediately.",
+   "servings": 4,
+   "servings_line": "Serves 4",
+   "ref_kcal_total": 1692,
+   "ref_kcal_per_serving": 423,
+   "ingredients": [
+    {
+     "line": "4 (6 oz) salmon fillets",
+     "ref_kcal": 1415
+    },
+    {
+     "line": "2 tbsp honey",
+     "ref_kcal": 128
+    },
+    {
+     "line": "2 tbsp soy sauce",
+     "ref_kcal": 18
+    },
+    {
+     "line": "1 tbsp olive oil",
+     "ref_kcal": 119
+    },
+    {
+     "line": "2 cloves garlic, minced",
+     "ref_kcal": 9
+    },
+    {
+     "line": "1 tbsp lemon juice",
+     "ref_kcal": 3
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "biscuits",
+   "split": "heldout",
+   "cuisine": "Southern US",
+   "text": "Buttermilk Biscuits\nYield: 10 biscuits\n\nIngredients\n2 cups all-purpose flour\n1 tablespoon baking powder\n1/2 teaspoon salt\n6 tablespoons cold butter, cubed\n3/4 cup buttermilk\n\nInstructions\nPreheat oven to 375 degrees F. Combine the dry ingredients in a small bowl.\nBeat butter and sugars in a large mixer bowl until creamy. Add eggs, one at a time, beating well after each addition.\nBake for 9 to 11 minutes or until golden brown. Cool on baking sheets for 2 minutes.",
+   "servings": 10,
+   "servings_line": "Yield: 10 biscuits",
+   "ref_kcal_total": 1602,
+   "ref_kcal_per_serving": 160,
+   "ingredients": [
+    {
+     "line": "2 cups all-purpose flour",
+     "ref_kcal": 910
+    },
+    {
+     "line": "1 tablespoon baking powder",
+     "ref_kcal": 7
+    },
+    {
+     "line": "1/2 teaspoon salt",
+     "ref_kcal": 0
+    },
+    {
+     "line": "6 tablespoons cold butter, cubed",
+     "ref_kcal": 611
+    },
+    {
+     "line": "3/4 cup buttermilk",
+     "ref_kcal": 74
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "egg_salad",
+   "split": "heldout",
+   "cuisine": "American",
+   "text": "Egg Salad\n\n8 hard-boiled eggs, peeled and chopped\n1/2 cup mayonnaise\n1 tsp Dijon mustard\n1/4 cup chopped green onion\nSalt and pepper to taste\n1/4 tsp paprika\n\nCombine all ingredients in a bowl and stir well.\nChill for at least 1 hour before serving.\n\nServes 4",
+   "servings": 4,
+   "servings_line": "Serves 4",
+   "ref_kcal_total": 1383,
+   "ref_kcal_per_serving": 346,
+   "ingredients": [
+    {
+     "line": "8 hard-boiled eggs, peeled and chopped",
+     "ref_kcal": 620
+    },
+    {
+     "line": "1/2 cup mayonnaise",
+     "ref_kcal": 748
+    },
+    {
+     "line": "1 tsp Dijon mustard",
+     "ref_kcal": 5
+    },
+    {
+     "line": "1/4 cup chopped green onion",
+     "ref_kcal": 8
+    },
+    {
+     "line": "Salt and pepper to taste",
+     "ref_kcal": 0
+    },
+    {
+     "line": "1/4 tsp paprika",
+     "ref_kcal": 2
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "minestrone",
+   "split": "heldout",
+   "cuisine": "Italian",
+   "text": "Minestrone\nServes 6-8\n\nIngredients\n2 tbsp olive oil\n1 onion, chopped\n2 carrots, peeled and diced\n2 celery stalks, diced\n1 zucchini, diced\n1 (14.5 oz) can diced tomatoes\n1 (15 oz) can cannellini beans, drained and rinsed\n6 cups vegetable broth\n4 oz small shell pasta\n2 cups fresh spinach\n\nInstructions\n1. Heat the oil in a large pot over medium heat. Add the onion and cook for 5 minutes until soft.\n2. Add the remaining ingredients and bring to a boil.\n3. Reduce heat and simmer for 30 minutes, stirring occasionally. Season to taste and serve hot.",
+   "servings": 7,
+   "servings_line": "Serves 6-8",
+   "ref_kcal_total": 1364,
+   "ref_kcal_per_serving": 195,
+   "ingredients": [
+    {
+     "line": "2 tbsp olive oil",
+     "ref_kcal": 238
+    },
+    {
+     "line": "1 onion, chopped",
+     "ref_kcal": 44
+    },
+    {
+     "line": "2 carrots, peeled and diced",
+     "ref_kcal": 50
+    },
+    {
+     "line": "2 celery stalks, diced",
+     "ref_kcal": 12
+    },
+    {
+     "line": "1 zucchini, diced",
+     "ref_kcal": 33
+    },
+    {
+     "line": "1 (14.5 oz) can diced tomatoes",
+     "ref_kcal": 80
+    },
+    {
+     "line": "1 (15 oz) can cannellini beans, drained and rinsed",
+     "ref_kcal": 400
+    },
+    {
+     "line": "6 cups vegetable broth",
+     "ref_kcal": 72
+    },
+    {
+     "line": "4 oz small shell pasta",
+     "ref_kcal": 421
+    },
+    {
+     "line": "2 cups fresh spinach",
+     "ref_kcal": 14
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "energy_bites",
+   "split": "heldout",
+   "cuisine": "Snacks",
+   "text": "No-Bake Energy Bites\nPrep time: 15 minutes\nMakes 20 balls\n\n- 1 cup old-fashioned oats\n- 1/2 cup peanut butter\n- 1/3 cup honey\n- 1/2 cup semisweet chocolate chips\n- 2 tbsp ground flaxseed\n- 1 tsp vanilla\n\nCombine all ingredients in a bowl and stir well.\nChill for at least 1 hour before serving.",
+   "servings": 20,
+   "servings_line": "Makes 20 balls",
+   "ref_kcal_total": 1900,
+   "ref_kcal_per_serving": 95,
+   "ingredients": [
+    {
+     "line": "1 cup old-fashioned oats",
+     "ref_kcal": 307
+    },
+    {
+     "line": "1/2 cup peanut butter",
+     "ref_kcal": 759
+    },
+    {
+     "line": "1/3 cup honey",
+     "ref_kcal": 344
+    },
+    {
+     "line": "1/2 cup semisweet chocolate chips",
+     "ref_kcal": 403
+    },
+    {
+     "line": "2 tbsp ground flaxseed",
+     "ref_kcal": 75
+    },
+    {
+     "line": "1 tsp vanilla",
+     "ref_kcal": 12
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  },
+  {
+   "id": "overnight_oats",
+   "split": "heldout",
+   "cuisine": "Breakfast",
+   "text": "Blueberry Overnight Oats\n\n1/2 cup rolled oats\n1/2 cup milk\n1/4 cup nonfat plain Greek yogurt\n1 tbsp chia seeds\n1 tbsp maple syrup\n1/2 cup blueberries\n\nCombine all ingredients in a bowl and stir well.\nChill for at least 1 hour before serving.\n\nServes 1",
+   "servings": 1,
+   "servings_line": "Serves 1",
+   "ref_kcal_total": 417,
+   "ref_kcal_per_serving": 417,
+   "ingredients": [
+    {
+     "line": "1/2 cup rolled oats",
+     "ref_kcal": 154
+    },
+    {
+     "line": "1/2 cup milk",
+     "ref_kcal": 75
+    },
+    {
+     "line": "1/4 cup nonfat plain Greek yogurt",
+     "ref_kcal": 36
+    },
+    {
+     "line": "1 tbsp chia seeds",
+     "ref_kcal": 58
+    },
+    {
+     "line": "1 tbsp maple syrup",
+     "ref_kcal": 52
+    },
+    {
+     "line": "1/2 cup blueberries",
+     "ref_kcal": 42
+    }
+   ],
+   "source": "Classic published recipe (ingredient list written from memory); reference = sum of hand-computed USDA SR values per ingredient (grams per household measure x kcal/100 g), not a published nutrition panel."
+  }
+ ]
+}

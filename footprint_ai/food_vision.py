@@ -26,6 +26,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from . import clip_food
 from .food_model import labels, model
 from .nutrition import db, dishes, estimate_meal
 
@@ -143,7 +144,58 @@ PORTIONS = [{'label': 'Small', 'sublabel': '~0.7× typical serving', 'multiplier
 def classify(img: Image.Image) -> dict:
     """Vision-only result: food probability and ranked dish candidates (with nutrition)."""
     emb, prob = model().run_tta(img)
-    return classify_vec(emb, prob)
+    v = classify_vec(emb, prob)
+    if clip_food.available():
+        try:
+            v = _with_clip(v, emb, prob, img)
+        except Exception as e:  # never lose the photo because the extra model failed
+            v['clip_error'] = str(e)[:200]
+    return v
+
+
+# Fusion weights (see training/eval_food_fusion.py): score = 100*cos(photo, dish name)   [CLIP]
+#   + CLIP_HEAD_BONUS for the 101 dishes the trained head knows   + CLIP_SOURCE_WEIGHT * log(p from the trained models)
+CLIP_HEAD_BONUS = 1.0
+CLIP_SOURCE_WEIGHT = 1.0
+
+
+@lru_cache(maxsize=1)
+def _clip_vocab() -> dict:
+    keys = clip_food.clip().keys
+    H = heads()
+    return {'keys': keys, 'is_head': np.array([k.startswith('head:') for k in keys]),
+            'head_idx': np.array([H['classes'].index(k[5:]) if k.startswith('head:') and k[5:] in H['classes'] else 0 for k in keys]),
+            'aiy_idx': np.array([int(k) if k.isdigit() else 0 for k in keys])}
+
+
+def fuse_scores(clip_emb: np.ndarray, emb: np.ndarray, prob: np.ndarray) -> np.ndarray:
+    """One score per dish in the CLIP vocabulary: CLIP name match + what the trained models (head, AIY) think."""
+    V, H, C = _clip_vocab(), heads(), clip_food.clip()
+    x = emb / (np.linalg.norm(emb) + 1e-9)
+    hp = _softmax(H['head_w'] @ x + H['head_b'])
+    src = np.where(V['is_head'], hp[V['head_idx']], np.asarray(prob, np.float32)[V['aiy_idx']])
+    return clip_food.LOGIT_SCALE * (C.text @ clip_emb) + CLIP_HEAD_BONUS * V['is_head'] + CLIP_SOURCE_WEIGHT * np.log(src + 1e-4)
+
+
+def _with_clip(v: dict, emb: np.ndarray, prob: np.ndarray, img: Image.Image) -> dict:
+    """Re-rank the dish candidates with CLIP (open vocabulary) fused with the trained models."""
+    s = fuse_scores(clip_food.clip().embed(img), emb, prob)
+    p = _softmax(s)
+    keys, LM = _clip_vocab()['keys'], label_map()
+    cands, seen = [], set()
+    for i in np.argsort(-p)[:12]:
+        key = keys[int(i)]
+        entry = LM.get(key)
+        title = entry.get('label') if entry else None
+        if not title or title.lower() in seen:
+            continue
+        seen.add(title.lower())
+        cands.append({'key': key, 'title': title, 'confidence': round(float(p[i]), 3), 'source': 'clip-b16+trained', 'entry': entry})
+        if len(cands) >= 5:
+            break
+    if not cands:
+        return v
+    return {**v, 'candidates': cands, 'clip': True}
 
 
 def classify_vec(emb: np.ndarray, prob: np.ndarray) -> dict:

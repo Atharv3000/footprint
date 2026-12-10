@@ -39,16 +39,45 @@ def gt_items(gt: dict) -> list[dict]:
     return out
 
 
-def cache(parquet: str, out: str) -> None:
+def _two_threads() -> None:
+    """Make the OCR engine use two CPU threads (the machine is short on memory and shared)."""
+    import rapidocr
+    orig = rapidocr.RapidOCR
+    if getattr(orig, '_two', False):
+        return
+
+    def make(*a, **k):
+        k.setdefault('params', {'EngineConfig.onnxruntime.intra_op_num_threads': 2})
+        return orig(*a, **k)
+    make._two = True
+    rapidocr.RapidOCR = make
+
+
+def cache(parquet: str, out: str, limit: int = 0) -> None:
+    """OCR every receipt photo once. Saves as it goes, and carries on from a part-written file."""
     import io
+    import os
     import pyarrow.parquet as pq
     from PIL import Image
     from footprint_ai import ocr
-    rows = pq.read_table(parquet).to_pylist()
-    res = []
-    for i, r in enumerate(rows):
-        lines = ocr.read(Image.open(io.BytesIO(r['image']['bytes'])))
-        res.append({'i': i, 'gt': json.loads(r['ground_truth'])['gt_parse'], 'lines': [l.__dict__ for l in lines]})
+    _two_threads()
+    res = json.load(open(out)) if os.path.exists(out) else []
+    n = 0
+    for batch in pq.ParquetFile(parquet).iter_batches(batch_size=2):  # a few photos at a time: low memory
+        for r in batch.to_pylist():
+            n += 1
+            if n <= len(res):
+                continue
+            if limit and n > limit:
+                break
+            lines = ocr.read(Image.open(io.BytesIO(r['image']['bytes'])))
+            res.append({'i': n - 1, 'gt': json.loads(r['ground_truth'])['gt_parse'], 'lines': [l.__dict__ for l in lines]})
+            if len(res) % 5 == 0:
+                json.dump(res, open(out + '.tmp', 'w'))
+                os.replace(out + '.tmp', out)
+                print(len(res), flush=True)
+        if limit and n > limit:
+            break
     json.dump(res, open(out, 'w'))
 
 
@@ -64,7 +93,7 @@ def score(path: str, which: str, show: int) -> dict:
         rr = [row_text(r) for r in rows([Line(**l) for l in d['lines']])]
         got = extract_items(rr)
         used = set()
-        hits = 0
+        hits = qbad = 0
         for w in want:
             best, bj = 0.0, None
             for j, g in enumerate(got):
@@ -76,11 +105,12 @@ def score(path: str, which: str, show: int) -> dict:
             if bj is not None and best >= .7:
                 used.add(bj); hits += 1
                 qty_ok += got[bj]['qty'] == w['qty']
+                qbad += got[bj]['qty'] != w['qty']
         tp += hits
         fn += len(want) - hits
         fp += len(got) - len(used)
         perfect += hits == len(want) and len(got) == len(want)
-        if show and (hits < len(want) or len(got) > len(used)):
+        if show and (hits < len(want) or len(got) > len(used) or qbad):
             show -= 1
             print(f"--- receipt {d['i']}\n rows: {rr}\n want: {[(w['name'], w['qty']) for w in want]}\n got:  {[(g['name'], g['qty'], g['price']) for g in got]}")
     p, r = tp / max(tp + fp, 1), tp / max(tp + fn, 1)
@@ -96,8 +126,9 @@ if __name__ == '__main__':
     ap.add_argument('b', nargs='?')
     ap.add_argument('--set', default='dev')
     ap.add_argument('--show', type=int, default=0)
+    ap.add_argument('--limit', type=int, default=0, help='cache: stop after this many receipts')
     x = ap.parse_args()
     if x.cmd == 'cache':
-        cache(x.a, x.b)
+        cache(x.a, x.b, x.limit)
     else:
         print(json.dumps(score(x.a, x.set, x.show), indent=1))

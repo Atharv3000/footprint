@@ -1,21 +1,44 @@
 {
  "what": "Receipt item extraction on CORD v2 test receipts (OCR + footprint_ai.receipt.extract_items)",
+ "scored": "2026-12-10, OCR re-run with footprint_ai/ocr.py as of that day; the earlier numbers were reproduced exactly before any change",
  "dev_0_49": {
   "set": "dev",
   "receipts": 50,
-  "item_precision": 0.855,
-  "item_recall": 0.889,
-  "item_f1": 0.872,
-  "quantity_right_on_found_items": 0.884,
-  "receipts_all_items_exact": 0.7
+  "item_precision": 0.959,
+  "item_recall": 0.937,
+  "item_f1": 0.948,
+  "quantity_right_on_found_items": 0.966,
+  "receipts_all_items_exact": 0.82
  },
  "held_out_50_99": {
   "set": "test",
   "receipts": 50,
-  "item_precision": 0.854,
-  "item_recall": 0.84,
-  "item_f1": 0.847,
-  "quantity_right_on_found_items": 0.924,
-  "receipts_all_items_exact": 0.66
- }
+  "item_precision": 0.907,
+  "item_recall": 0.856,
+  "item_f1": 0.881,
+  "quantity_right_on_found_items": 0.981,
+  "receipts_all_items_exact": 0.76
+ },
+ "before_dec_2026_parser_changes": {
+  "dev_0_49": {
+   "item_precision": 0.855,
+   "item_recall": 0.889,
+   "item_f1": 0.872,
+   "quantity_right_on_found_items": 0.884,
+   "receipts_all_items_exact": 0.7
+  },
+  "held_out_50_99": {
+   "item_precision": 0.854,
+   "item_recall": 0.84,
+   "item_f1": 0.847,
+   "quantity_right_on_found_items": 0.924,
+   "receipts_all_items_exact": 0.66
+  }
+ },
+ "notes": [
+  "The parser was changed using receipts 0-49 only; 50-99 were scored once, after the parser was frozen.",
+  "CORD's validation/train splits were not used as extra dev data (OCR was too slow on the shared machine).",
+  "Scoring counts only CORD top-level menu items: free add-ons and options listed under an item count as false positives if kept.",
+  "CORD receipts are Indonesian shop and restaurant receipts. US grocery lines (weights, store brands, abbreviations) are checked by unit tests only, not by a benchmark."
+ ]
 }

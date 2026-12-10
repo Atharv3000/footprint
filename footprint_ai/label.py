@@ -1,33 +1,47 @@
 """Nutrition label reader: photo of a US "Nutrition Facts" panel or an EU/UK nutrition table -> numbers.
 
-OCR (footprint_ai.ocr) gives printed rows; each nutrient row is matched by name and its amount
-read, allowing for common OCR slips ("8q", "8 9", "O g", "1Og"). A label is accepted when the
-calories agree with 4/4/9 kcal per gram of carbs/protein/fat (or when only calories were found).
+OCR (footprint_ai.ocr) gives printed rows; each nutrient row is matched by name (English, German, French,
+Spanish, Italian) and its amounts read, allowing for common OCR slips ("8q", "8 9", "O g", "1Og"). Labels with
+two value columns are handled: US panels list per serving first; on EU tables the per-100 g column is found
+from the ratio between the columns (or the header order). A label is accepted when the calories agree with
+4/4/9 kcal per gram of carbs/protein/fat (or when only calories were found).
 """
 from __future__ import annotations
 
+import math
 import re
+import unicodedata
 
 NUM = r'(\d+(?:[.,]\d+)?)'
-# name pattern -> key. Order matters: the more specific names first.
+SAT = r'sat(?:urated)?\.?\s*fat|saturates|gesatt?igte|satures|saturad[ao]s|saturi'
+# name pattern -> key, matched on lower-case text without accents. Order matters: the more specific names first.
+# English (US and UK), German, French, Spanish and Italian names.
 FIELDS = [
-    ('satFatG', r'sat(?:urated)?\.?\s*fat|saturates|of which saturates'),
+    ('satFatG', SAT),
     ('transFatG', r'trans\s*fat'),
-    ('fatG', r'total\s*fat|^fat\b|\bfat\s*(?=\d)|\bfat\b|lipides|fett'),
+    ('fatG', r'total\s*fat|^fat\b|\bfat\s*(?=\d)|\bfat\b|lipides|\bfett\b|matieres?\s*grasses|\bgrasas?\b|\bgrassi\b'),
     ('cholesterolMg', r'cholest'),
-    ('sodiumMg', r'sodium'),
-    ('saltG', r'\bsalt\b'),
+    ('sodiumMg', r'sodium|\bnatrium\b|\bsodio\b'),
+    ('saltG', r'\bsalt\b|\bsalz\b|\bsel\b|\bsal\b|\bsale\b'),
     ('addedSugarG', r'added\s*sugars?|incl(?:udes)?\.?\s*\d+\s*g?\s*added'),
-    ('fiberG', r'(?:dietary\s*)?fib(?:er|re)'),
-    ('sugarG', r'(?:total\s*)?sugars?|of which sugars'),
-    ('carbsG', r'(?:total\s*)?carb(?:ohydrate|ohydrates|s)?\.?|glucides'),
-    ('proteinG', r'protein|eiweiss|prot[eé]ines'),
+    ('fiberG', r'(?:dietary\s*)?fib(?:er|re|ra)s?|ballaststoffe'),
+    ('sugarG', r'(?:total\s*)?sugars?|of which sugars|\bzucker\b|\bsucres?\b|azucares|zuccheri'),
+    ('carbsG', r'(?:total\s*)?carb(?:ohydrate|ohydrates|s)?\.?|glucides|kohlenhydrate|hidratos|carboidrati'),
+    ('proteinG', r'protein|eiwei|proteines|proteinas'),
 ]
 MG_FIELDS = {'cholesterolMg', 'sodiumMg'}
+PER100 = r'(?:per|pro|je|pour|por|par)\s*100\s*(?:g|ml)|/\s*100\s*g|100\s*g\b.*\bper\b|\d\s*kj\b|\bkj\b'
+SERVING = r'serv(?:ing)?\.?\s*size|per\s*serving|portion|porcion|racion|porzione'
 
 
 def _num(s: str) -> float:
     return float(s.replace(',', '.'))
+
+
+def _plain(t: str) -> str:
+    """Lower case without accents: "Énergie" -> "energie", "Eiweiß" -> "eiweiss"."""
+    t = t.lower().replace('ß', 'ss')
+    return ''.join(c for c in unicodedata.normalize('NFKD', t) if not unicodedata.combining(c))
 
 
 def _fix_ocr(t: str) -> str:
@@ -41,38 +55,68 @@ def _fix_ocr(t: str) -> str:
 
 def _amount(after: str, key: str) -> float | None:
     """First amount after the nutrient name, e.g. '8g 10%' -> 8, '160mg 7%' -> 160, '<1g' -> 0.5."""
+    a = _amounts(after, key)
+    return a[0] if a else None
+
+
+def _amounts(after: str, key: str) -> list[float]:
+    """Every amount after the nutrient name, one per printed column: '8g 10% 16g 20%' -> [8, 16]."""
     after = after.strip()
     if key in MG_FIELDS:
-        m = re.search(r'(<\s*)?' + NUM + r'\s*(m?g)\b', after)
+        out = [(_num(n) * (1000 if u == 'g' else 1)) / (2 if lt else 1)
+               for lt, n, u in re.findall(r'(<\s*)?' + NUM + r'\s*(m?g)\b', after)]
+    else:
+        out = [_num(n) / (2 if lt else 1) for lt, n in re.findall(r'(<\s*)?(?<![\d.,])' + NUM + r'\s*g\b', after)]
+    if out:
+        return out
+    if key not in MG_FIELDS:
+        # OCR read the "g" as a 9: "Total Fat 89 10%" -> 8 g when a % column follows
+        m = re.match(r'(\d+(?:[.,]\d)?)9\s+\d+\s*%', after)
         if m:
-            v = _num(m[2]) * (1000 if m[3] == 'g' else 1)
-            return v / 2 if m[1] else v
-        m = re.match(NUM + r'(?:\s|$)', after)
-        return _num(m[1]) if m else None
-    m = re.search(r'(<\s*)?' + NUM + r'\s*g\b', after)
-    if m:
-        v = _num(m[2])
-        return v / 2 if m[1] else v
-    # OCR read the "g" as a 9: "Total Fat 89 10%" -> 8 g when a % column follows
-    m = re.match(r'(\d+(?:[.,]\d)?)9\s+\d+\s*%', after)
-    if m:
-        return _num(m[1])
+            return [_num(m[1])]
     m = re.match(NUM + r'(?:\s|$)', after)
-    return _num(m[1]) if m else None
+    return [_num(m[1])] if m else []
+
+
+def _closer(r: float, a: float, b: float) -> bool:
+    """Is ratio r closer to a than to b (on a log scale)?"""
+    return abs(math.log(r / a)) <= abs(math.log(r / b))
+
+
+def _column(low: list[str], found: dict, serving: float | None, eu: bool) -> int:
+    """Which printed value column to read: 0 or 1.
+
+    US panels with two columns (per serving + per container, as packaged + as prepared) list the per-serving
+    values first. EU tables print per 100 g and per serving in either order: the ratio between the two columns
+    (serving size / 100) says which is which; without a serving size the order of the column headers does.
+    """
+    if not eu:
+        return 0
+    ratios = [v[1] / v[0] for v in found.values() if len(v) >= 2 and v[0] > 0 and v[1] > 0]
+    if serving and serving != 100 and len(ratios) >= 2:
+        ratios.sort()
+        return 0 if _closer(ratios[len(ratios) // 2], serving / 100, 100 / serving) else 1
+    for r in low:
+        a, b = re.search(r'100\s*(?:g|ml)', r), re.search(SERVING, r)
+        if a and b:
+            return 1 if b.start() < a.start() else 0
+    return 0
 
 
 def parse_label(text: str) -> dict:
     """Numbers from label text (one printed row per line)."""
     rows = [_fix_ocr(r.strip()) for r in text.split('\n') if r.strip()]
-    low = [r.lower() for r in rows]
+    low = [_plain(r) for r in rows]
     out: dict = {}
-    eu = any(re.search(r'per\s*100\s*(g|ml)|/\s*100\s*g|100\s*g\b.*\bper\b|\bkj\b', r) for r in low)
+    eu = any(re.search(PER100, r) for r in low)
     out['basis'] = 'per100g' if eu else 'perServing'
-    # Serving size: "Serving size 2/3 cup (55g)" / "Serving Size 1 bar (40 g)" / "per serving (30 g)"
+    # Serving size: "Serving size 2/3 cup (55g)" / "Serving Size 1 bar (40 g)" / "per serving (30 g)" / "pro Portion (30 g)"
     for r in low:
-        if re.search(r'serv(?:ing)?\.?\s*size|per serving|portion', r):
-            m = re.search(r'\(\s*' + NUM + r'\s*(g|ml)\s*\)', r) or re.search(NUM + r'\s*(g|ml)\b', r)
-            if m:
+        k = re.search(SERVING, r)
+        if k:
+            tail = r[k.start():]
+            m = re.search(r'\(\s*' + NUM + r'\s*(g|ml)\s*\)', tail) or re.search(NUM + r'\s*(g|ml)\b', tail)
+            if m and not (eu and _num(m[1]) == 100 and not m[0].startswith('(')):  # "pro Portion / pro 100 g" is not a serving size
                 out['servingSizeG'] = _num(m[1])
                 hh = re.search(r'size\s*[:\-]?\s*(.+?)\s*\(', r)
                 if hh:
@@ -83,13 +127,46 @@ def parse_label(text: str) -> dict:
             re.search(r'servings?\s*per\s*(?:container|pack(?:age)?)\s*[:\-]?\s*(?:about\s*)?' + NUM, r)
         if m:
             out['servingsPerContainer'] = _num(m[1]); break
-    # Calories: "Calories 230", "Calories from Fat" excluded; EU "Energy 1046 kJ / 250 kcal"
+    # Nutrient rows: every amount printed on the row, then one column is chosen for the whole label.
+    found: dict[str, list[float]] = {}
+    for key, pat in FIELDS:
+        for r in low:
+            m = re.search(pat, r)
+            if not m or key in found:
+                continue
+            if key == 'fatG' and re.search(r'trans|calories from|' + SAT, r):
+                continue
+            if key == 'sugarG' and 'added' in r:
+                continue
+            if key == 'carbsG' and re.search(r'sugar|fib', r[:m.start()]):
+                continue
+            inc = re.search(r'incl\w*\.?\s*' + NUM + r'\s*g\s*added', r) if key == 'addedSugarG' else None
+            vals = [_num(inc[1])] if inc else _amounts(r[m.end():], key)  # "Includes 10g Added Sugars"
+            vals = [v for v in vals if v < 5000]
+            if vals:
+                found[key] = vals
+                break
+    col = _column(low, found, out.get('servingSizeG'), eu)
+    ncols = max((len(v) for v in found.values()), default=1)
+    for key, vals in found.items():
+        out[key] = vals[col] if col < len(vals) else vals[-1]
+    # Calories: EU "Energy 1046 kJ / 250 kcal" (kJ and kcal may sit on two rows, once per column)
+    kcals = [_num(x) for r in low if 'from fat' not in r for x in re.findall(NUM + r'\s*kcal', r)]
+    kjs = [_num(x) for r in low for x in re.findall(NUM + r'\s*kj\b', r)]
+    est = 9 * out.get('fatG', 0) + 4 * out.get('carbsG', 0) + 4 * out.get('proteinG', 0)
+    if kcals:
+        cand = kcals[:max(ncols, 2)] if len(kcals) > 1 else kcals
+        if len(cand) > 1 and est > 20:  # several columns: the calories that fit the chosen column's macros
+            out['calories'] = min(cand, key=lambda c: abs(math.log(max(c, 1) / est)))
+        else:
+            out['calories'] = cand[col] if col < len(cand) else cand[0]
+    elif kjs and eu:
+        cand = [round(k / 4.184) for k in kjs[:2]]
+        out['calories'] = float(min(cand, key=lambda c: abs(math.log(max(c, 1) / est))) if len(cand) > 1 and est > 20 else cand[0])
+    # US: "Calories 230", "Calories from Fat" excluded
     for i, r in enumerate(low):
-        if 'from fat' in r:
+        if 'calories' in out or 'from fat' in r:
             continue
-        m = re.search(NUM + r'\s*kcal', r)
-        if m and ('energy' in r or 'kcal' in r):
-            out['calories'] = _num(m[1]); break
         m = re.search(r'calories\s*[:\-]?\s*' + NUM, r)
         if m:
             out['calories'] = _num(m[1]); break
@@ -101,22 +178,6 @@ def parse_label(text: str) -> dict:
             m = re.match(r'\s*' + NUM + r'\b', low[i + 1])
             if m:
                 out['calories'] = _num(m[1]); break
-    for key, pat in FIELDS:
-        for r in low:
-            m = re.search(pat, r)
-            if not m or key in out:
-                continue
-            if key == 'fatG' and re.search(r'sat|trans|calories from', r):
-                continue
-            if key == 'sugarG' and 'added' in r:
-                continue
-            if key == 'carbsG' and re.search(r'sugar|fib', r[:m.start()]):
-                continue
-            inc = re.search(r'incl\w*\.?\s*' + NUM + r'\s*g\s*added', r) if key == 'addedSugarG' else None
-            v = _num(inc[1]) if inc else _amount(r[m.end():], key)  # "Includes 10g Added Sugars"
-            if v is not None and v < 5000:
-                out[key] = v
-                break
     if 'sodiumMg' not in out and 'saltG' in out:
         out['sodiumMg'] = round(out['saltG'] * 400)  # salt = sodium x 2.5
     return out

@@ -1,15 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { DeviceEventEmitter, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useAuth } from '@/constants/AuthContext';
 import { useCoach } from '@/constants/coach/CoachContext';
 import { localDate, parseLocalDate } from '@/constants/coach/store';
 import { loadWeightLogs, type WeightLogEntry } from '@/constants/workoutStorage';
+import { loadMealLogs, MEAL_LOGS_CHANGED, type MealLog } from '@/constants/nutritionStorage';
 import { useScreenInsets } from '@/constants/useScreenInsets';
 import { Sparkline } from '@/components/coach/charts';
 import { IconButton, Segmented, T, useCoachColors } from '@/components/coach/ui';
 
-type View_ = 'walks' | 'strength' | 'weight';
+type View_ = 'walks' | 'strength' | 'food' | 'weight';
 
 function dayLabel(date: string, today: string) {
   if (date === today) return 'Today';
@@ -45,6 +46,27 @@ export default function StatsScreen() {
   const [view, setView] = useState<View_>((params.view as View_) || 'walks');
   const [weights, setWeights] = useState<WeightLogEntry[]>([]);
   useEffect(() => { if (user) loadWeightLogs(user.id).then(setWeights).catch(() => {}); }, [user]);
+
+  const [meals, setMeals] = useState<MealLog[]>([]);
+  useEffect(() => {
+    const load = () => loadMealLogs().then(ms => setMeals(ms.filter(m => !m.id.startsWith('demo_')))).catch(() => {});
+    load();
+    const sub = DeviceEventEmitter.addListener(MEAL_LOGS_CHANGED, load);
+    return () => sub.remove();
+  }, [user]);
+  // one entry per day with food logged, newest first
+  const foodDays = useMemo(() => {
+    const days = new Map<string, { date: string; titles: string[]; calories: number; protein: number; photos: number }>();
+    for (const m of [...meals].sort((a, b) => a.timestamp - b.timestamp)) {
+      const e = days.get(m.dateKey) ?? { date: m.dateKey, titles: [], calories: 0, protein: 0, photos: 0 };
+      if (m.title) e.titles.push(m.title);
+      e.calories += m.calories || 0;
+      e.protein += m.proteinG || 0;
+      if (m.aiAnalyzed && m.imageUri) e.photos += 1;
+      days.set(m.dateKey, e);
+    }
+    return [...days.values()].sort((a, b) => b.date.localeCompare(a.date));
+  }, [meals]);
 
   const dist = (m: number) => (imperial ? `${(m / 1609.34).toFixed(2)} mi` : `${(m / 1000).toFixed(2)} km`);
   const wUnit = imperial ? 'lb' : 'kg';
@@ -84,6 +106,12 @@ export default function StatsScreen() {
         { label: 'Sessions', value: String(sessions.length) },
         { label: 'Moves logged', value: String(history.logs.length) },
       ]
+      : view === 'food'
+        ? (foodDays.length ? [
+          { label: 'Meals', value: String(meals.length) },
+          { label: 'Days logged', value: String(foodDays.length) },
+          { label: 'Calories a day', value: Math.round(foodDays.reduce((t, d) => t + d.calories, 0) / foodDays.length).toLocaleString() },
+        ] : [])
       : weights.length
         ? [
           { label: 'Latest', value: `${toUnit(weights[weights.length - 1].weightKg)} ${wUnit}` },
@@ -101,7 +129,7 @@ export default function StatsScreen() {
         <Segmented<View_>
           value={view}
           onChange={setView}
-          options={[{ value: 'walks', label: 'Walks' }, { value: 'strength', label: 'Strength' }, { value: 'weight', label: 'Weight' }]}
+          options={[{ value: 'walks', label: 'Walks' }, { value: 'strength', label: 'Strength' }, { value: 'food', label: 'Food' }, { value: 'weight', label: 'Weight' }]}
         />
 
         {totals.length > 0 && (
@@ -144,6 +172,27 @@ export default function StatsScreen() {
                   title={dayLabel(s.date, today)}
                   detail={s.moves.length ? s.moves.slice(0, 3).join(', ') + (s.moves.length > 3 ? ` and ${s.moves.length - 3} more` : '') : undefined}
                   value={s.minutes ? `${s.minutes} min` : ''} />
+              ))}
+            </Section>
+          )))}
+
+        {view === 'food' && foodDays.length >= 2 && (
+          <View style={{ backgroundColor: c.card, borderRadius: 20, padding: 16, gap: 8 }}>
+            <T variant="footnote" tone="secondary">Calories a day, last {Math.min(14, foodDays.length)} days logged</T>
+            <Sparkline values={foodDays.slice(0, 14).reverse().map(d => Math.round(d.calories))} height={110} area />
+          </View>
+        )}
+
+        {view === 'food' && (foodDays.length === 0
+          ? <Empty text="Meals you log from Today will show up here." />
+          : byMonth(foodDays, d => d.date).map(g => (
+            <Section key={g.month} title={g.month}>
+              {g.items.map(d => (
+                <Line key={d.date}
+                  title={dayLabel(d.date, today)}
+                  detail={d.titles.slice(0, 3).join(', ') + (d.titles.length > 3 ? ` and ${d.titles.length - 3} more` : '')}
+                  value={`${Math.round(d.calories).toLocaleString()} kcal`}
+                  sub={`${Math.round(d.protein)} g protein`} />
               ))}
             </Section>
           )))}

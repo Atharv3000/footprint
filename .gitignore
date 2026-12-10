@@ -56,3 +56,6 @@ server/data/
 # Branded product database: products.sqlite.gz is checked in, the unpacked copy is made on first use
 footprint_ai/data/products.sqlite
 footprint_ai/data/products.part
+
+# Benchmark datasets and model downloads (not part of the app)
+data_cache/

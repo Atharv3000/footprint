@@ -8,6 +8,7 @@ import { milestones as computeMilestones, type Milestone } from '@/constants/coa
 import { activeMinutesOn, baseWalkMinutes, datesBack, planDay, weekStates, type DayPlan, type History, type WeekDayState } from '@/constants/coach/plan';
 import { addDays, localDate, mondayOf, parseLocalDate, type PlanSettings } from '@/constants/coach/store';
 import { loadWeightLogs, recordWeightLog, type WeightLogEntry } from '@/constants/workoutStorage';
+import { loadMealLogs, MEAL_LOGS_CHANGED, type MealLog } from '@/constants/nutritionStorage';
 import { useScreenInsets } from '@/constants/useScreenInsets';
 import { Bars, Sparkline, WeekDots } from '@/components/coach/charts';
 import { Button, haptic, Segmented, Sheet, T, useCoachColors } from '@/components/coach/ui';
@@ -53,6 +54,15 @@ export default function ProgressScreen() {
   const [weights, setWeights] = useState<WeightLogEntry[]>([]);
   const [weighSheet, setWeighSheet] = useState(false);
 
+  // meals logged (photo, typed or repeated), for the food stats
+  const [meals, setMeals] = useState<MealLog[]>([]);
+  useEffect(() => {
+    const load = () => loadMealLogs().then(ms => setMeals(ms.filter(m => !m.id.startsWith('demo_')))).catch(() => {});
+    load();
+    const sub = DeviceEventEmitter.addListener(MEAL_LOGS_CHANGED, load);
+    return () => sub.remove();
+  }, [user]);
+
   const loadWeights = useCallback(() => { if (user) loadWeightLogs(user.id).then(setWeights).catch(() => {}); }, [user]);
   useEffect(() => {
     loadWeights();
@@ -97,7 +107,7 @@ export default function ProgressScreen() {
     return {
       week, planned: planned.length, keptWeek: planned.filter(d => d.plan.kept && d.date <= today).length,
       now: totals(settings, history, now), before: before.length ? totals(settings, history, before) : null,
-      bars, labels, compare, days,
+      bars, labels, compare, days, nowDates: now, beforeDates: before,
       goal: range === 'week' ? walkGoal : walkGoal * settings.days.length,
       milestones: computeMilestones(settings, history, today),
     };
@@ -121,11 +131,23 @@ export default function ProgressScreen() {
     return { text: `${d > 0 ? '▲' : '▼'} ${fmt(Math.abs(d))}${unit ? ` ${unit}` : ''}`, up: d > 0 };
   };
 
+  const food = (dates: string[]) => {
+    const set = new Set(dates);
+    const ms = meals.filter(m => set.has(m.dateKey));
+    const days = new Set(ms.map(m => m.dateKey)).size;
+    return { meals: ms.length, avg: days ? ms.reduce((t, m) => t + (m.calories || 0), 0) / days : 0, days };
+  };
+  const foodNow = food(data.nowDates);
+  const foodBefore = data.beforeDates.length ? food(data.beforeDates) : undefined;
+
   const stats = [
     { label: 'Active minutes', value: String(data.now.minutes), unit: '', d: delta(data.now.minutes, data.before?.minutes, 'min') },
     { label: 'Days kept', value: `${data.now.kept}`, unit: `of ${data.now.planned}`, d: delta(data.now.kept, data.before?.kept, '') },
     { label: 'Walks', value: String(data.now.walks), unit: '', d: delta(data.now.walks, data.before?.walks, '') },
     { label: 'Distance', value: dist(data.now.meters), unit: distUnit, d: delta(data.now.meters, data.before?.meters, distUnit, n => dist(n)) },
+    { label: 'Meals logged', value: String(foodNow.meals), unit: '', d: delta(foodNow.meals, foodBefore?.meals, '') },
+    { label: 'Calories a day', value: foodNow.days ? Math.round(foodNow.avg).toLocaleString() : '–', unit: foodNow.days ? 'kcal' : '',
+      d: foodNow.days && foodBefore?.days ? delta(foodNow.avg, foodBefore.avg, 'kcal') : null },
   ];
 
   return (

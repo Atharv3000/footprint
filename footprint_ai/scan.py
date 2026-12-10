@@ -60,9 +60,9 @@ def _product_result(p: products.Product, how: str, confidence: float) -> dict:
                    servingsPerContainer=servings or 1.0)
 
 
-def _ocr_lines(img: Image.Image) -> list[str]:
+def _ocr_lines(img: Image.Image, bend: bool = False) -> list[str]:
     from . import ocr
-    return [ocr.row_text(r) for r in ocr.rows(ocr.read(img))]
+    return [ocr.row_text(r) for r in ocr.rows(ocr.read(img), bend=bend)]
 
 
 def product_from_text(lines: list[str], min_score: float = .78) -> tuple[float, products.Product] | None:
@@ -153,7 +153,7 @@ def scan_label(image_b64: str = '', barcode: str = '') -> dict:
         p = products.by_barcode(code)
         if p:
             return _product_result(p, 'barcode', .97)
-    lines = _ocr_lines(img)
+    lines = _ocr_lines(img, bend=True)  # label tables on angled or curved packs
     label = None
     try:
         label = read_label_text('\n'.join(lines))

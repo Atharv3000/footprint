@@ -1,0 +1,39 @@
+{
+ "date": "2026-12-10",
+ "data": "Food-101: 30 photos per dish from the official TEST split (3,030), fixed seed; fusion weights chosen on 1,010 different TEST photos (dev)",
+ "held_out_3030": {
+  "previous_pipeline": {
+   "top1": 0.7581,
+   "top5": 0.804,
+   "ms_per_photo": 42
+  },
+  "clip_b16_int8_among_101_names": {
+   "top1": 0.8756,
+   "top5": 0.9792
+  },
+  "clip_b16_int8_among_all_1237_names": {
+   "top1": 0.6611,
+   "top5": 0.869
+  },
+  "shipped_fusion_bonus1_weight1": {
+   "top1": 0.8842,
+   "top5": 0.9759
+  },
+  "fusion_best_on_dev_bonus3_weight0.75": {
+   "top1": 0.9013,
+   "top5": 0.9838,
+   "note": "not shipped: leans harder on the 101 known dishes"
+  },
+  "clip_encoder_ms_per_photo_3_threads_busy_machine": 173
+ },
+ "end_to_end_classify_303_photos": {
+  "top1": 0.901,
+  "top5": 0.98,
+  "median_seconds": 0.24
+ },
+ "not_measured": [
+  "dishes outside Food-101 (no labelled photos here)",
+  "SigLIP, MobileCLIP and fine-tuned Food-101 checkpoints: runs did not finish on this machine",
+  "real phone photos"
+ ]
+}

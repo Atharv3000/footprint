@@ -272,7 +272,7 @@ class NutritionDB:
 
 UNIT_ALIASES = {
     'g': ('g',), 'gram': ('g',), 'gr': ('g',), 'kg': ('kg',), 'kilogram': ('kg',),
-    'oz': ('oz',), 'ounce': ('oz',), 'lb': ('lb',), 'pound': ('lb',),
+    'oz': ('oz',), 'ounce': ('oz',), 'ozs': ('oz',), 'lb': ('lb',), 'lbs': ('lb',), 'pound': ('lb',),
     'ml': ('ml',), 'milliliter': ('ml',), 'l': ('l',), 'liter': ('l',), 'litre': ('l',),
     'cup': ('cup',), 'c': ('cup',), 'mug': ('cup',), 'glass': ('glass',), 'bowl': ('bowl',),
     'tbsp': ('tbsp',), 'tablespoon': ('tbsp',), 'tbs': ('tbsp',), 'tbl': ('tbsp',),
@@ -405,6 +405,8 @@ def _portion_weight(food: Food, keys: tuple[str, ...], size: str | None) -> tupl
             rank -= .5
         if hit.start() == 0:
             rank += .5
+        if 'whipped' in d and 'fluid' not in d:  # "1 cup heavy cream" is the liquid, not 1 cup of whipped cream
+            rank -= 1
         if not size and re.search(r'fun size|mini|bite|snack size|king size|share size|extra large', d):
             rank -= 1.5
         per_unit = grams / ((amount or 1) * _measure_fraction(d, hit.start()))
@@ -552,14 +554,18 @@ def split_meal(text: str) -> list[str]:
     return out
 
 
-def estimate_item(text: str, topping: bool = False) -> dict:
+def estimate_item(text: str, topping: bool = False, food: Food | None = None) -> dict:
+    """Cost one item. `food` lets a caller that knows more (the recipe reader: raw meat, dry pasta) name the USDA food."""
     p = parse_item(text)
-    food, conf, how = db().lookup(p.food_phrase)
+    if food is not None:
+        conf, how = .9, 'given'
+    else:
+        food, conf, how = db().lookup(p.food_phrase)
     # Nothing good in SR28 or the curated aliases: try a measured USDA (FNDDS) dish.
     # (Replacing the hand-built recipes with FNDDS was tested and scored worse: FNDDS often lists
     # only small portions such as "1 cup", so it is used only where the lookup is weak.)
     words = {t for t in tokens(db().correct(p.food_phrase)) if t not in STOP}
-    weak = food is None or how.endswith('(partial)') or (how.startswith('search') and (conf < .6 or not words <= food.toks))
+    weak = how != 'given' and (food is None or how.endswith('(partial)') or (how.startswith('search') and (conf < .6 or not words <= food.toks)))
     if weak and not (food is not None and words <= food.toks):  # SR28 already names every word: keep it
         dish, dconf = dish_match(db().correct(p.food_phrase))
         if dish is not None:

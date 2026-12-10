@@ -5,24 +5,39 @@
    headings, lines that start with an amount or a bullet and are not cooking steps.
 3. Each ingredient line is cleaned of preparation notes ("softened", "chopped", "to taste",
    "(2 sticks)") and costed with the USDA engine (nutrition.estimate_item).
-4. Servings come from "Serves 4", "Makes 24 cookies", "Yield: 2 loaves", "4 servings" etc.
+4. Recipes list ingredients as bought: meat raw, pasta, rice and lentils dry, beans by the can.
+   Those lines are costed with the raw / dry / canned USDA food (RAW_FOODS, CANNED_FOODS) unless the
+   line says "cooked". The everyday aliases point at cooked foods, which is right for a typed meal
+   but gave 1 lb of spaghetti 717 kcal instead of 1,683.
+5. Servings come from "Serves 4", "Makes 24 cookies", "Yield: 1 loaf (12 slices)", "4 servings" etc.
+
+Scored by training/eval_recipes.py on training/recipe_benchmark.json.
 """
 from __future__ import annotations
 
 import re
 
-from .nutrition import FRAC, estimate_item
+from .nutrition import FRAC, db, estimate_item
 
 HEAD_ING = re.compile(r'^\W*(ingredients?|you(?:\'ll)? need|what you need)\b\W*$', re.I)
 HEAD_STEPS = re.compile(r'^\W*(instructions?|directions?|method|steps?|preparation|how to make( it)?|to make|procedure|notes?)\b\W*$', re.I)
 HEAD_OTHER = re.compile(r'^\W*(nutrition( facts| information)?|equipment|tips?|storage|serving suggestions?)\b', re.I)
-SERVES = re.compile(r'\b(?:serves|servings?|yield(?:s)?|makes|portions?)\b\s*[:\-]?\s*(?:about\s+|approx\.?\s+)?'
-                    r'(\d+(?:\.\d+)?)(?:\s*(?:-|to|–)\s*(\d+(?:\.\d+)?))?', re.I)
-SERVES_AFTER = re.compile(r'\b(\d+(?:\.\d+)?)(?:\s*(?:-|to|–)\s*(\d+(?:\.\d+)?))?\s*(?:servings|portions|people)\b', re.I)
+_N = r'(\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|twelve)'
+SERVES = re.compile(r'\b(?:serves|servings?|yield(?:s)?|makes|portions?)\b\s*[:\-]?\s*(?:about\s+|approx\.?\s+|approximately\s+)?'
+                    + _N + r'(?:\s*(?:-|to|–)\s*' + _N + r')?', re.I)
+SERVES_AFTER = re.compile(r'\b' + _N + r'(?:\s*(?:-|to|–)\s*' + _N + r')?\s*(?:servings|portions|people)\b', re.I)
+# "Yield: 1 loaf (12 slices)", "Makes about 2 cups (8 servings)", "Makes one 9-inch pie, 8 slices":
+# the first number counts containers; the pieces come after it.
+CONTAINER = re.compile(r'^\s*[\s\d\-x×"]*(?:-?\s*inch\b|loaf|loaves|cups?\b|quarts?|pints?|lit(?:er|re)s?|gallons?|pans?\b|batch|pies?\b|cakes?\b|'
+                       r'crusts?|trays?|jars?|lbs?\b|pounds?|large\b|small\b|medium\b|round\b|square\b|deep\b)', re.I)
+PIECES = re.compile(_N + r'(?:\s*(?:-|to|–)\s*' + _N + r')?\s*(?:servings|portions|slices|pieces|wedges|squares|bars|people)\b', re.I)
+_WORDS = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10, 'twelve': 12}
 VERBS = ('preheat', 'heat', 'bake', 'mix', 'stir', 'add', 'combine', 'whisk', 'beat', 'pour', 'place', 'cook', 'bring',
          'remove', 'let', 'serve', 'cover', 'transfer', 'drain', 'season', 'spread', 'fold', 'cut', 'roll', 'chill',
          'cream', 'sift', 'in a', 'using', 'meanwhile', 'once', 'when', 'repeat', 'top', 'garnish', 'line', 'grease',
-         'simmer', 'boil', 'fry', 'saute', 'sauté', 'blend', 'process', 'knead', 'divide', 'shape', 'store', 'enjoy', 'set')
+         'simmer', 'boil', 'fry', 'saute', 'sauté', 'blend', 'process', 'knead', 'divide', 'shape', 'store', 'enjoy', 'set',
+         'reduce', 'toss', 'melt', 'turn', 'return', 'sprinkle', 'drizzle', 'make', 'put', 'allow', 'refrigerate', 'freeze',
+         'brush', 'arrange', 'layer', 'scoop', 'drop', 'press', 'cool', 'rinse', 'chop', 'slice', 'mash', 'puree', 'working')
 AMOUNT = re.compile(r'^\s*(?:[\-•*▢☐◦·–]\s*)?(?:\d|[½¼¾⅓⅔⅛]|(?:a|an|one|two|three|four|five|six|half|pinch|dash)\b)', re.I)
 BULLET = re.compile(r'^\s*[\-•*▢☐◦·–]\s*')
 # Preparation words after the ingredient name (they do not change what is eaten).
@@ -37,19 +52,71 @@ TO_TASTE = re.compile(r'\b(to taste|as needed|for garnish|for serving|optional)\
 ZERO_ONLY = re.compile(r'^(salt|pepper|salt and pepper|black pepper|water|ice|cooking spray|nonstick spray|ice cubes?)$', re.I)
 
 
+# Recipes name ingredients as bought. (pattern on the cleaned line, USDA SR28 id), first match wins.
+RAW_FOODS = [(re.compile(p, re.I), i) for p, i in [
+    (r'\b(sauce|salad|soup|water|flour|vinegar|wine|paper|cake|pudding|krispies|cereal|milk|syrup|broth|stock|seasoning)\b', None),  # not the plain food
+    (r'\begg noodles?\b', '20109'),
+    (r'\b(spaghetti|linguine|fettuccine|penne|macaroni|rigatoni|fusilli|rotini|lasagna noodles?|lasagne|pasta|ziti|orzo|ditalini|'
+     r'angel hair|farfalle|bucatini|tagliatelle|pappardelle|elbows|vermicelli)\b', '20120'),
+    (r'\bbrown rice\b', '20036'), (r'\b(rice|arborio)\b', '20044'),
+    (r'\blentils?\b', '16069'), (r'\bquinoa\b', '20035'), (r'\bcouscous\b', '20028'), (r'\bpearl(ed)? barley\b', '20005'),
+    (r'\b(extra[- ]lean|lean) ground beef\b|\bground sirloin\b', '23562'), (r'\bground chuck\b', '23572'),
+    (r'\b(ground beef|minced beef|beef mince)\b', '23567'),
+    (r'\bground turkey\b', '05305'), (r'\bground pork\b', '10219'), (r'\bground lamb\b', '17224'),
+    (r'\bchicken breasts?\b', '05062'), (r'\bchicken thighs?\b', '05096'),
+    (r'\bshrimp\b|\bprawns\b', '15270'), (r'\bsalmon\b', '15236'), (r'\bcod\b', '15015'), (r'\btilapia\b', '15261'),
+]]
+# "1 (15 oz) can black beans": the can weight includes the liquid, so use the canned (solids and liquid) food.
+CANNED_FOODS = [(re.compile(p, re.I), i) for p, i in [
+    (r'\bkidney beans?\b', '16034'), (r'\bblack beans?\b', '16018'), (r'\b(chickpeas?|garbanzo)', '16058'), (r'\bpinto beans?\b', '16044'),
+    (r'\b(cannellini|white|great northern|navy) beans?\b', '16051'),
+]]
+NOT_RAW = re.compile(r'\b(cooked|leftover|rotisserie|canned|smoked|roasted|grilled|baked|boiled|steamed|fried|breaded|frozen cooked|day[- ]old)\b', re.I)
+LEAN_PCT = re.compile(r'\b(\d\d)\s*(?:%\s*lean|/\s*\d\d\b)', re.I)
+IS_CAN = re.compile(r'\bcans?\b|\btins?\b', re.I)
+
+
+def recipe_food(line: str, cleaned: str):
+    """The raw / dry / canned USDA food for an ingredient line, or None to use the everyday lookup."""
+    foods = db().foods
+    if IS_CAN.search(line) and re.search(r'\d', cleaned):
+        for pat, fid in CANNED_FOODS:
+            if pat.search(cleaned):
+                return foods.get(fid)
+    if NOT_RAW.search(line) or IS_CAN.search(line):
+        return None
+    for pat, fid in RAW_FOODS:
+        if pat.search(cleaned):
+            if fid in ('23567', '23562', '23572'):
+                m = LEAN_PCT.search(line)
+                if m:
+                    fid = '23562' if int(m[1]) >= 88 else '23567' if int(m[1]) >= 83 else '23572'
+            return foods.get(fid) if fid else None
+    return None
+
+
 def _num(s: str) -> float:
-    return float(s)
+    return float(_WORDS.get(s.lower(), s))
+
+
+def _span(m: re.Match) -> float:
+    a = _num(m[1])
+    return (a + (_num(m[2]) if m[2] else a)) / 2
 
 
 def find_servings(lines: list[str]) -> tuple[float | None, str | None]:
     for ln in lines:
+        if len(ln.split()) > 14:  # a cooking step, not a "Serves 4" line
+            continue
         m = SERVES.search(ln) or SERVES_AFTER.search(ln)
         if m:
-            a = _num(m[1])
-            b = _num(m[2]) if m[2] else a
-            n = (a + b) / 2
+            n = _span(m)
             if re.match(r'\s*dozen', ln[m.end():], re.I):
                 n *= 12
+            elif CONTAINER.match(ln[m.end():]):
+                pieces = PIECES.search(ln, m.end())
+                if pieces:
+                    n = _span(pieces)
             if 0 < n <= 200:
                 return n, ln.strip()
     return None, None
@@ -65,9 +132,13 @@ def is_step(line: str) -> bool:
 
 def looks_like_ingredient(line: str) -> bool:
     s = line.strip()
-    if not s or len(s) > 140 or HEAD_ING.match(s) or HEAD_STEPS.match(s) or SERVES.search(s) and len(s.split()) < 6:
+    if not s or len(s) > 140 or HEAD_ING.match(s) or HEAD_STEPS.match(s) or HEAD_OTHER.match(s):
         return False
-    if re.match(r'^\s*(step\s*)?\d+[.)]\s+[A-Za-z]', s) and is_step(s):  # numbered cooking step
+    if (SERVES.search(s) or SERVES_AFTER.search(s)) and len(s.split()) < 6:
+        return False
+    if re.match(r'^(prep|cook|total|active|chill|rest)(ing)?\s*(time)?\s*:', s, re.I):
+        return False
+    if re.match(r'^\s*(step\s*\d+\s*[.):]|\d+[.)])\s+[A-Za-z]', s):  # "3. Reduce heat ...", "Step 2: ..."
         return False
     if is_step(s):
         return False
@@ -91,13 +162,24 @@ def ingredient_lines(text: str) -> tuple[list[str], str]:
                 out.append(l.strip())
         if out:
             return out, 'heading'
-    return [l.strip() for l in lines if looks_like_ingredient(l)], 'amount lines'
+    prev = False
+    for l in lines:
+        ok = looks_like_ingredient(l)
+        # "Fresh parsley, for garnish" / "Salt to taste" right under the amount lines has no amount of its own
+        if not ok and prev and l.strip() and len(l.split()) <= 7 and not is_step(l) and not HEAD_STEPS.match(l) \
+                and not HEAD_OTHER.match(l) and not SERVES.search(l) and not SERVES_AFTER.search(l) and not l.strip().endswith((':', '.')):
+            ok = True
+        if ok:
+            out.append(l.strip())
+        prev = ok
+    return out, 'amount lines'
 
 
 def clean_line(line: str) -> str:
     s = BULLET.sub('', line).strip()
     s = re.sub(r'\bsemi-sweet\b', 'semisweet', s, flags=re.I)
     s = re.sub(r'\bmorsels?\b', 'chips', s, flags=re.I)
+    s = re.sub(r'\blit(?:re|er)s?\b', 'l', s, flags=re.I)
     for pat, rep in UNIT_FIX:
         s = pat.sub(rep, s)
     for k, v in FRAC.items():
@@ -129,7 +211,7 @@ def read_recipe(text: str) -> dict:
         c = clean_line(ln)
         if not c or not re.search(r'[a-z]{2}', c, re.I):
             continue
-        r = estimate_item(c)
+        r = estimate_item(c, food=recipe_food(ln, c))
         to_taste = bool(TO_TASTE.search(ln)) and not AMOUNT.match(BULLET.sub('', ln))
         if not r['matched']:
             unmatched.append(ln)

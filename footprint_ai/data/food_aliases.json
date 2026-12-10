@@ -3410,7 +3410,7 @@
 "id": "06432"
 },
 "vegetable broth": {
-"id": "06194"
+"id": "06700"
 },
 "tomato paste": {
 "id": "11546"
@@ -3585,5 +3585,44 @@
 },
 "egg yolk": {
 "id": "01125"
+},
+"feta cheese": {
+"id": "01019"
+},
+"crumbled feta": {
+"id": "01019"
+},
+"kalamata olive": {
+"id": "09193"
+},
+"black olive": {
+"id": "09193"
+},
+"vegetable stock": {
+"id": "06700"
+},
+"fettuccine": {
+"id": "20121"
+},
+"linguine": {
+"id": "20121"
+},
+"lasagna noodle": {
+"id": "20121"
+},
+"elbow macaroni": {
+"id": "20121"
+},
+"bread crumb": {
+"id": "18079"
+},
+"breadcrumb": {
+"id": "18079"
+},
+"jasmine rice": {
+"id": "20045"
+},
+"basmati rice": {
+"id": "20045"
 }
 }
