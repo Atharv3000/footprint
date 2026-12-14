@@ -5,7 +5,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { ExerciseDemo } from '@/components/ExerciseDemo';
 import { useAuth } from '@/constants/AuthContext';
 import { useCoach } from '@/constants/coach/CoachContext';
-import { buildSession, type Move, type SessionId } from '@/constants/coach/sessions';
+import { customSession, loadCustomWorkouts } from '@/constants/coach/customWorkouts';
+import { buildSession, type Move, type Session, type SessionId } from '@/constants/coach/sessions';
 import type { Feel } from '@/constants/coach/store';
 import { saveWorkoutLogBatch } from '@/constants/workoutStorage';
 import { useScreenInsets } from '@/constants/useScreenInsets';
@@ -20,12 +21,25 @@ export default function WorkoutScreen() {
   const insets = useScreenInsets();
   const { user, profile } = useAuth();
   const { settings, completeSession, setFeel } = useCoach();
-  const params = useLocalSearchParams<{ session?: string; task?: string }>();
+  const params = useLocalSearchParams<{ session?: string; task?: string; custom?: string }>();
   const sessionId = (['upper', 'lower', 'core', 'stretch', 'push', 'pull', 'full'].includes(params.session || '') ? params.session : 'upper') as SessionId;
   const task = params.task === 'strength' || params.task === 'stretch' ? params.task : undefined;
-  const session = useMemo(() => buildSession(sessionId, settings ?? 'some'), [sessionId, settings]);
+  const preset = useMemo(() => buildSession(sessionId, settings ?? 'some'), [sessionId, settings]);
+  // a workout the person built: loaded by id, then run like any other session
+  const [custom, setCustom] = useState<Session | null>(null);
+  const session = custom ?? preset;
 
-  const [moves, setMoves] = useState<Move[]>(session.moves);
+  const [moves, setMoves] = useState<Move[]>(params.custom ? [] : session.moves);
+  useEffect(() => {
+    if (!params.custom || !user) return;
+    loadCustomWorkouts(user.id).then(all => {
+      const w = all.find(x => x.id === params.custom);
+      if (!w || !w.exercises.length) { if (router.canGoBack()) router.back(); else router.replace('/(tabs)'); return; }
+      const s = customSession(w);
+      setCustom(s);
+      setMoves(s.moves);
+    }).catch(() => {});
+  }, [params.custom, user]);
   const steps = useMemo<Step[]>(() => {
     const warm = sessionId === 'stretch' ? [] : moves.filter(m => m.warmup);
     const main = sessionId === 'stretch' ? moves : moves.filter(m => !m.warmup);
@@ -96,6 +110,8 @@ export default function WorkoutScreen() {
   const close = () => { if (router.canGoBack()) router.back(); else router.replace('/(tabs)'); };
   const amountLabel = (m: Move) => `${m.timed ? `${m.amount} sec` : `${m.amount} reps`}${m.perSide ? ' each side' : ''}`;
 
+  if (params.custom && !custom) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+
   // ---------- intro ----------
   if (stage === 'intro') {
     return (
@@ -106,7 +122,7 @@ export default function WorkoutScreen() {
           </View>
           <T variant="display">{session.title}</T>
           <T variant="body" tone="secondary">
-            {session.minutes} minutes{sessionId === 'stretch' ? '' : ` · ${session.rounds} ${(settings?.equipment ?? 'none') === 'none' ? 'rounds' : 'sets'} · ${{ none: 'Bodyweight', dumbbells: 'Dumbbells', gym: 'Gym' }[settings?.equipment ?? 'none']}`}
+            {session.minutes} minutes{sessionId === 'stretch' ? '' : custom ? ` · ${session.rounds} ${session.rounds === 1 ? 'round' : 'rounds'}` : ` · ${session.rounds} ${(settings?.equipment ?? 'none') === 'none' ? 'rounds' : 'sets'} · ${{ none: 'Bodyweight', dumbbells: 'Dumbbells', gym: 'Gym' }[settings?.equipment ?? 'none']}`}
           </T>
           <View style={{ backgroundColor: c.card, borderRadius: 20, marginTop: 18, overflow: 'hidden' }}>
             {moves.map((m, i) => (
@@ -196,7 +212,7 @@ export default function WorkoutScreen() {
         </View>
         <T variant="footnote" tone="accent" weight="semibold" style={{ marginTop: 14 }}>{step.round === 0 || sessionId === 'stretch' ? roundLabel : `${session.title}, ${roundLabel.toLowerCase()}`}</T>
         <T variant="display">{m.name}</T>
-        <T variant="body" tone="secondary">{m.cue}</T>
+        {!!m.cue && <T variant="body" tone="secondary">{m.cue}</T>}
 
         {m.timed ? (
           <View style={{ alignItems: 'center', marginTop: 14 }}>

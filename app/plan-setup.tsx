@@ -6,13 +6,15 @@ import { useAuth } from '@/constants/AuthContext';
 import { useCoach } from '@/constants/coach/CoachContext';
 import { baseWalkMinutes, DEFAULT_STEP_GOAL, planDay, stepsFor, strengthDays as autoStrengthDays, walkSteps, weekNumber } from '@/constants/coach/plan';
 import { buildSession, EQUIPMENT, EXPERIENCE, rotationFor, SPLITS, type Equipment, type Experience } from '@/constants/coach/sessions';
+import { seedStarterHistory, STARTER_DAYS } from '@/constants/coach/starter';
 import { addDays, localDate, parseLocalDate, type Goal, type Level, type PlanSettings } from '@/constants/coach/store';
-import { DAY_NAMES, describeDays, GOALS, LEVELS, SETUP_ALL_STEPS, SETUP_PROFILE_STEPS } from '@/constants/coach/labels';
+import { DAY_NAMES, GOALS, LEVELS, SETUP_ALL_STEPS, SETUP_PROFILE_STEPS } from '@/constants/coach/labels';
 import { loadWeightLogs } from '@/constants/workoutStorage';
 import { useScreenInsets } from '@/constants/useScreenInsets';
 import { Button, haptic, IconButton, List, Press, Row, Segmented, Stepper, T, Toggle, useCoachColors } from '@/components/coach/ui';
 
 const LEVEL_WALK: Record<Level, number> = { sitting: 15, some: 20, active: 30, trained: 40, athlete: 50 };
+const LEVEL_EXPERIENCE: Record<Level, Experience> = { sitting: 'new', some: 'new', active: 'under1', trained: 'oneToThree', athlete: 'threePlus' };
 const MAX_WALK = 180;
 type DayPlan = { walk: boolean; strength: boolean };
 type Focus = NonNullable<PlanSettings['strengthFocus']>;
@@ -26,7 +28,7 @@ export default function PlanSetup() {
   const c = useCoachColors();
   const insets = useScreenInsets();
   const { user, profile } = useAuth();
-  const { settings: existing, savePlan, history } = useCoach();
+  const { settings: existing, savePlan, history, refresh } = useCoach();
   const params = useLocalSearchParams<{ section?: string; flow?: string }>();
   // arriving from the profile pages always walks through the plan steps, even if a plan exists already
   const editing = !!existing && params.flow !== 'setup';
@@ -100,6 +102,18 @@ export default function PlanSetup() {
     const earned = existing ? walkSteps(draft, history, week) : 0;
     // a new plan with lots of strength work counts as a strength plan
     const autoGoal: Goal = losing ? 'weight' : strengthDays.length >= 3 ? 'strength' : 'energy';
+    if (!editing && user) {
+      // a new account starts with two weeks of sample history, so the plan starts two weeks back to match
+      const started: PlanSettings = { ...draft, goal: autoGoal, startDate: addDays(localDate(), -STARTER_DAYS) };
+      const seeded = await seedStarterHistory(user.id, started, profile.weightKg ?? undefined);
+      if (seeded) {
+        const steps = walkSteps(started, seeded, weekNumber(started, localDate()));
+        await savePlan({ ...started, walkMinutes: Math.max(5, walk - 5 * steps) });
+        refresh();
+        router.replace('/(tabs)');
+        return;
+      }
+    }
     await savePlan({ ...draft, goal: editing ? goal : autoGoal, walkMinutes: Math.max(5, walk - 5 * earned) });
     if (editing && router.canGoBack()) router.back();
     else if (editing) router.replace('/(tabs)/you');
@@ -110,6 +124,8 @@ export default function PlanSetup() {
     setLevel(l);
     // the starting walk follows the level until it's been set by hand
     if (walk === LEVEL_WALK[level]) setWalk(LEVEL_WALK[l]);
+    // setup doesn't ask how long you've lifted: it follows the level, and can be changed in Your plan
+    if (!editing) setExperience(LEVEL_EXPERIENCE[l]);
   };
 
   const habitExample = planDay({ ...draft, foodTips: true }, { records: {}, walks: [], logs: [] }, localDate()).tasks.find(t => t.kind === 'habit')?.title;
@@ -132,25 +148,29 @@ export default function PlanSetup() {
     </Section>
   );
 
+  const equipmentPicker = (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      {EQUIPMENT.map(e => {
+        const on = equipment === e.value;
+        return (
+          <Press key={e.value} onPress={() => { haptic.select(); setEquipment(e.value); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={e.title} scaleTo={0.96}
+            style={{ flex: 1, borderRadius: 18, padding: 12, gap: 10, alignItems: 'center', backgroundColor: c.card, borderWidth: 2, borderColor: on ? c.accent : 'transparent' }}>
+            <View style={{ width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.accent : c.fill }}>
+              <Ionicons name={e.icon as keyof typeof Ionicons.glyphMap} size={18} color={on ? c.onAccent : c.text2} />
+            </View>
+            <T variant="callout" weight="semibold" style={{ textAlign: 'center' }}>{e.title}</T>
+          </Press>
+        );
+      })}
+    </View>
+  );
+
   const trainingSection = (
     <Section title="Your training" big>
       <T variant="headline" style={{ paddingHorizontal: 2 }}>How long have you lifted?</T>
       {EXPERIENCE.map(e => <Option key={e.value} title={e.title} selected={experience === e.value} onPress={() => setExperience(e.value)} />)}
       <T variant="headline" style={{ paddingHorizontal: 2, marginTop: 14 }}>Equipment</T>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {EQUIPMENT.map(e => {
-          const on = equipment === e.value;
-          return (
-            <Press key={e.value} onPress={() => { haptic.select(); setEquipment(e.value); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={e.title} scaleTo={0.96}
-              style={{ flex: 1, borderRadius: 18, padding: 12, gap: 10, alignItems: 'center', backgroundColor: c.card, borderWidth: 2, borderColor: on ? c.accent : 'transparent' }}>
-              <View style={{ width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.accent : c.fill }}>
-                <Ionicons name={e.icon as keyof typeof Ionicons.glyphMap} size={18} color={on ? c.onAccent : c.text2} />
-              </View>
-              <T variant="callout" weight="semibold" style={{ textAlign: 'center' }}>{e.title}</T>
-            </Press>
-          );
-        })}
-      </View>
+      {equipmentPicker}
     </Section>
   );
 
@@ -179,19 +199,6 @@ export default function PlanSetup() {
   const weekSection = (
     <Section title="Your week" big={!editing || !!only}
       sub={days.length === 0 ? 'Pick at least one day.' : `${walkDays.length} walks · ${strengthDays.length} strength · ${offCount} off`}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 2 }}>
-        {[
-          { label: 'Walk on weekdays', set: (i: number) => ({ walk: i < 5, strength: i === 1 || i === 3 }) },
-          { label: 'Every other day', set: (i: number) => ({ walk: i % 2 === 0, strength: i === 2 || i === 5 }) },
-          { label: 'Every day', set: (i: number) => ({ walk: true, strength: i === 1 || i === 4 }) },
-          { label: 'Clear', set: () => ({ walk: false, strength: false }) },
-        ].map(p => (
-          <Press key={p.label} onPress={() => { haptic.select(); setModes(Array.from({ length: 7 }, (_, i) => p.set(i))); }} accessibilityRole="button"
-            style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: c.card, justifyContent: 'center' }}>
-            <T variant="footnote" weight="semibold">{p.label}</T>
-          </Press>
-        ))}
-      </View>
       <View style={{ backgroundColor: c.card, borderRadius: 18, overflow: 'hidden' }}>
         {modes.map((m, i) => {
           const off = !m.walk && !m.strength;
@@ -267,23 +274,13 @@ export default function PlanSetup() {
   );
 
   const previewSection = (
-    <Section title={editing ? 'Next 7 days' : 'Your first week'} big={!editing || !!only}
-      >
-      <View style={{ backgroundColor: c.card, borderRadius: 18, overflow: 'hidden' }}>
-        {preview.map((p, i) => {
-          const main = p.tasks.filter(t => t.kind !== 'habit' && !t.optional);
-          const d = parseLocalDate(p.date);
-          return (
-            <View key={p.date} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: c.separator }}>
-              <T variant="callout" weight="semibold" tone={i === 0 ? 'accent' : 'secondary'} style={{ width: 92 }}>{i === 0 ? 'Today' : DAY_NAMES[(d.getDay() + 6) % 7]}</T>
-              <T variant="callout" tone={p.kind === 'rest' ? 'tertiary' : 'primary'} style={{ flex: 1 }}>
-                {p.kind === 'rest' ? 'Off' : main.map(t => t.title).join(' + ')}
-              </T>
-              {p.kind !== 'rest' && <T variant="footnote" tone="tertiary" num>{main.reduce((s, t) => s + (t.minutes ?? 0), 0)} min</T>}
-            </View>
-          );
-        })}
-      </View>
+    <Section title={editing ? 'Next 7 days' : 'Your first week'} big={!editing || !!only}>
+      <WeekStrip days={preview} />
+      {!editing && (
+        <Card>
+          <Stepper label="Walk length" value={walk} unit="min" min={10} max={MAX_WALK} step={5} onChange={v => { setWalk(v); if (v > maxMinutes) setMaxMinutes(v); }} />
+        </Card>
+      )}
     </Section>
   );
 
@@ -298,7 +295,7 @@ export default function PlanSetup() {
     for (let i = 0; i < k; i++) out.add(pool[Math.floor(((i + 0.5) * pool.length) / k)]);
     return [...out];
   };
-  const [strengthPerWeek, setStrengthPerWeek] = useState(() => String(existing ? strengthDays.length : 2));
+  const [strengthPerWeek, setStrengthPerWeek] = useState(() => String(existing ? Math.min(5, strengthDays.length) : 2));
   const applyDays = (ds: number[], k: number) => {
     const st = spread(ds, k);
     setModes(Array.from({ length: 7 }, (_, i) => ({ walk: ds.includes(i), strength: st.includes(i) })));
@@ -310,62 +307,44 @@ export default function PlanSetup() {
   };
 
   const daysStep = (
-    <Section title="Walk days" big>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
+    <Section title="Your week" big>
+      <T variant="headline" style={{ paddingHorizontal: 2 }}>Walk days</T>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         {SHORT_DAYS.map((d, i) => {
           const on = walkDays.includes(i);
           return (
             <Press key={d} onPress={() => toggleDay(i)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={DAY_NAMES[i]} scaleTo={0.9}
-              style={{ width: 44, height: 64, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: on ? c.accent : c.card }}>
+              style={{ width: 44, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.accent : c.card }}>
               <T variant="footnote" weight="semibold" color={on ? c.onAccent : c.text2}>{d}</T>
-              <Ionicons name={on ? 'checkmark' : 'add'} size={16} color={on ? c.onAccent : c.text3} />
             </Press>
           );
         })}
       </View>
-      <View style={{ gap: 10, marginTop: 22 }}>
-        <T variant="headline" style={{ paddingHorizontal: 2 }}>Strength days a week</T>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          {['0', '1', '2', '3', '4', '5', '6', '7'].map(v => {
-            const on = strengthPerWeek === v;
-            return (
-              <Press key={v} onPress={() => { haptic.select(); setStrengthPerWeek(v); applyDays(walkDays, Number(v)); }} accessibilityRole="radio"
-                accessibilityState={{ selected: on }} accessibilityLabel={`${v} strength days`} scaleTo={0.9}
-                style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.text : c.card }}>
-                <T variant="callout" weight="semibold" num color={on ? c.bg : c.text2}>{v}</T>
-              </Press>
-            );
-          })}
-        </View>
-        {strengthPerWeek !== '0' && (
-          <>
-            <T variant="headline" style={{ paddingHorizontal: 2, marginTop: 12 }}>Workout</T>
-            {splitPicker}
-          </>
-        )}
+      <T variant="headline" style={{ paddingHorizontal: 2, marginTop: 18 }}>Strength days</T>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {['0', '1', '2', '3', '4', '5'].map(v => {
+          const on = strengthPerWeek === v;
+          return (
+            <Press key={v} onPress={() => { haptic.select(); setStrengthPerWeek(v); applyDays(walkDays, Number(v)); }} accessibilityRole="radio"
+              accessibilityState={{ selected: on }} accessibilityLabel={`${v} strength days`} scaleTo={0.9}
+              style={{ flex: 1, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.text : c.card }}>
+              <T variant="callout" weight="semibold" num color={on ? c.bg : c.text2}>{v}</T>
+            </Press>
+          );
+        })}
       </View>
-    </Section>
-  );
-
-  const walkStep = (
-    <Section title="How long a walk?" big>
-      <View style={{ backgroundColor: c.card, borderRadius: 24, paddingVertical: 28, alignItems: 'center', gap: 6, marginTop: 4 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 28 }}>
-          <IconButton icon="remove" label="Shorter" onPress={() => { haptic.select(); setWalk(w => Math.max(10, w - 5)); }} size={52} />
-          <View style={{ alignItems: 'center', minWidth: 96 }}>
-            <T variant="display" num style={{ fontSize: 56, lineHeight: 62 }}>{walk}</T>
-            <T variant="callout" tone="secondary">minutes</T>
-          </View>
-          <IconButton icon="add" label="Longer" onPress={() => { haptic.select(); setWalk(w => { const n = Math.min(MAX_WALK, w + 5); if (n > maxMinutes) setMaxMinutes(n); return n; }); }} size={52} />
-        </View>
-        <T variant="footnote" tone="tertiary" num style={{ marginTop: 8 }}>≈ {stepsFor(walk).toLocaleString()} steps</T>
-      </View>
+      {strengthPerWeek !== '0' && (
+        <>
+          <T variant="headline" style={{ paddingHorizontal: 2, marginTop: 18 }}>Equipment</T>
+          {equipmentPicker}
+        </>
+      )}
     </Section>
   );
 
   // ---------- layout ----------
 
-  const STEPS = [levelSection, trainingSection, daysStep, walkStep, previewSection];
+  const STEPS = [levelSection, daysStep, previewSection];
   const canGoOn = days.length > 0;
   // first-time setup carries on from the profile pages, so the counter runs across both
   const offset = editing ? 0 : SETUP_PROFILE_STEPS;
@@ -425,7 +404,6 @@ function PlanHub() {
   const us = profile.unitSystem === 'us_customary';
   const open = (section: PlanSection) => router.push({ pathname: '/plan-setup', params: { section } });
   const preview = useMemo(() => Array.from({ length: 7 }, (_, i) => planDay(s, history, addDays(today, i))), [s, history, today]);
-  const food = [s.foodTips && 'habits', (s.mealLog ?? s.foodTips) && 'meals', (s.water ?? s.foodTips) && 'water'].filter(Boolean) as string[];
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -435,36 +413,45 @@ function PlanHub() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 40, gap: 14 }} showsVerticalScrollIndicator={false}>
         <T variant="large" style={{ paddingHorizontal: 2 }}>Your plan</T>
         <List>
-          <Row label="Starting level" value={LEVELS.find(l => l.v === s.level)?.title} onPress={() => open('level')} />
-          <Row label="Training" value={`${EXPERIENCE.find(e => e.value === (s.experience ?? 'new'))?.title} · ${EQUIPMENT.find(e => e.value === (s.equipment ?? 'none'))?.title}`} onPress={() => open('training')} />
-        </List>
-        <List>
-          <Row label="Week" value={`${wDays.length} walks, ${sDays.length} strength · ${describeDays(s.days)}`} onPress={() => open('week')} />
-          <Row label="Walks" value={`${walkMin} min${s.adapt === false ? ', fixed' : ', adjusts weekly'}`} onPress={() => open('walks')} />
-          <Row label="Strength" value={sDays.length ? `${sDays.map(d => SHORT_DAYS[d]).join(', ')}, ${FOCUS_LABEL[s.strengthFocus ?? 'rotate']}` : 'None'} onPress={() => open('strength')} />
-        </List>
-        <List>
+          <Row label="Week" value={`${wDays.length} walks · ${sDays.length} strength`} onPress={() => open('week')} />
+          <Row label="Walks" value={`${walkMin} min`} onPress={() => open('walks')} />
+          <Row label="Strength" value={sDays.length ? FOCUS_LABEL[s.strengthFocus ?? 'rotate'] : 'None'} onPress={() => open('strength')} />
+          <Row label="Training" value={EQUIPMENT.find(e => e.value === (s.equipment ?? 'none'))?.title} onPress={() => open('training')} />
+          <Row label="Level" value={LEVELS.find(l => l.v === s.level)?.title} onPress={() => open('level')} />
           <Row label="Targets" value={`${(s.stepGoal ?? DEFAULT_STEP_GOAL).toLocaleString()} steps${s.weightGoalKg != null ? ` · ${us ? `${Math.round(s.weightGoalKg * LB)} lb` : `${Math.round(s.weightGoalKg * 2) / 2} kg`}` : ''}`} onPress={() => open('targets')} />
-          <Row label="Food and water" value={food.length ? food.join(', ') : 'Off'} onPress={() => open('targets')} />
         </List>
-
         <T variant="title" style={{ fontSize: 18, paddingHorizontal: 2, marginTop: 8 }}>Next 7 days</T>
-        <View style={{ backgroundColor: c.card, borderRadius: 18, overflow: 'hidden' }}>
-          {preview.map((p, i) => {
-            const main = p.tasks.filter(t => t.kind !== 'habit' && !t.optional);
-            const d = parseLocalDate(p.date);
-            return (
-              <View key={p.date} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: c.separator }}>
-                <T variant="callout" weight="semibold" tone={i === 0 ? 'accent' : 'secondary'} style={{ width: 92 }}>{i === 0 ? 'Today' : DAY_NAMES[(d.getDay() + 6) % 7]}</T>
-                <T variant="callout" tone={p.kind === 'rest' ? 'tertiary' : 'primary'} style={{ flex: 1 }}>
-                  {p.kind === 'rest' ? 'Off' : main.map(t => t.title).join(' + ')}
-                </T>
-                {p.kind !== 'rest' && <T variant="footnote" tone="tertiary" num>{main.reduce((sum, t) => sum + (t.minutes ?? 0), 0)} min</T>}
-              </View>
-            );
-          })}
-        </View>
+        <WeekStrip days={preview} />
       </ScrollView>
+    </View>
+  );
+}
+
+/** Seven days at a glance: what's on each day and how long it takes. */
+function WeekStrip({ days }: { days: ReturnType<typeof planDay>[] }) {
+  const c = useCoachColors();
+  return (
+    <View style={{ flexDirection: 'row', gap: 5, backgroundColor: c.card, borderRadius: 18, padding: 10 }}>
+      {days.map((p, i) => {
+        const main = p.tasks.filter(t => t.kind !== 'habit' && !t.optional);
+        const walk = main.some(t => t.kind === 'walk');
+        const lift = main.some(t => t.kind === 'strength');
+        const mins = main.reduce((sum, t) => sum + (t.minutes ?? 0), 0);
+        const off = p.kind !== 'active' || !main.length;
+        const day = (parseLocalDate(p.date).getDay() + 6) % 7;
+        return (
+          <View key={p.date} accessible accessibilityLabel={`${DAY_NAMES[day]}: ${off ? 'off' : `${main.map(t => t.title).join(' and ')}, ${mins} minutes`}`}
+            style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+            <T variant="footnote" weight="semibold" tone={i === 0 ? 'accent' : 'tertiary'}>{SHORT_DAYS[day]}</T>
+            <View style={{ alignSelf: 'stretch', height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: off ? 'transparent' : c.fill }}>
+              {off && <View style={{ width: 10, height: 2, borderRadius: 1, backgroundColor: c.fillStrong }} />}
+              {walk && <Ionicons name="walk" size={16} color={c.accentInk} />}
+              {lift && <Ionicons name="barbell" size={16} color={c.sky} />}
+            </View>
+            <T variant="footnote" tone="tertiary" num style={{ fontSize: 11, lineHeight: 14 }}>{off ? ' ' : `${mins}m`}</T>
+          </View>
+        );
+      })}
     </View>
   );
 }

@@ -504,3 +504,23 @@ export function resolveSplitRoutines(
   const safeIndex = Math.max(0, Math.min(ordered.length - 1, splitState.currentIndex % ordered.length));
   return { ordered, safeIndex };
 }
+
+/** Correct a logged set. */
+export async function updateWorkoutLog(userId: string, logId: string, patch: Partial<Pick<WorkoutLogEntry, 'reps' | 'weight'>>): Promise<void> {
+  const key = LOG_STORAGE_KEY(userId);
+  const raw = await AsyncStorage.getItem(key);
+  if (!raw) return;
+  const logs: WorkoutLogEntry[] = JSON.parse(raw);
+  await AsyncStorage.setItem(key, JSON.stringify(logs.map(l => (l.id === logId ? { ...l, ...patch } : l))));
+  DeviceEventEmitter.emit(WORKOUT_LOGS_CHANGED, { userId });
+}
+
+/** Change a weigh-in, or remove it when `weightKg` is null. */
+export async function editWeightLog(userId: string, logId: string, weightKg: number | null): Promise<void> {
+  const key = WEIGHT_LOGS_KEY(userId);
+  const raw = await AsyncStorage.getItem(key);
+  if (!raw) return;
+  const logs: WeightLogEntry[] = JSON.parse(raw);
+  const next = weightKg == null ? logs.filter(l => l.id !== logId) : logs.map(l => (l.id === logId ? { ...l, weightKg } : l));
+  await AsyncStorage.setItem(key, JSON.stringify(next));
+}

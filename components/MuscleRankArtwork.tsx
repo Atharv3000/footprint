@@ -35,7 +35,7 @@ export function RankEmblem({ tier, size = 46, active = true }: { tier: MuscleTie
   }, [playing, level, phase]);
   const shineProps = useAnimatedProps(() => {
     const angle = phase.value * Math.PI * 2 + level * .43;
-    return { x: 8 + Math.sin(angle) * 48, width: 26 + Math.cos(angle * 2) * 6, opacity: .22 + (.5 + .5 * Math.cos(angle)) * .16 };
+    return { x: 8 + Math.sin(angle) * 48, width: 26 + Math.cos(angle * 2) * 6, opacity: .08 + (.5 + .5 * Math.cos(angle)) * .08 };
   });
   const foilProps = useAnimatedProps(() => {
     const angle = phase.value * Math.PI * 2 + level * .43;
@@ -43,7 +43,7 @@ export function RankEmblem({ tier, size = 46, active = true }: { tier: MuscleTie
   });
   const reflectionProps = useAnimatedProps(() => {
     const angle = phase.value * Math.PI * 2 + level * .43;
-    return { x: 5 + Math.cos(angle + 1.7) * 44, width: 20 + Math.sin(angle) * 6, opacity: .08 + (.5 + .5 * Math.sin(angle + 2)) * .14 };
+    return { x: 5 + Math.cos(angle + 1.7) * 44, width: 20 + Math.sin(angle) * 6, opacity: .03 + (.5 + .5 * Math.sin(angle + 2)) * .05 };
   });
   const glintProps = useAnimatedProps(() => {
     const angle = phase.value * Math.PI * 2 + level * .43;
@@ -54,7 +54,7 @@ export function RankEmblem({ tier, size = 46, active = true }: { tier: MuscleTie
       <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
         <Stop offset="0" stopColor={tier.light} /><Stop offset=".18" stopColor={tier.color} />
         <Stop offset=".36" stopColor={tier.dark} /><Stop offset=".47" stopColor={tier.light} />
-        <Stop offset=".5" stopColor="#FFFFFF" stopOpacity=".85" /><Stop offset=".55" stopColor={tier.light} />
+        <Stop offset=".5" stopColor={tier.light} /><Stop offset=".55" stopColor={tier.light} />
         <Stop offset=".7" stopColor={tier.color} /><Stop offset=".86" stopColor={tier.dark} /><Stop offset="1" stopColor={tier.light} />
       </LinearGradient>
       <LinearGradient id={`${id}inset`} x1="0" y1="0" x2="1" y2="1">
@@ -73,21 +73,19 @@ export function RankEmblem({ tier, size = 46, active = true }: { tier: MuscleTie
       </LinearGradient>
       <ClipPath id={`${id}clip`}><Path d={SHIELD} />{level >= 4 && <Path d={WINGS} />}{level >= 6 && <Path d={CROWN} />}</ClipPath>
     </Defs>
-    {level >= 4 && <Path d={WINGS} fill={`url(#${id})`} stroke="#FFFFFF" strokeOpacity=".8" strokeWidth="2.3" strokeLinejoin="round" strokeLinecap="round" />}
-    <Path d={SHIELD} fill={`url(#${id})`} stroke="#FFFFFF" strokeOpacity=".8" strokeWidth="2.6" strokeLinejoin="round" />
-    <Path d="M32 11 L46 19 L45 37 L32 50 L19 37 L18 19 Z" fill={`url(#${id}inset)`} stroke="#FFFFFF" strokeOpacity=".8" strokeWidth="2.2" strokeLinejoin="round" />
+    {level >= 4 && <Path d={WINGS} fill={`url(#${id})`} stroke="#FFFFFF" strokeOpacity=".45" strokeWidth="2.3" strokeLinejoin="round" strokeLinecap="round" />}
+    <Path d={SHIELD} fill={`url(#${id})`} stroke="#FFFFFF" strokeOpacity=".45" strokeWidth="2.6" strokeLinejoin="round" />
+    <Path d="M32 11 L46 19 L45 37 L32 50 L19 37 L18 19 Z" fill={`url(#${id}inset)`} stroke="#FFFFFF" strokeOpacity=".45" strokeWidth="2.2" strokeLinejoin="round" />
     {level < 3 ? <>
-      <Path d="M24 29 L32 23 L40 29 M24 36 L32 30 L40 36" fill="none" stroke="#FFFFFF" strokeOpacity=".8" strokeWidth="4.5" strokeLinejoin="round" />
-      {level === 2 && <Path d="M24 43 L32 37 L40 43" fill="none" stroke="#FFFFFF" strokeOpacity=".8" strokeWidth="4.5" />}
-    </> : <Polygon points="32,18 36,27 46,28 38,35 40,45 32,40 24,45 26,35 18,28 28,27" fill={`url(#${id})`} stroke="#FFFFFF" strokeOpacity=".8" strokeWidth="2.3" strokeLinejoin="round" />}
-    {level >= 6 && <Path d={CROWN} fill={`url(#${id})`} stroke="#FFFFFF" strokeOpacity=".8" strokeWidth="2.3" strokeLinejoin="round" />}
+      <Path d="M24 29 L32 23 L40 29 M24 36 L32 30 L40 36" fill="none" stroke="#FFFFFF" strokeOpacity=".45" strokeWidth="4.5" strokeLinejoin="round" />
+      {level === 2 && <Path d="M24 43 L32 37 L40 43" fill="none" stroke="#FFFFFF" strokeOpacity=".45" strokeWidth="4.5" />}
+    </> : <Polygon points="32,18 36,27 46,28 38,35 40,45 32,40 24,45 26,35 18,28 28,27" fill={`url(#${id})`} stroke="#FFFFFF" strokeOpacity=".45" strokeWidth="2.3" strokeLinejoin="round" />}
+    {level >= 6 && <Path d={CROWN} fill={`url(#${id})`} stroke="#FFFFFF" strokeOpacity=".45" strokeWidth="2.3" strokeLinejoin="round" />}
     {playing && <G clipPath={`url(#${id}clip)`} pointerEvents="none">
       <G transform="rotate(35 32 32)">
-        <AnimatedShine animatedProps={foilProps} y={-32} width={58} height={128} fill={`url(#${id}foil)`} />
         <AnimatedShine animatedProps={shineProps} y={-32} width={25} height={128} fill={`url(#${id}shine)`} />
       </G>
       <G transform="rotate(-38 32 32)"><AnimatedShine animatedProps={reflectionProps} y={-32} width={18} height={128} fill={`url(#${id}shine)`} /></G>
-      <AnimatedGlint animatedProps={glintProps} fill="#FFFFFF" />
     </G>}
   </Svg>;
 }
@@ -123,7 +121,6 @@ export function MuscleRankBody({ ranks, selected, onSelect, back, palette }: {
         <Stop offset="0" stopColor={colors.light} /><Stop offset=".4" stopColor={colors.color} /><Stop offset="1" stopColor={colors.dark} />
       </LinearGradient>;
     })}</Defs>
-    <Ellipse cx="100" cy="389" rx="40" ry="5" fill="#000" fillOpacity=".5" />
     <Path d="M89 48 L88 63 L69 70 Q53 73 46 90 L40 135 L35 160 L30 201 L34 215 L40 218 L47 210 L49 193 L58 159 L63 128 L70 157 L65 188 L61 217 L64 263 L69 287 L68 329 L73 370 L66 378 L63 386 Q74 392 88 383 L88 367 L95 319 L98 283 L100 246 L102 283 L105 319 L112 367 L112 383 Q126 392 137 386 L134 378 L127 370 L132 329 L131 287 L136 263 L139 217 L135 188 L130 157 L137 128 L142 159 L151 193 L153 210 L160 218 L166 215 L170 201 L165 160 L160 135 L154 90 Q147 73 131 70 L112 63 L111 48 Z"
       fill="#7D8793" stroke="#B7C0CB" strokeWidth=".7" />
     <Ellipse cx="100" cy="29" rx="17" ry="22" fill="#7D8793" stroke="#B7C0CB" strokeWidth=".7" />

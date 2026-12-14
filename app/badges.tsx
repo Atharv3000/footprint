@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
+import { MuscleRanksSection } from '@/components/MuscleRanksSection';
+import { useAuth } from '@/constants/AuthContext';
+import { isEnabled } from '@/constants/coach/flags';
 import { useScreenInsets } from '@/constants/useScreenInsets';
 import { Medal, useBadges, type Badge, type BadgeSet } from '@/components/coach/badges';
 import { haptic, IconButton, Press, Sheet, T, useCoachColors } from '@/components/coach/ui';
@@ -11,6 +14,7 @@ export default function BadgesScreen() {
   const c = useCoachColors();
   const insets = useScreenInsets();
   const { sets, earned, total } = useBadges();
+  const { user } = useAuth();
   const [open, setOpen] = useState<{ set: BadgeSet; badge: Badge } | null>(null);
 
   return (
@@ -44,7 +48,11 @@ export default function BadgesScreen() {
                     <Press key={b.id} onPress={() => { haptic.select(); setOpen({ set: s, badge: b }); }} accessibilityRole="button"
                       accessibilityLabel={`${b.title}${b.earned ? ', earned' : `, ${Math.round(b.progress * 100)}%`}`} scaleTo={0.9}
                       style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-                      <Medal set={s} badge={b} size={40} isNext={s.next?.id === b.id} />
+                      <View>
+                        {/* a solid disc under the medal: locked ones are see-through, and the ladder line would show through them */}
+                        <View style={{ position: 'absolute', top: 2, left: 2, right: 2, bottom: 2, borderRadius: 18, backgroundColor: c.card }} />
+                        <Medal set={s} badge={b} size={40} isNext={s.next?.id === b.id} />
+                      </View>
                       <T variant="footnote" weight={b.earned || s.next?.id === b.id ? 'semibold' : 'medium'} tone={b.earned ? 'primary' : s.next?.id === b.id ? 'secondary' : 'tertiary'} num style={{ fontSize: 11.5, lineHeight: 15 }}>{b.label}</T>
                     </Press>
                   ))}
@@ -53,6 +61,8 @@ export default function BadgesScreen() {
             </View>
           );
         })}
+
+        {isEnabled('muscleRanks') && !!user && <MuscleRanksSection userId={user.id} active />}
       </ScrollView>
 
       <Sheet visible={!!open} onClose={() => setOpen(null)}>

@@ -14,6 +14,10 @@ export interface FriendUser {
   recentTrail?: Array<{ latitude: number; longitude: number }>;
   weeklySteps: number;
   totalWorkouts: number;
+  /** All-time totals, when the friend's app has shared them. */
+  totalSteps?: number;
+  totalDistanceM?: number;
+  totalWalks?: number;
   lastActive: string;
 }
 
@@ -105,6 +109,7 @@ export const DEFAULT_COMMUNITY_USERS: FriendUser[] = [
     ],
     weeklySteps: 48290,
     totalWorkouts: 14,
+    totalSteps: 412600, totalDistanceM: 318000, totalWalks: 96,
     lastActive: 'Just now',
   },
   {
@@ -123,6 +128,7 @@ export const DEFAULT_COMMUNITY_USERS: FriendUser[] = [
     ],
     weeklySteps: 62410,
     totalWorkouts: 21,
+    totalSteps: 655300, totalDistanceM: 512000, totalWalks: 141,
     lastActive: '3m ago',
   },
   {
@@ -140,6 +146,7 @@ export const DEFAULT_COMMUNITY_USERS: FriendUser[] = [
     ],
     weeklySteps: 34150,
     totalWorkouts: 9,
+    totalSteps: 208900, totalDistanceM: 161000, totalWalks: 52,
     lastActive: '2h ago',
   },
   {
@@ -157,6 +164,7 @@ export const DEFAULT_COMMUNITY_USERS: FriendUser[] = [
     ],
     weeklySteps: 51900,
     totalWorkouts: 17,
+    totalSteps: 377400, totalDistanceM: 289000, totalWalks: 88,
     lastActive: 'Yesterday',
   },
 ];
@@ -1002,4 +1010,42 @@ export async function setLocationPrivacy(
   } catch (_) {
     return { isPrivate, expiresAt: null, remainingSeconds: 0 };
   }
+}
+
+// ─────────────────────────────────────────────
+// Friend previews: all-time totals and mutual friends
+// (both need supabase/2026-12-13-friend-stats.sql; without it they quietly return nothing)
+// ─────────────────────────────────────────────
+
+/** Share my all-time totals so friends can see them. */
+export async function syncMyAllTime(userId: string, totals: { steps: number; distanceM: number; walks: number }): Promise<void> {
+  try {
+    const authUid = await getAuthenticatedCloudUserId(userId);
+    if (!authUid) return;
+    await supabase.from('profiles').update({ total_steps: Math.round(totals.steps), total_distance_m: Math.round(totals.distanceM), total_walks: totals.walks }).eq('id', authUid);
+  } catch { /* the columns may not exist yet */ }
+}
+
+/** A friend's all-time totals from the cloud, or null when there are none to read. */
+export async function loadFriendAllTime(userId: string, friendUsername: string): Promise<{ totalSteps: number; totalDistanceM: number; totalWalks: number } | null> {
+  try {
+    const authUid = await getAuthenticatedCloudUserId(userId);
+    if (!authUid) return null;
+    const { data, error } = await supabase.from('profiles').select('total_steps, total_distance_m, total_walks').eq('username', friendUsername.toLowerCase()).maybeSingle();
+    if (error || !data) return null;
+    const row = data as { total_steps?: number; total_distance_m?: number; total_walks?: number };
+    if (!row.total_steps && !row.total_walks) return null;
+    return { totalSteps: row.total_steps || 0, totalDistanceM: row.total_distance_m || 0, totalWalks: row.total_walks || 0 };
+  } catch { return null; }
+}
+
+/** Usernames that are friends with both me and this friend. Empty when the server can't say. */
+export async function loadMutualFriends(userId: string, friendUsername: string): Promise<string[]> {
+  try {
+    const authUid = await getAuthenticatedCloudUserId(userId);
+    if (!authUid) return [];
+    const { data, error } = await supabase.rpc('mutual_friends', { p_friend_username: friendUsername.toLowerCase() });
+    if (error || !Array.isArray(data)) return [];
+    return (data as { username: string }[]).map(r => r.username).filter(Boolean);
+  } catch { return []; }
 }

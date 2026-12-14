@@ -6,7 +6,7 @@ import { useAuth } from '@/constants/AuthContext';
 import { loadCheers, saveCheer } from '@/constants/coach/store';
 import { useScreenInsets } from '@/constants/useScreenInsets';
 import { timeAgo, useInbox, type InboxItem } from '@/components/coach/inbox';
-import { Avatar, Button, haptic, IconButton, T, useCoachColors } from '@/components/coach/ui';
+import { Avatar, haptic, IconButton, Press, T, useCoachColors } from '@/components/coach/ui';
 
 export default function InboxScreen() {
   const c = useCoachColors();
@@ -29,45 +29,46 @@ export default function InboxScreen() {
     accent: [c.fill, c.accentInk], amber: [c.fill, c.amber], violet: [c.fill, c.violet], sky: [c.fill, c.sky],
   }[t]);
 
-  const renderItem = (i: InboxItem) => {
+  const round = (bg: string) => ({ width: 36, height: 36, borderRadius: 10, backgroundColor: bg, alignItems: 'center' as const, justifyContent: 'center' as const });
+  const renderItem = (i: InboxItem, index: number) => {
+    const first = index === 0;
     const [bg, fg] = tint(i.tint);
     const cheeredToday = i.friend && cheered[i.friend.username] === new Date().toISOString().slice(0, 10);
     return (
-      <View key={i.id} style={{ backgroundColor: c.card, borderRadius: 20, padding: 14, gap: 12 }}>
-        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-          {i.request
-            ? <Avatar name={i.request.fromDisplayName || i.request.fromUsername} color={i.request.fromAvatarColor} size={40} />
-            : i.friend
-              ? <Avatar name={i.friend.displayName} color={i.friend.avatarColor} size={40} />
-              : (
-                <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name={i.icon} size={19} color={fg} />
-                </View>
-              )}
-          <View style={{ flex: 1, gap: 2 }}>
-            <T variant="headline">{i.title}</T>
-            {!!i.body && <T variant="callout" tone="secondary">{i.body}</T>}
-            <T variant="footnote" tone="tertiary" style={{ marginTop: 2 }}>{timeAgo(i.at)}</T>
-          </View>
-          {isNew(i) && !i.action && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.accent, marginTop: 6 }} />}
+      <View key={i.id} style={{ paddingHorizontal: 14, height: 66, flexDirection: 'row', gap: 12, alignItems: 'center', borderTopWidth: first ? 0 : 1, borderTopColor: c.separator }}>
+        {i.request
+          ? <Avatar name={i.request.fromDisplayName || i.request.fromUsername} color={i.request.fromAvatarColor} size={40} />
+          : i.friend
+            ? <Avatar name={i.friend.displayName} color={i.friend.avatarColor} size={40} />
+            : (
+              <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={i.icon} size={19} color={fg} />
+              </View>
+            )}
+        <View style={{ flex: 1, gap: 1 }}>
+          <T variant="headline" numberOfLines={1}>{i.title}</T>
+          <T variant="footnote" tone="secondary" numberOfLines={1}>{[i.body, timeAgo(i.at)].filter(Boolean).join(" · ")}</T>
         </View>
-        {i.request && (
-          <View style={{ flexDirection: 'row', gap: 8, marginLeft: 52 }}>
-            <Button label="Accept" compact onPress={() => { haptic.success(); answer(i.request!, true); }} style={{ flex: 1 }} />
-            <Button label="Decline" compact kind="secondary" onPress={() => answer(i.request!, false)} style={{ flex: 1 }} />
-          </View>
-        )}
-        {i.friend && (
-          <View style={{ flexDirection: 'row', marginLeft: 52 }}>
-            <Button label={cheeredToday ? 'Cheered' : 'Send a cheer'} icon={cheeredToday ? 'checkmark' : 'heart'} compact kind="secondary" disabled={!!cheeredToday}
-              onPress={async () => {
-                if (!user || !i.friend) return;
-                haptic.success();
-                await saveCheer(user.id, i.friend.username);
-                setCheered(cs => ({ ...cs, [i.friend!.username]: new Date().toISOString().slice(0, 10) }));
-              }} />
-          </View>
-        )}
+        {i.request ? (
+          <>
+            <Press accessibilityRole="button" accessibilityLabel="Accept" hitSlop={6} onPress={() => { haptic.success(); answer(i.request!, true); }} style={round(c.accent)}>
+              <Ionicons name="checkmark" size={19} color={c.onAccent} />
+            </Press>
+            <Press accessibilityRole="button" accessibilityLabel="Decline" hitSlop={6} onPress={() => answer(i.request!, false)} style={round(c.fill)}>
+              <Ionicons name="close" size={19} color={c.text} />
+            </Press>
+          </>
+        ) : i.friend ? (
+          <Press accessibilityRole="button" accessibilityLabel={cheeredToday ? 'Cheered' : 'Send a cheer'} hitSlop={6} disabled={!!cheeredToday} style={round(c.fill)}
+            onPress={async () => {
+              if (!user || !i.friend) return;
+              haptic.success();
+              await saveCheer(user.id, i.friend.username);
+              setCheered(cs => ({ ...cs, [i.friend!.username]: new Date().toISOString().slice(0, 10) }));
+            }}>
+            <Ionicons name={cheeredToday ? 'checkmark' : 'heart'} size={18} color={cheeredToday ? c.text3 : c.accentInk} />
+          </Press>
+        ) : isNew(i) && !i.action ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.accent }} /> : null}
       </View>
     );
   };
@@ -91,9 +92,9 @@ export default function InboxScreen() {
           </View>
         )}
         {fresh.length > 0 && <T variant="footnote" tone="secondary" weight="semibold" style={{ paddingHorizontal: 4, marginTop: 4 }}>New</T>}
-        {fresh.map(renderItem)}
+        {fresh.length > 0 && <View style={{ backgroundColor: c.card, borderRadius: 12, overflow: 'hidden' }}>{fresh.map(renderItem)}</View>}
         {earlier.length > 0 && <T variant="footnote" tone="secondary" weight="semibold" style={{ paddingHorizontal: 4, marginTop: 10 }}>Earlier</T>}
-        {earlier.map(renderItem)}
+        {earlier.length > 0 && <View style={{ backgroundColor: c.card, borderRadius: 12, overflow: 'hidden' }}>{earlier.map(renderItem)}</View>}
 
       </ScrollView>
     </View>

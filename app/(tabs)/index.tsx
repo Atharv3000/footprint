@@ -17,10 +17,12 @@ import { useInbox } from '@/components/coach/inbox';
 import { TaskCard } from '@/components/coach/TaskRow';
 import { useWidgetData, Widgets } from '@/components/coach/Widgets';
 import { Confetti } from '@/components/coach/Confetti';
-import { Avatar, Button, GoalBar, haptic, Ring, Sheet, T, useCoachColors } from '@/components/coach/ui';
-import { buildSession, type SessionId } from '@/constants/coach/sessions';
+import { TrainHub } from '@/components/coach/TrainHub';
+import { HeroPip } from '@/components/coach/PetView';
+import { useHeroLook } from '@/components/coach/Widgets';
+import { Avatar, GoalBar, haptic, Ring, T, useCoachColors } from '@/components/coach/ui';
 
-const WATER_GOAL = 8;
+const DEFAULT_WATER_GOAL = 8;
 
 function greeting(h: number) {
   if (h < 5) return 'Still up';
@@ -38,12 +40,12 @@ function joinNames(names: string[]) {
 const MEAL_ORDER = { breakfast: 0, lunch: 1, dinner: 2, snack: 3 } as const;
 
 export default function TodayScreen() {
+  const [hero] = useHeroLook();
   const c = useCoachColors();
   const insets = useScreenInsets();
   const { user, profile } = useAuth();
   const { plan, settings, history, today, streak, record, toggleTask, setFullDay, addWater } = useCoach();
-  const { startTask, startSession, walkActive } = useLauncher();
-  const [pickWorkout, setPickWorkout] = useState(false);
+  const { startTask, walkActive } = useLauncher();
   const inbox = useInbox();
   const [friends, setFriends] = useState<FriendUser[]>([]);
   const [group, setGroup] = useState<SocialGroup | null>(null);
@@ -89,12 +91,14 @@ export default function TodayScreen() {
   if (!plan || !settings) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
 
   const next = nextTask(plan);
-  const showCheckin = !record.checkin && (hour >= 18 || (plan.complete && hour >= 15));
+  // only on days with something planned: with nothing to look back on there is nothing to check in about
+  const showCheckin = !record.checkin && plan.kind === 'active' && plan.total > 0 && (hour >= 18 || (plan.complete && hour >= 15));
   const activeFriends = friends.filter(friendActiveToday);
   const name = first(profile.name || user?.name || '').replace(/@.*/, '');
   const dateLabel = parseLocalDate(today).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
 
   const water = record.water ?? 0;
+  const WATER_GOAL = settings.waterGoal ?? DEFAULT_WATER_GOAL;
   const showMeals = settings.mealLog ?? settings.foodTips;
   const showWater = settings.water ?? settings.foodTips;
 
@@ -130,6 +134,7 @@ export default function TodayScreen() {
       </View>
 
       {/* summary */}
+      {hero === 'pip' && user ? <HeroPip userId={user.id} /> : (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, backgroundColor: c.card, borderRadius: 24, padding: 18 }}>
         <Ring size={88} stroke={9} progress={plan.total ? plan.doneCount / plan.total : plan.tasks.some(t => t.done) ? 1 : 0}>
           {plan.complete
@@ -165,6 +170,7 @@ export default function TodayScreen() {
           )}
         </View>
       </View>
+      )}
 
       <Widgets />
 
@@ -182,24 +188,8 @@ export default function TodayScreen() {
           onToggle={() => toggleTask(t.id)}
           onStart={t.kind === 'walk' || t.session ? () => startTask(t) : undefined} />
       ))}
-      {plan.kind === 'rest' && (
-        <Button label="Go for a walk anyway" kind="secondary" icon="walk" onPress={() => startTask({ id: 'walk', kind: 'walk', title: 'Walk', minutes: 20, done: false })} />
-      )}
+      <TrainHub />
 
-      {/* shortcuts: badges, a workout of your own any time, and the plan */}
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
-        {([
-          ['medal', 'Badges', () => router.push('/badges')],
-          ['barbell', 'Workout', () => setPickWorkout(true)],
-          ['options', 'Your plan', () => router.push('/plan-setup')],
-        ] as [keyof typeof Ionicons.glyphMap, string, () => void][]).map(([icon, label, go]) => (
-          <Pressable key={label} onPress={() => { haptic.tap(); go(); }} accessibilityRole="button" accessibilityLabel={label}
-            style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: 14, backgroundColor: c.fill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8, opacity: pressed ? 0.7 : 1 })}>
-            <Ionicons name={icon} size={17} color={c.text2} />
-            <T variant="footnote" weight="semibold" tone="secondary" numberOfLines={1}>{label}</T>
-          </Pressable>
-        ))}
-      </View>
 
       {/* food and water */}
       {(showMeals || showWater) && (
@@ -268,7 +258,7 @@ export default function TodayScreen() {
       )}
 
       {/* tomorrow */}
-      {tomorrow && !showCheckin && (
+      {tomorrow && (
         <View style={{ backgroundColor: c.fill, borderRadius: 22, padding: 16, gap: 4 }}>
           <T variant="footnote" tone="secondary" weight="semibold">Tomorrow</T>
           <T variant="headline">{tomorrow.summary}</T>
@@ -276,29 +266,6 @@ export default function TodayScreen() {
         </View>
       )}
     </ScrollView>
-    <Sheet visible={pickWorkout} onClose={() => setPickWorkout(false)} title="Start a workout">
-      <View style={{ gap: 8 }}>
-        {([
-          ['full', 'Full body', 'body'],
-          ['upper', 'Upper body', 'barbell'],
-          ['lower', 'Legs', 'walk'],
-          ['push', 'Push', 'arrow-up-circle'],
-          ['pull', 'Pull', 'arrow-down-circle'],
-          ['core', 'Core', 'fitness'],
-          ['stretch', 'Stretch', 'leaf'],
-        ] as [SessionId, string, keyof typeof Ionicons.glyphMap][]).map(([id, label, icon]) => (
-          <Pressable key={id} onPress={() => { haptic.tap(); setPickWorkout(false); startSession(id); }} accessibilityRole="button" accessibilityLabel={`Start ${label}`}
-            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, height: 60, paddingHorizontal: 14, borderRadius: 16, backgroundColor: pressed ? c.fillStrong : c.fill })}>
-            <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name={icon} size={18} color={c.text} />
-            </View>
-            <T variant="headline" style={{ flex: 1 }}>{label}</T>
-            <T variant="callout" tone="tertiary" num>{buildSession(id, settings ?? 'some').minutes} min</T>
-            <Ionicons name="play-circle" size={24} color={c.accent} />
-          </Pressable>
-        ))}
-      </View>
-    </Sheet>
     <Confetti run={confetti} />
     </View>
   );

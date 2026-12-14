@@ -250,7 +250,9 @@ function RootLayoutNav() {
       <Stack.Screen name="plan-setup" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="walk" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
       <Stack.Screen name="workout" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom', gestureEnabled: false }} />
+      <Stack.Screen name="workout-edit" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="stats" options={{ headerShown: false, animation: 'slide_from_right' }} />
+      <Stack.Screen name="metric" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="group" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="group-edit" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="week" options={{ headerShown: false, animation: 'slide_from_right' }} />

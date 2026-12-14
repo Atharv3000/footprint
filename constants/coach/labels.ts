@@ -17,9 +17,9 @@ export const LEVELS: { v: Level; title: string; sub: string }[] = [
   { v: 'athlete', title: 'Serious training', sub: 'Hard sessions, high volume' },
 ];
 
-/** Setup is one flow: 5 profile pages (app/onboarding.tsx), then the plan pages (app/plan-setup.tsx). */
+/** Setup is one flow: 5 profile pages (app/onboarding.tsx), then 3 plan pages (app/plan-setup.tsx). */
 export const SETUP_PROFILE_STEPS = 5;
-export const SETUP_PLAN_STEPS = 5;
+export const SETUP_PLAN_STEPS = 3;
 export const SETUP_ALL_STEPS = SETUP_PROFILE_STEPS + SETUP_PLAN_STEPS;
 
 export const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];

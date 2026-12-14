@@ -1,21 +1,10 @@
 import { AppModal as Modal } from '@/components/AppModal';
-import React, { useState, useMemo } from 'react';
-import {
-  StyleSheet,
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-  Platform,
-  Image,
-  ActivityIndicator,
-  Alert,
-  TextInput,
-} from 'react-native';
+import React, { useState } from 'react';
+import { View, ScrollView, Platform, Image, Alert, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
-import { useTheme } from '@/constants/ThemeContext';
+import { Button, Choice, FONT, IconButton, Press, Segmented, T, Toggle, haptic, useCoachColors } from '@/components/coach/ui';
 import { UserProfile } from '@/constants/userProfile';
 import { recordBodyFatLog, BodyFatLogEntry } from '@/constants/workoutStorage';
 import { aiRequest } from '@/constants/aiServer';
@@ -36,7 +25,7 @@ export function BodyFatScannerModal({
   profile,
   onScanSaved,
 }: BodyFatScannerModalProps) {
-  const { colors, isDark } = useTheme();
+  const c = useCoachColors();
 
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [photoBase64, setPhotoBase64] = useState<string | null>(null);
@@ -74,10 +63,13 @@ export function BodyFatScannerModal({
     try {
       let result;
       if (useCamera) {
-        const { status } = await ImagePicker.requestCameraPermissionsAsync();
-        if (status !== 'granted') {
-          Alert.alert('Permission Denied', 'Camera permission is required to capture physique photos.');
-          return;
+        // On web the browser blocks the file dialog if anything is awaited first, so go straight to it.
+        if (Platform.OS !== 'web') {
+          const { status } = await ImagePicker.requestCameraPermissionsAsync();
+          if (status !== 'granted') {
+            Alert.alert('Camera is off', 'Allow camera access to take a photo.');
+            return;
+          }
         }
         result = await ImagePicker.launchCameraAsync({
           mediaTypes: ImagePicker.MediaTypeOptions.Images,
@@ -89,7 +81,7 @@ export function BodyFatScannerModal({
       } else {
         const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (status !== 'granted') {
-          Alert.alert('Permission Denied', 'Photo library permission is required to select photos.');
+          Alert.alert('Photos are off', 'Allow photo access to choose a photo.');
           return;
         }
         result = await ImagePicker.launchImageLibraryAsync({
@@ -109,7 +101,7 @@ export function BodyFatScannerModal({
       }
     } catch (e) {
       console.error('Image picker error', e);
-      Alert.alert('Error', 'Could not access camera or library.');
+      Alert.alert('Something went wrong', 'Could not open the camera or photos.');
     }
   };
 
@@ -183,6 +175,47 @@ export function BodyFatScannerModal({
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   };
 
+  const LEVELS = [
+    { key: 'beginner', label: 'Beginner' },
+    { key: 'intermediate', label: 'Intermediate' },
+    { key: 'athletic', label: 'Athletic' },
+    { key: 'bodybuilder', label: 'Bodybuilder' },
+  ] as const;
+  const unit = isUS ? 'in' : 'cm';
+
+  const tapeField = (label: string, value: string, onChangeText: (v: string) => void, placeholder: string) => (
+    <View style={{ flex: 1, gap: 6 }}>
+      <T variant="footnote" tone="secondary">{label}</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', height: 48, borderRadius: 14, paddingHorizontal: 14, backgroundColor: c.fill }}>
+        <TextInput
+          accessibilityLabel={`${label} in ${unit}`}
+          style={[{ flex: 1, padding: 0, fontSize: 15.5, fontFamily: FONT.semibold, color: c.text }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null]}
+          value={value}
+          onChangeText={onChangeText}
+          keyboardType="decimal-pad"
+          placeholder={placeholder}
+          placeholderTextColor={c.text3}
+        />
+        <T variant="callout" tone="tertiary">{unit}</T>
+      </View>
+    </View>
+  );
+
+  const detailLines: string[] = [];
+  if (analysisResult) {
+    const r = analysisResult;
+    if (r.bodyFatRange) detailLines.push(`Likely range ${r.bodyFatRange[0]}–${r.bodyFatRange[1]}% (80% of people with your numbers)`);
+    if (r.abs) detailLines.push(`Abs: ${r.abs.absVisibility} (${Math.round(r.abs.absVisibleProbability * 100)}% chance visible). Based on body fat, not read from the photo.`);
+    if (r.photoBmi) detailLines.push(`Photo BMI ${r.photoBmi.bmi.toFixed(1)} (±${r.photoBmi.mae}), ${r.weightFromPhoto ? 'used because no weight was given' : 'cross-check only, your scale weight is used'}`);
+    if (r.methodValues && (r.methodValues.usNavy != null || r.methodValues.rfm != null)) {
+      detailLines.push(`Other formulas, for comparison: ${[
+        r.methodValues.usNavy != null ? `US Navy ${r.methodValues.usNavy}% (reads about 5 points lower than DXA)` : null,
+        r.methodValues.rfm != null ? `RFM ${r.methodValues.rfm}%` : null,
+      ].filter(Boolean).join(' · ')}`);
+    }
+    if (r.visualFeatures && r.visualFeatures.length > 0) detailLines.push(...r.visualFeatures);
+  }
+
   return (
     <Modal
       visible={visible}
@@ -190,454 +223,129 @@ export function BodyFatScannerModal({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
-        {/* Header Bar */}
-        <View style={[styles.header, { borderBottomColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' }]}>
-          <View style={styles.headerLeft}>
-            <Text style={[styles.title, { color: colors.text }]}>Physique & Ab Scanner</Text>
-          </View>
-          <TouchableOpacity
-            onPress={onClose}
-            style={[styles.closeBtn, { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' }]}
-            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-          >
-            <Ionicons name="close" size={20} color={colors.text} />
-          </TouchableOpacity>
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: Platform.OS === 'ios' ? 20 : 16, paddingBottom: 8 }}>
+          <T variant="display">Body fat</T>
+          <IconButton icon="close" label="Close" onPress={onClose} tone="card" size={36} />
         </View>
 
         <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 14 }}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
-          {/* Streamlined Mode Segmented Control */}
-          <View style={[styles.segmentedBar, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }]}>
-            <TouchableOpacity
-              style={[
-                styles.segmentItem,
-                scanMode === 'physique' && [styles.segmentActive, { backgroundColor: colors.surfaceElevated }],
-              ]}
-              onPress={() => {
-                Haptics.selectionAsync().catch(() => {});
-                setScanMode('physique');
-              }}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="body-outline"
-                size={16}
-                color={scanMode === 'physique' ? colors.primary : colors.textMuted}
-              />
-              <Text
-                style={[
-                  styles.segmentLabel,
-                  { color: scanMode === 'physique' ? colors.text : colors.textMuted, fontWeight: scanMode === 'physique' ? '700' : '500' },
-                ]}
-              >
-                Physique & Abs
-              </Text>
-            </TouchableOpacity>
+          <Segmented
+            options={[{ value: 'physique', label: 'Physique' }, { value: 'pinch', label: 'Skinfold' }]}
+            value={scanMode}
+            onChange={setScanMode}
+          />
 
-            <TouchableOpacity
-              style={[
-                styles.segmentItem,
-                scanMode === 'pinch' && [styles.segmentActive, { backgroundColor: colors.surfaceElevated }],
-              ]}
-              onPress={() => {
-                Haptics.selectionAsync().catch(() => {});
-                setScanMode('pinch');
-              }}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name="hand-left-outline"
-                size={16}
-                color={scanMode === 'pinch' ? colors.primary : colors.textMuted}
-              />
-              <Text
-                style={[
-                  styles.segmentLabel,
-                  { color: scanMode === 'pinch' ? colors.text : colors.textMuted, fontWeight: scanMode === 'pinch' ? '700' : '500' },
-                ]}
-              >
-                Skinfold Caliper
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Decluttered Camera / Photo Card */}
-          <View style={[styles.photoCard, { backgroundColor: colors.surfaceElevated, borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' }]}>
+          {/* Photo */}
+          <View style={{ backgroundColor: c.card, borderRadius: 22, padding: 16, gap: 14 }}>
             {photoUri ? (
-              <View style={styles.previewWrap}>
-                <Image source={{ uri: photoUri }} style={styles.previewImage} resizeMode="cover" />
-                <View style={styles.previewOverlay}>
-                  <View style={styles.scanBadge}>
-                    <Ionicons name="sparkles" size={13} color="#22c55e" />
-                    <Text style={styles.scanBadgeText}>Photo Ready</Text>
-                  </View>
-                  <TouchableOpacity
-                    style={styles.retakeBtn}
-                    onPress={() => setPhotoUri(null)}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="refresh" size={13} color="#ffffff" />
-                    <Text style={styles.retakeBtnText}>Change</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
+              <>
+                <Image source={{ uri: photoUri }} style={{ width: '100%', height: 270, borderRadius: 14, backgroundColor: c.fill }} resizeMode="cover" accessibilityLabel="Your photo" />
+                <Button label="Change photo" kind="secondary" compact onPress={() => setPhotoUri(null)} />
+              </>
             ) : (
-              <View style={styles.cameraPlaceholder}>
-                {/* Visual reticle / torso guide frame */}
-                <View style={styles.targetFrame}>
-                  <View style={[styles.targetCorner, styles.tl, { borderColor: colors.primary }]} />
-                  <View style={[styles.targetCorner, styles.tr, { borderColor: colors.primary }]} />
-                  <View style={[styles.targetCorner, styles.bl, { borderColor: colors.primary }]} />
-                  <View style={[styles.targetCorner, styles.br, { borderColor: colors.primary }]} />
-
-                  <View style={[styles.cameraIconCircle, { backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)' }]}>
-                    <Ionicons
-                      name={scanMode === 'pinch' ? 'hand-left-outline' : 'scan-outline'}
-                      size={28}
-                      color={colors.primary}
-                    />
+              <>
+                <View style={{ alignItems: 'center', gap: 10, paddingVertical: 14 }}>
+                  <View style={{ width: 52, height: 52, borderRadius: 17, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name={scanMode === 'pinch' ? 'hand-left-outline' : 'body-outline'} size={26} color={c.text} />
                   </View>
-                  <Text style={[styles.targetTitle, { color: colors.text }]}>
-                    {scanMode === 'pinch' ? 'Pinch Skinfold' : 'Capture Torso / Abs'}
-                  </Text>
-                  <Text style={[styles.targetSub, { color: colors.textMuted }]}>
-                    {scanMode === 'pinch'
-                      ? 'Pinch fold beside navel to evaluate subcutaneous thickness.'
-                      : 'Stand in good lighting to scan ab bricks, obliques & striations.'}
-                  </Text>
+                  <T variant="callout" tone="secondary" style={{ textAlign: 'center' }}>
+                    {scanMode === 'pinch' ? 'Pinch the skin beside your navel' : 'Your torso, in good light'}
+                  </T>
                 </View>
-
-                {/* Translucent Rounded Action Buttons */}
-                <View style={styles.pickButtonsRow}>
-                  <TouchableOpacity
-                    style={[styles.primaryActionBtn, { backgroundColor: colors.primary }]}
-                    onPress={() => handlePickImage(true)}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="camera" size={16} color="#000" />
-                    <Text style={styles.primaryActionText}>Camera</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[styles.secondaryActionBtn, { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)' }]}
-                    onPress={() => handlePickImage(false)}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="images-outline" size={16} color={colors.text} />
-                    <Text style={[styles.secondaryActionText, { color: colors.text }]}>Gallery</Text>
-                  </TouchableOpacity>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <Button label="Take photo" icon="camera" kind="secondary" onPress={() => handlePickImage(true)} style={{ flex: 1, height: 48, paddingHorizontal: 10 }} />
+                  <Button label="Choose" icon="images-outline" kind="secondary" onPress={() => handlePickImage(false)} style={{ flex: 1, height: 48, paddingHorizontal: 10 }} />
                 </View>
-              </View>
+              </>
             )}
           </View>
 
-          {/* Action Trigger Button */}
-          <TouchableOpacity
-            style={[
-              styles.scanTriggerBtn,
-              { backgroundColor: colors.primary },
-              isAnalyzing && { opacity: 0.7 },
-            ]}
-            onPress={handleAnalyze}
-            disabled={isAnalyzing}
-            activeOpacity={0.85}
-          >
-            {isAnalyzing ? (
-              <View style={styles.analyzingRow}>
-                <ActivityIndicator size="small" color="#000" />
-                <Text style={styles.scanTriggerText}>Scanning Abs & Definition...</Text>
-              </View>
-            ) : (
-              <View style={styles.analyzingRow}>
-                <Ionicons name="sparkles" size={17} color="#000000" />
-                <Text style={styles.scanTriggerText}>
-                  {photoUri ? 'Analyze Physique & Abs' : 'Calculate Body Fat %'}
-                </Text>
-              </View>
-            )}
-          </TouchableOpacity>
+          <Button label={isAnalyzing ? 'Estimating…' : 'Estimate body fat'} onPress={handleAnalyze} disabled={isAnalyzing} />
 
-          {/* Clean Results Display Card */}
+          {/* Result */}
           {analysisResult && (
-            <View style={[styles.resultsCard, { backgroundColor: colors.surfaceElevated, borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)' }]}>
-              {/* Header with big clean number & badge */}
-              <View style={styles.resultHeader}>
-                <View>
-                  <Text style={[styles.resultPreTitle, { color: colors.textMuted }]}>BODY FAT PERCENTAGE</Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 2 }}>
-                    <Text style={[styles.largeBfPercent, { color: colors.text }]}>
-                      {analysisResult.bodyFatPercent}
-                    </Text>
-                    <Text style={[styles.largeBfSymbol, { color: colors.primary }]}>%</Text>
+            <View style={{ backgroundColor: c.card, borderRadius: 22, padding: 18, gap: 16 }}>
+              <View style={{ gap: 2 }}>
+                <T variant="footnote" tone="secondary">Estimate</T>
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
+                  <T variant="large" num style={{ fontSize: 44, lineHeight: 50 }}>{analysisResult.bodyFatPercent}%</T>
+                  <T variant="headline" tone="secondary" style={{ flexShrink: 1, textAlign: 'right' }}>{analysisResult.category}</T>
+                </View>
+              </View>
+
+              <View style={{ height: 8, borderRadius: 4, backgroundColor: c.fill, overflow: 'hidden' }}>
+                <View style={{ height: '100%', borderRadius: 4, backgroundColor: c.accent, width: `${Math.min(100, Math.max(8, (analysisResult.bodyFatPercent / 35) * 100))}%` }} />
+              </View>
+
+              <View style={{ flexDirection: 'row' }}>
+                {([
+                  ['Lean', `${analysisResult.leanMassKg} kg`],
+                  ['Fat', `${analysisResult.fatMassKg} kg`],
+                  ['BMI', `${analysisResult.bmi}`],
+                ] as const).map(([label, value]) => (
+                  <View key={label} style={{ flex: 1, gap: 2 }}>
+                    <T variant="footnote" tone="secondary">{label}</T>
+                    <T variant="headline" num>{value}</T>
                   </View>
-                </View>
-
-                <View style={[styles.categoryBadge, { backgroundColor: isDark ? 'rgba(34,197,94,0.15)' : 'rgba(34,197,94,0.1)' }]}>
-                  <Ionicons name="shield-checkmark" size={14} color="#22c55e" />
-                  <Text style={styles.categoryBadgeText}>
-                    {analysisResult.category}
-                  </Text>
-                </View>
+                ))}
               </View>
 
-              {/* Minimalist Gauge Bar */}
-              <View style={[styles.gaugeTrack, { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' }]}>
-                <View
-                  style={[
-                    styles.gaugeFill,
-                    {
-                      width: `${Math.min(100, Math.max(8, (analysisResult.bodyFatPercent / 35) * 100))}%`,
-                      backgroundColor: colors.primary,
-                    },
-                  ]}
-                />
-              </View>
-
-              {/* Body Composition Pill Trio */}
-              <View style={styles.compositionTrio}>
-                <View style={[styles.compPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)' }]}>
-                  <Text style={[styles.compLabel, { color: colors.textMuted }]}>LEAN MASS</Text>
-                  <Text style={[styles.compValue, { color: colors.text }]}>{analysisResult.leanMassKg} kg</Text>
-                </View>
-                <View style={[styles.compPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)' }]}>
-                  <Text style={[styles.compLabel, { color: colors.textMuted }]}>FAT MASS</Text>
-                  <Text style={[styles.compValue, { color: colors.text }]}>{analysisResult.fatMassKg} kg</Text>
-                </View>
-                <View style={[styles.compPill, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)' }]}>
-                  <Text style={[styles.compLabel, { color: colors.textMuted }]}>BMI</Text>
-                  <Text style={[styles.compValue, { color: colors.text }]}>{analysisResult.bmi}</Text>
-                </View>
-              </View>
-
-              {/* 80% range, ab visibility, photo BMI and method comparison from the trained models */}
-              {(analysisResult.bodyFatRange || analysisResult.abs || analysisResult.photoBmi || analysisResult.methodValues) && (
-                <View style={styles.featuresSection}>
-                  <Text style={[styles.featuresSectionTitle, { color: colors.textMuted }]}>MODEL DETAILS</Text>
-                  <View style={styles.featuresList}>
-                    {analysisResult.bodyFatRange && (
-                      <View style={[styles.featureCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.02)' }]}>
-                        <Ionicons name="swap-horizontal-outline" size={15} color="#22c55e" style={{ marginTop: 1 }} />
-                        <Text style={[styles.featureCardText, { color: colors.text }]}>
-                          Likely range: {analysisResult.bodyFatRange[0]}–{analysisResult.bodyFatRange[1]}% (80% of people with your numbers)
-                        </Text>
-                      </View>
-                    )}
-                    {analysisResult.abs && (
-                      <View style={[styles.featureCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.02)' }]}>
-                        <Ionicons name="grid-outline" size={15} color="#38bdf8" style={{ marginTop: 1 }} />
-                        <Text style={[styles.featureCardText, { color: colors.text }]}>
-                          Abs: {analysisResult.abs.absVisibility} ({Math.round(analysisResult.abs.absVisibleProbability * 100)}% chance visible). Based on body fat, not read from the photo.
-                        </Text>
-                      </View>
-                    )}
-                    {analysisResult.photoBmi && (
-                      <View style={[styles.featureCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.02)' }]}>
-                        <Ionicons name="body-outline" size={15} color="#a78bfa" style={{ marginTop: 1 }} />
-                        <Text style={[styles.featureCardText, { color: colors.text }]}>
-                          Photo BMI: {analysisResult.photoBmi.bmi.toFixed(1)} (±{analysisResult.photoBmi.mae}){analysisResult.weightFromPhoto ? ' · used because no weight was given' : ' · cross-check only, your scale weight is used'}
-                        </Text>
-                      </View>
-                    )}
-                    {analysisResult.methodValues && (analysisResult.methodValues.usNavy != null || analysisResult.methodValues.rfm != null) && (
-                      <View style={[styles.featureCard, { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.02)' }]}>
-                        <Ionicons name="analytics-outline" size={15} color="#f59e0b" style={{ marginTop: 1 }} />
-                        <Text style={[styles.featureCardText, { color: colors.text }]}>
-                          Other formulas (comparison only): {[
-                            analysisResult.methodValues.usNavy != null ? `US Navy ${analysisResult.methodValues.usNavy}% (reads ~5 pts lower than DXA)` : null,
-                            analysisResult.methodValues.rfm != null ? `RFM ${analysisResult.methodValues.rfm}%` : null,
-                          ].filter(Boolean).join(' · ')}
-                        </Text>
-                      </View>
-                    )}
-                  </View>
+              {detailLines.length > 0 && (
+                <View style={{ gap: 8 }}>
+                  {detailLines.map((line, i) => (
+                    <T key={i} variant="callout" tone="secondary">{line}</T>
+                  ))}
                 </View>
               )}
 
-              {/* Detected Abs & Physique Highlights */}
-              {analysisResult.visualFeatures && analysisResult.visualFeatures.length > 0 && (
-                <View style={styles.featuresSection}>
-                  <Text style={[styles.featuresSectionTitle, { color: colors.textMuted }]}>
-                    NOTES
-                  </Text>
-                  <View style={styles.featuresList}>
-                    {analysisResult.visualFeatures.map((feat, i) => {
-                      const isAb = feat.toLowerCase().includes('ab');
-                      const isVasc = feat.toLowerCase().includes('vascularity');
-                      const isOblique = feat.toLowerCase().includes('oblique') || feat.toLowerCase().includes('serratus');
-                      
-                      const iconName = isAb ? 'grid-outline' : isVasc ? 'flash-outline' : isOblique ? 'fitness-outline' : 'checkmark-circle-outline';
-                      const iconColor = isAb ? '#38bdf8' : isVasc ? '#f59e0b' : '#22c55e';
-
-                      return (
-                        <View
-                          key={i}
-                          style={[
-                            styles.featureCard,
-                            { backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.02)' },
-                          ]}
-                        >
-                          <Ionicons name={iconName} size={15} color={iconColor} style={{ marginTop: 1 }} />
-                          <Text style={[styles.featureCardText, { color: colors.text }]}>
-                            {feat}
-                          </Text>
-                        </View>
-                      );
-                    })}
-                  </View>
-                </View>
-              )}
-
-              <Text style={[styles.methodNote, { color: colors.textMuted }]}>
-                {analysisResult.evaluationMethod} · Logged to Profile
-              </Text>
+              <T variant="footnote" tone="tertiary">{analysisResult.evaluationMethod} · Saved</T>
             </View>
           )}
 
-          {/* Decluttered Collapsible Calibration Accordion */}
-          <View style={[styles.accordionCard, { backgroundColor: colors.surfaceElevated, borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' }]}>
-            <TouchableOpacity
-              style={styles.accordionHeader}
-              onPress={() => {
-                Haptics.selectionAsync().catch(() => {});
-                setShowAdvanced(!showAdvanced);
-              }}
-              activeOpacity={0.7}
+          {/* Details */}
+          <View style={{ backgroundColor: c.card, borderRadius: 22, overflow: 'hidden' }}>
+            <Press
+              accessibilityRole="button"
+              accessibilityLabel="Details"
+              accessibilityState={{ expanded: showAdvanced }}
+              scaleTo={1}
+              onPress={() => { haptic.select(); setShowAdvanced(!showAdvanced); }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16 }}
             >
-              <View style={styles.accordionTitleRow}>
-                <Ionicons name="options-outline" size={16} color={colors.primary} />
-                <Text style={[styles.accordionTitle, { color: colors.text }]}>Biometrics & Calibration</Text>
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={[styles.accordionSummary, { color: colors.textMuted }]}>
-                  {Math.round(profile.age || 26)}y · {isUS ? `${Math.round((profile.weightKg || 70) * 2.20462)}lbs` : `${Math.round(profile.weightKg || 70)}kg`} · {athleticLevel}
-                </Text>
-                <Ionicons
-                  name={showAdvanced ? 'chevron-up' : 'chevron-down'}
-                  size={14}
-                  color={colors.textMuted}
-                />
-              </View>
-            </TouchableOpacity>
+              <T variant="headline" style={{ flex: 1 }}>Details</T>
+              <T variant="callout" tone="tertiary" num>
+                {Math.round(profile.age || 26)} y · {isUS ? `${Math.round((profile.weightKg || 70) * 2.20462)} lb` : `${Math.round(profile.weightKg || 70)} kg`}
+              </T>
+              <Ionicons name={showAdvanced ? 'chevron-up' : 'chevron-down'} size={18} color={c.text3} />
+            </Press>
 
             {showAdvanced && (
-              <View style={styles.accordionContent}>
-                {/* Athletic Training Level Pills */}
-                <View style={{ marginTop: 4 }}>
-                  <Text style={[styles.fieldLabel, { color: colors.textMuted }]}>TRAINING BACKGROUND</Text>
-                  <View style={styles.athleticPillsRow}>
-                    {(
-                      [
-                        { key: 'beginner', label: 'Beginner' },
-                        { key: 'intermediate', label: 'Intermediate' },
-                        { key: 'athletic', label: 'Athletic' },
-                        { key: 'bodybuilder', label: 'Bodybuilder' },
-                      ] as const
-                    ).map((lvl) => {
-                      const isSelected = athleticLevel === lvl.key;
-                      return (
-                        <TouchableOpacity
-                          key={lvl.key}
-                          style={[
-                            styles.athleticPill,
-                            {
-                              backgroundColor: isSelected ? colors.primary : isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)',
-                            },
-                          ]}
-                          onPress={() => {
-                            Haptics.selectionAsync().catch(() => {});
-                            setAthleticLevel(lvl.key);
-                          }}
-                          activeOpacity={0.7}
-                        >
-                          <Text
-                            style={[
-                              styles.athleticPillText,
-                              {
-                                color: isSelected ? '#000000' : colors.text,
-                                fontWeight: isSelected ? '700' : '500',
-                              },
-                            ]}
-                          >
-                            {lvl.label}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
+              <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 18 }}>
+                <View style={{ gap: 8 }}>
+                  <T variant="callout" weight="semibold">Training</T>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    {LEVELS.map(lvl => (
+                      <Choice key={lvl.key} label={lvl.label} selected={athleticLevel === lvl.key} onPress={() => setAthleticLevel(lvl.key)} />
+                    ))}
                   </View>
                 </View>
 
-                {/* Optional Tape Circumferences Switch */}
-                <TouchableOpacity
-                  style={[styles.tapeToggleRow, { borderTopColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)' }]}
-                  onPress={() => {
-                    Haptics.selectionAsync().catch(() => {});
-                    setIncludeCircumferences(!includeCircumferences);
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Ionicons name="resize-outline" size={15} color={includeCircumferences ? colors.primary : colors.textMuted} />
-                    <Text style={[styles.fieldLabel, { color: colors.text, marginBottom: 0 }]}>
-                      Add Waist & Neck Tape Measure
-                    </Text>
-                  </View>
-                  <Text style={[styles.tapeToggleState, { color: includeCircumferences ? colors.primary : colors.textMuted }]}>
-                    {includeCircumferences ? 'ON' : 'OFF'}
-                  </Text>
-                </TouchableOpacity>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <T variant="callout" weight="semibold" style={{ flex: 1 }}>Tape measurements</T>
+                  <Toggle label="Tape measurements" value={includeCircumferences} onChange={setIncludeCircumferences} />
+                </View>
 
                 {includeCircumferences && (
-                  <View style={styles.tapeInputsRow}>
-                    <View style={styles.tapeInputCol}>
-                      <Text style={[styles.fieldLabel, { color: colors.textMuted }]}>WAIST</Text>
-                      <View style={[styles.tapeInputBox, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)' }]}>
-                        <TextInput
-                          style={[styles.tapeInput, { color: colors.text }]}
-                          value={waistInput}
-                          onChangeText={setWaistInput}
-                          keyboardType="decimal-pad"
-                          placeholder={isUS ? '32' : '81'}
-                          placeholderTextColor={colors.textMuted}
-                        />
-                        <Text style={[styles.tapeUnit, { color: colors.textMuted }]}>{isUS ? 'in' : 'cm'}</Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.tapeInputCol}>
-                      <Text style={[styles.fieldLabel, { color: colors.textMuted }]}>NECK</Text>
-                      <View style={[styles.tapeInputBox, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)' }]}>
-                        <TextInput
-                          style={[styles.tapeInput, { color: colors.text }]}
-                          value={neckInput}
-                          onChangeText={setNeckInput}
-                          keyboardType="decimal-pad"
-                          placeholder={isUS ? '15.5' : '39'}
-                          placeholderTextColor={colors.textMuted}
-                        />
-                        <Text style={[styles.tapeUnit, { color: colors.textMuted }]}>{isUS ? 'in' : 'cm'}</Text>
-                      </View>
-                    </View>
-
-                    {profile.gender === 'female' && (
-                      <View style={styles.tapeInputCol}>
-                        <Text style={[styles.fieldLabel, { color: colors.textMuted }]}>HIPS</Text>
-                        <View style={[styles.tapeInputBox, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)' }]}>
-                          <TextInput
-                            style={[styles.tapeInput, { color: colors.text }]}
-                            value={hipInput}
-                            onChangeText={setHipInput}
-                            keyboardType="decimal-pad"
-                            placeholder={isUS ? '38' : '96'}
-                            placeholderTextColor={colors.textMuted}
-                          />
-                          <Text style={[styles.tapeUnit, { color: colors.textMuted }]}>{isUS ? 'in' : 'cm'}</Text>
-                        </View>
-                      </View>
-                    )}
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {tapeField('Waist', waistInput, setWaistInput, isUS ? '32' : '81')}
+                    {tapeField('Neck', neckInput, setNeckInput, isUS ? '15.5' : '39')}
+                    {profile.gender === 'female' && tapeField('Hips', hipInput, setHipInput, isUS ? '38' : '96')}
                   </View>
                 )}
               </View>
@@ -648,400 +356,3 @@ export function BodyFatScannerModal({
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'ios' ? 20 : 16,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-  },
-  headerLeft: {
-    flex: 1,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: -0.3,
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    fontWeight: '500',
-    marginTop: 2,
-  },
-  closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: 12,
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: 16,
-    paddingBottom: 40,
-    gap: 14,
-  },
-  segmentedBar: {
-    flexDirection: 'row',
-    marginHorizontal: -16,
-    borderRadius: 12,
-    paddingVertical: 0,
-    paddingHorizontal: 0,
-    overflow: 'hidden',
-  },
-  segmentItem: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 9,
-    borderRadius: 12,
-  },
-  segmentActive: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  segmentLabel: {
-    fontSize: 13,
-  },
-  photoCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    overflow: 'hidden',
-    minHeight: 220,
-  },
-  previewWrap: {
-    width: '100%',
-    height: 270,
-    position: 'relative',
-  },
-  previewImage: {
-    width: '100%',
-    height: '100%',
-  },
-  previewOverlay: {
-    position: 'absolute',
-    top: 12,
-    left: 12,
-    right: 12,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  scanBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(0,0,0,0.65)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 16,
-  },
-  scanBadgeText: {
-    color: '#ffffff',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  retakeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(0,0,0,0.65)',
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-    borderRadius: 16,
-  },
-  retakeBtnText: {
-    color: '#ffffff',
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  cameraPlaceholder: {
-    alignItems: 'center',
-    padding: 22,
-  },
-  targetFrame: {
-    width: '100%',
-    maxWidth: 280,
-    aspectRatio: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    marginVertical: 6,
-  },
-  targetCorner: {
-    position: 'absolute',
-    width: 14,
-    height: 14,
-  },
-  tl: { top: 0, left: 0, borderTopWidth: 2, borderLeftWidth: 2, borderTopLeftRadius: 4 },
-  tr: { top: 0, right: 0, borderTopWidth: 2, borderRightWidth: 2, borderTopRightRadius: 4 },
-  bl: { bottom: 0, left: 0, borderBottomWidth: 2, borderLeftWidth: 2, borderBottomLeftRadius: 4 },
-  br: { bottom: 0, right: 0, borderBottomWidth: 2, borderRightWidth: 2, borderBottomRightRadius: 4 },
-  cameraIconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-  },
-  targetTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  targetSub: {
-    fontSize: 11.5,
-    textAlign: 'center',
-    marginTop: 4,
-    maxWidth: 240,
-    lineHeight: 16,
-  },
-  pickButtonsRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 18,
-    width: '100%',
-    maxWidth: 280,
-  },
-  primaryActionBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 12,
-  },
-  primaryActionText: {
-    color: '#000000',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  secondaryActionBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 12,
-  },
-  secondaryActionText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  scanTriggerBtn: {
-    paddingVertical: 13,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  analyzingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  scanTriggerText: {
-    color: '#000000',
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  resultsCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 16,
-    gap: 14,
-  },
-  resultHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  resultPreTitle: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
-  largeBfPercent: {
-    fontSize: 34,
-    fontWeight: '900',
-    lineHeight: 38,
-  },
-  largeBfSymbol: {
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  categoryBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
-  },
-  categoryBadgeText: {
-    color: '#22c55e',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  gaugeTrack: {
-    height: 6,
-    borderRadius: 3,
-    overflow: 'hidden',
-  },
-  gaugeFill: {
-    height: '100%',
-    borderRadius: 3,
-  },
-  compositionTrio: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  compPill: {
-    flex: 1,
-    paddingVertical: 9,
-    paddingHorizontal: 6,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
-  compLabel: {
-    fontSize: 9.5,
-    fontWeight: '700',
-    letterSpacing: 0.3,
-  },
-  compValue: {
-    fontSize: 13,
-    fontWeight: '800',
-    marginTop: 3,
-  },
-  featuresSection: {
-    gap: 8,
-    paddingTop: 4,
-  },
-  featuresSectionTitle: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
-  featuresList: {
-    gap: 6,
-  },
-  featureCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 10,
-  },
-  featureCardText: {
-    fontSize: 12,
-    fontWeight: '500',
-    flex: 1,
-    lineHeight: 17,
-  },
-  methodNote: {
-    fontSize: 10.5,
-    textAlign: 'center',
-  },
-  accordionCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  accordionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 14,
-  },
-  accordionTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  accordionTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  accordionSummary: {
-    fontSize: 11,
-    fontWeight: '500',
-  },
-  accordionContent: {
-    paddingHorizontal: 14,
-    paddingBottom: 14,
-    gap: 12,
-  },
-  fieldLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    marginBottom: 6,
-  },
-  athleticPillsRow: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  athleticPill: {
-    flex: 1,
-    paddingVertical: 7,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  athleticPillText: {
-    fontSize: 11,
-  },
-  tapeToggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderTopWidth: 1,
-    paddingTop: 10,
-  },
-  tapeToggleState: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  tapeInputsRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  tapeInputCol: {
-    flex: 1,
-  },
-  tapeInputBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-  },
-  tapeInput: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '700',
-    padding: 0,
-  },
-  tapeUnit: {
-    fontSize: 11,
-    fontWeight: '600',
-    marginLeft: 2,
-  },
-});

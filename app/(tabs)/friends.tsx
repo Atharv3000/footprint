@@ -6,10 +6,11 @@ import { useAuth } from '@/constants/AuthContext';
 import { useCoach } from '@/constants/coach/CoachContext';
 import { loadCheers, localDate, saveCheer } from '@/constants/coach/store';
 import {
-  getOrCreateMyUsername, loadFriendRequests, loadFriends, loadGroups, sendFriendRequest,
+  DEFAULT_COMMUNITY_USERS, getOrCreateMyUsername, loadFriendAllTime, loadFriendRequests, loadFriends, loadGroups, loadMutualFriends, removeFriend, sendFriendRequest, syncMyAllTime,
   type FriendRequest, type FriendUser, type SocialGroup,
 } from '@/constants/socialEngine';
 import { useScreenInsets } from '@/constants/useScreenInsets';
+import { isStarter } from '@/constants/coach/starter';
 import { friendLine, groupMembers, groupProgress, myWeeklySteps } from '@/components/coach/social';
 import { Avatar, Button, GoalBar, haptic, overGreen, Press, SectionTitle, Sheet, T, useCoachColors } from '@/components/coach/ui';
 import { GroupPhoto } from '@/components/coach/GroupPhoto';
@@ -25,6 +26,33 @@ export default function FriendsScreen() {
   const [cheers, setCheers] = useState<Record<string, string>>({});
   const [me, setMe] = useState('');
   const [invite, setInvite] = useState(false);
+  const [preview, setPreview] = useState<FriendUser | null>(null);
+  const [mutual, setMutual] = useState<string[]>([]);
+  const [allTime, setAllTime] = useState<{ totalSteps: number; totalDistanceM: number; totalWalks: number } | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const imperial = profile.unitSystem === 'us_customary';
+
+  // what the preview adds: who you both know, and their all-time totals
+  useEffect(() => {
+    setMutual([]); setAllTime(null); setRemoving(false);
+    if (!user || !preview) return;
+    let live = true;
+    const sample = DEFAULT_COMMUNITY_USERS.find(u => u.username === preview.username);
+    const f = { ...preview, totalSteps: preview.totalSteps ?? sample?.totalSteps, totalDistanceM: preview.totalDistanceM ?? sample?.totalDistanceM, totalWalks: preview.totalWalks ?? sample?.totalWalks };
+    setAllTime(f.totalSteps || f.totalWalks ? { totalSteps: f.totalSteps || 0, totalDistanceM: f.totalDistanceM || 0, totalWalks: f.totalWalks || 0 } : null);
+    // friends you share a group with count until the server answers
+    setMutual(friends.filter(o => o.username !== f.username && groups.some(g => g.memberUsernames.includes(f.username) && g.memberUsernames.includes(o.username))).map(o => o.username));
+    loadMutualFriends(user.id, f.username).then(list => { if (live && list.length) setMutual(list.filter(u => friends.some(o => o.username === u))); }).catch(() => {});
+    loadFriendAllTime(user.id, f.username).then(t => { if (live && t) setAllTime(t); }).catch(() => {});
+    return () => { live = false; };
+  }, [preview?.username, user]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // share my own all-time totals (sample walks left out), so friends see them in their preview of me
+  useEffect(() => {
+    if (!user) return;
+    const real = history.walks.filter(w => !isStarter(w.id));
+    if (real.length) syncMyAllTime(user.id, { steps: real.reduce((t, w) => t + (w.steps || 0), 0), distanceM: real.reduce((t, w) => t + (w.distanceMeters || 0), 0), walks: real.length });
+  }, [user, history.walks]);
 
   const load = useCallback(() => {
     if (!user) return;
@@ -99,14 +127,17 @@ export default function FriendsScreen() {
         const big = (f.dailySteps ?? 0) >= 7000;
         return (
           <View key={f.username} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.card, borderRadius: 20, padding: 14 }}>
-            <View>
-              <Avatar name={f.displayName} color={f.avatarColor} size={46} />
-              {f.isWalkingNow && <View style={{ position: 'absolute', right: -1, bottom: -1, width: 15, height: 15, borderRadius: 8, backgroundColor: c.accent, borderWidth: 3, borderColor: c.card }} />}
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <T variant="headline">{f.displayName}</T>
-              <T variant="footnote" tone="secondary" num numberOfLines={1}>{friendLine(f)}</T>
-            </View>
+            <Press onPress={() => { haptic.select(); setPreview(f); }} accessibilityRole="button" accessibilityLabel={`See ${f.displayName}`} scaleTo={0.98}
+              style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View>
+                <Avatar name={f.displayName} color={f.avatarColor} uri={f.avatarUrl} size={46} />
+                {f.isWalkingNow && <View style={{ position: 'absolute', right: -1, bottom: -1, width: 15, height: 15, borderRadius: 8, backgroundColor: c.accent, borderWidth: 3, borderColor: c.card }} />}
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <T variant="headline" numberOfLines={1}>{f.displayName}</T>
+                <T variant="footnote" tone="secondary" num numberOfLines={1}>{friendLine(f)}</T>
+              </View>
+            </Press>
             <Press onPress={() => cheer(f)} disabled={cheered} accessibilityRole="button" accessibilityLabel={cheered ? `Cheered ${f.displayName}` : `Cheer ${f.displayName}`}
               style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: big && !cheered ? c.text : c.fill }}>
               <Ionicons name={cheered ? 'checkmark' : big ? 'sparkles' : 'hand-left'} size={19} color={big && !cheered ? c.bg : cheered ? c.text3 : c.text} />
@@ -126,6 +157,81 @@ export default function FriendsScreen() {
         </View>
         <Ionicons name="chevron-forward" size={18} color={c.text3} />
       </Press>
+
+      <Sheet visible={!!preview} onClose={() => setPreview(null)}>
+        {preview && (() => {
+          const f = preview;
+          const cheered = cheers[f.username] === today;
+          const ahead = f.weeklySteps - mySteps;
+          return (
+            <View style={{ alignItems: 'center', gap: 4, paddingTop: 4 }}>
+              <Avatar name={f.displayName} color={f.avatarColor} uri={f.avatarUrl} size={88} />
+              <T variant="title" numberOfLines={1} style={{ marginTop: 8 }}>{f.displayName}</T>
+              <T variant="callout" tone="secondary" numberOfLines={1}>@{f.username}</T>
+              <T variant="footnote" tone={f.isWalkingNow ? 'accent' : 'tertiary'} weight={f.isWalkingNow ? 'semibold' : undefined} numberOfLines={1}>{friendLine(f)}</T>
+              <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch', marginTop: 14 }}>
+                {[
+                  ['Today', (f.dailySteps ?? 0).toLocaleString(), 'steps'],
+                  ['This week', f.weeklySteps.toLocaleString(), 'steps'],
+                ].map(([label, value, unit]) => (
+                  <View key={label} style={{ flex: 1, backgroundColor: c.fill, borderRadius: 16, padding: 12, gap: 2 }}>
+                    <T variant="footnote" tone="secondary" numberOfLines={1}>{label}</T>
+                    <T variant="headline" num numberOfLines={1}>{value}</T>
+                    <T variant="footnote" tone="tertiary" numberOfLines={1}>{unit}</T>
+                  </View>
+                ))}
+              </View>
+              <T variant="footnote" tone="secondary" num style={{ marginTop: 10 }}>
+                {ahead === 0 ? 'Level with you this week' : `${Math.abs(ahead).toLocaleString()} steps ${ahead > 0 ? 'ahead of' : 'behind'} you this week`}
+              </T>
+              <View style={{ alignSelf: 'stretch', marginTop: 16, gap: 8 }}>
+                <T variant="footnote" tone="secondary" weight="semibold">All time</T>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {([
+                    allTime ? ['Steps', allTime.totalSteps >= 10000 ? `${Math.round(allTime.totalSteps / 1000).toLocaleString()}k` : allTime.totalSteps.toLocaleString()] : null,
+                    allTime && allTime.totalDistanceM ? ['Distance', `${Math.round(allTime.totalDistanceM / (imperial ? 1609.34 : 1000)).toLocaleString()} ${imperial ? 'mi' : 'km'}`] : null,
+                    allTime && allTime.totalWalks ? ['Walks', allTime.totalWalks.toLocaleString()] : null,
+                    ['Workouts', String(f.totalWorkouts ?? 0)],
+                  ].filter(Boolean) as [string, string][]).map(([label, value]) => (
+                    <View key={label} style={{ flex: 1, backgroundColor: c.fill, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 10, gap: 2 }}>
+                      <T variant="footnote" tone="secondary" numberOfLines={1}>{label}</T>
+                      <T variant="headline" num numberOfLines={1}>{value}</T>
+                    </View>
+                  ))}
+                </View>
+              </View>
+              {mutual.length > 0 && (
+                <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}>
+                  <View style={{ flexDirection: 'row' }}>
+                    {mutual.slice(0, 4).map((u, i) => {
+                      const o = friends.find(x => x.username === u);
+                      return <View key={u} style={{ marginLeft: i ? -8 : 0, borderRadius: 16, borderWidth: 2, borderColor: c.card }}><Avatar name={o?.displayName || u} color={o?.avatarColor} uri={o?.avatarUrl} size={28} /></View>;
+                    })}
+                  </View>
+                  <T variant="footnote" tone="secondary" numberOfLines={1} style={{ flex: 1 }}>
+                    {mutual.length === 1 ? `Friends with ${friends.find(x => x.username === mutual[0])?.displayName || `@${mutual[0]}`} too` : `${mutual.length} mutual friends`}
+                  </T>
+                </View>
+              )}
+              <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch', marginTop: 14 }}>
+                <Button label={cheered ? 'Cheered' : 'Send a cheer'} icon={cheered ? 'checkmark' : 'heart'} disabled={cheered} onPress={() => cheer(f)} style={{ flex: 1 }} />
+                {f.isWalkingNow && <Button label="See on map" icon="map" kind="secondary" onPress={() => { setPreview(null); router.push('/explore'); }} style={{ flex: 1 }} />}
+              </View>
+              <Press accessibilityRole="button" accessibilityLabel={removing ? `Confirm unfriending ${f.displayName}` : `Unfriend ${f.displayName}`} hitSlop={6}
+                onPress={async () => {
+                  if (!removing) { haptic.select(); setRemoving(true); return; }
+                  if (!user) return;
+                  await removeFriend(user.id, f.username);
+                  setPreview(null);
+                  load();
+                }}
+                style={{ height: 44, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginTop: 4 }}>
+                <T variant="callout" weight="semibold" tone="danger">{removing ? 'Tap again to unfriend' : 'Unfriend'}</T>
+              </Press>
+            </View>
+          );
+        })()}
+      </Sheet>
 
       <InviteSheet visible={invite} onClose={() => { setInvite(false); load(); }} username={me} userId={user?.id} myName={profile.name} />
     </ScrollView>
@@ -196,7 +302,7 @@ function GroupCard({ group, friends, me, myName, myAvatar, mySteps, myTodaySteps
         </View>
       </View>
       <View style={{ gap: 6 }}>
-        <GoalBar pct={p.pct} />
+        <GoalBar pct={p.pct} split />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <T variant="footnote" tone="secondary" num numberOfLines={1} style={{ flex: 1 }}>{p.line}</T>
           <T variant="footnote" weight="semibold" num color={p.pct > 1 ? overGreen(c) : undefined}>{Math.round(p.pct * 100)}%</T>

@@ -35,6 +35,8 @@ export interface PlanSettings {
   equipment?: 'none' | 'dumbbells' | 'gym';
   /** How long they've done strength training. Missing: worked out from `level`. */
   experience?: 'new' | 'under1' | 'oneToThree' | 'threePlus';
+  /** Glasses of water a day. Missing: 8. */
+  waterGoal?: number;
   /** Daily step target. */
   stepGoal?: number;
   /** Target weight in kg, if the person set one. */

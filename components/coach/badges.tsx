@@ -61,10 +61,10 @@ export function useBadges(): { sets: BadgeSet[]; earned: number; total: number; 
     const streak = settings ? bestStreak(settings, history, today ?? localDate()) : 0;
     const du = us ? 'mi' : 'km';
     const defs: (Omit<BadgeSet, 'badges' | 'level' | 'next'> & { steps: number[] })[] = [
-      { key: 'walks', title: 'Walks', short: 'Walks', icon: 'walk', color: '#65a30d', unit: n => (n === 1 ? 'First walk' : `${n} walks`), value: walks.length, steps: [1, 5, 10, 25, 50, 100, 250] },
+      { key: 'walks', title: 'Walks', short: 'Walks', icon: 'walk', color: '#65a30d', unit: n => (n === 1 ? 'First walk' : `${n} walks`), value: walks.length, steps: [1, 5, 10, 25, 50, 100] },
       { key: 'streak', title: 'Days in a row', short: 'Streak', icon: 'flame', color: '#f97316', unit: n => `${n} days in a row`, value: streak, steps: [3, 7, 14, 30, 60, 100] },
       { key: 'steps', title: 'Steps walked', short: 'Steps', icon: 'footsteps', color: '#0ea5e9', unit: n => `${shortNum(n)} steps`, value: steps, steps: [10000, 50000, 100000, 250000, 500000, 1000000] },
-      { key: 'strength', title: 'Strength', short: 'Strength', icon: 'barbell', color: '#8b5cf6', unit: n => (n === 1 ? 'First session' : `${n} sessions`), value: sessions, steps: [1, 5, 10, 25, 50] },
+      { key: 'strength', title: 'Strength', short: 'Strength', icon: 'barbell', color: '#8b5cf6', unit: n => (n === 1 ? 'First session' : `${n} sessions`), value: sessions, steps: [1, 5, 10, 25, 50, 100] },
       { key: 'distance', title: 'Distance', short: 'Distance', icon: 'navigate', color: '#e11d48', unit: n => `${n} ${du}`, value: dist, steps: us ? [3, 15, 30, 60, 150, 300] : [5, 25, 50, 100, 250, 500] },
     ];
     return defs.map(d => {
@@ -125,8 +125,8 @@ const sparkle = (x: number, y: number, r: number) =>
 /** Rim metals, from the first rungs up: bronze, silver, gold. */
 const METAL = {
   bronze: ['#f3c29b', '#a7643a'],
-  silver: ['#ffffff', '#9ba7b4'],
-  gold: ['#fff0a8', '#d39b16'],
+  silver: ['#eef1f4', '#9ba7b4'],
+  gold: ['#f6dc8a', '#cf9a1c'],
 } as const;
 
 function tint(hex: string, t: number, to = '#ffffff'): string {
@@ -176,7 +176,7 @@ export function Medal({ set, badge, size = 56, isNext }: { set: Pick<BadgeSet, '
           )}
           {rank >= 4 && (
             <RadialGradient id={`${gid}g`} cx="50" cy="50" r="50" gradientUnits="userSpaceOnUse">
-              <Stop offset="0.55" stopColor={METAL.gold[0]} stopOpacity={0.55} />
+              <Stop offset="0.55" stopColor={METAL.gold[0]} stopOpacity={0.28} />
               <Stop offset="1" stopColor={METAL.gold[0]} stopOpacity={0} />
             </RadialGradient>
           )}
@@ -195,16 +195,15 @@ export function Medal({ set, badge, size = 56, isNext }: { set: Pick<BadgeSet, '
               // cut-gem face: lines from the centre to each corner, the top facets lit
               <>
                 {scaled(face).map(([x, y], i) => (
-                  <Line key={i} x1={50 + (x - 50) * 0.55} y1={50 + (y - 50) * 0.55} x2={x} y2={y} stroke="#ffffff" strokeOpacity={0.3} strokeWidth={1.4} />
+                  <Line key={i} x1={50 + (x - 50) * 0.55} y1={50 + (y - 50) * 0.55} x2={x} y2={y} stroke="#ffffff" strokeOpacity={0.16} strokeWidth={1.4} />
                 ))}
-                <Polygon points={hexPoints(face * 0.55)} fill="none" stroke="#ffffff" strokeOpacity={0.3} strokeWidth={1.4} strokeLinejoin="round" />
-                <Polygon points={`50,50 ${scaled(face).slice(5).concat(scaled(face).slice(0, 2)).map(p => p.join(',')).join(' ')}`} fill="#ffffff" fillOpacity={0.14} />
+                <Polygon points={hexPoints(face * 0.55)} fill="none" stroke="#ffffff" strokeOpacity={0.16} strokeWidth={1.4} strokeLinejoin="round" />
+                <Polygon points={`50,50 ${scaled(face).slice(5).concat(scaled(face).slice(0, 2)).map(p => p.join(',')).join(' ')}`} fill="#ffffff" fillOpacity={0.07} />
               </>
             ) : (
-              <Polygon points={hexPoints(face * 0.78)} fill="none" stroke="#ffffff" strokeOpacity={0.35} strokeWidth={2.5} strokeLinejoin="round" />
+              <Polygon points={hexPoints(face * 0.78)} fill="none" stroke="#ffffff" strokeOpacity={0.2} strokeWidth={2.5} strokeLinejoin="round" />
             )}
-            {rank >= 3 && <Path d={sparkle(80, 17, rank >= 4 ? 8 : 6)} fill="#ffffff" />}
-            {rank >= 4 && <Path d={sparkle(19, 80, 5)} fill="#ffffff" fillOpacity={0.9} />}
+            {rank >= 3 && <Path d={sparkle(80, 17, rank >= 4 ? 6 : 5)} fill="#ffffff" fillOpacity={0.7} />}
           </>
         ) : (
           <>

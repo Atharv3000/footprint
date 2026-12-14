@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 import { Ionicons } from '@expo/vector-icons';
 import type { WeekDayState } from '@/constants/coach/plan';
@@ -42,13 +42,14 @@ export function Bars({ values, labels, goal, height = 140, highlightLast = true 
 }
 
 /** A small line chart for weight, with the latest point marked. */
-export function Sparkline({ values, height = 90, area }: { values: number[]; height?: number; area?: boolean }) {
+export function Sparkline({ values, height = 90, area, color, dot = 5 }: { values: number[]; height?: number; area?: boolean; color?: string; dot?: number }) {
   const c = useCoachColors();
   const [w, setW] = React.useState(0);
   if (values.length < 2) return null;
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = Math.max(0.5, max - min);
+  const ink = color ?? c.accent;
   const pts = values.map((v, i) => [(i / (values.length - 1)) * (w - 12) + 6, 8 + (1 - (v - min) / span) * (height - 16)]);
   const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
   const last = pts[pts.length - 1];
@@ -56,9 +57,9 @@ export function Sparkline({ values, height = 90, area }: { values: number[]; hei
     <View style={{ height }} onLayout={e => setW(e.nativeEvent.layout.width)}>
       {w > 0 && (
         <Svg width={w} height={height}>
-          {area && <Path d={`${d} L${last[0].toFixed(1)} ${height} L${pts[0][0].toFixed(1)} ${height}Z`} fill={c.accentSoft} />}
-          <Path d={d} stroke={c.accent} strokeWidth={2.5} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-          <Circle cx={last[0]} cy={last[1]} r={5} fill={c.accent} stroke={c.card} strokeWidth={2} />
+          {area && <Path d={`${d} L${last[0].toFixed(1)} ${height} L${pts[0][0].toFixed(1)} ${height}Z`} fill={color ? c.fill : c.accentSoft} />}
+          <Path d={d} stroke={ink} strokeWidth={2.5} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+          <Circle cx={last[0]} cy={last[1]} r={dot} fill={ink} stroke={c.card} strokeWidth={2} />
         </Svg>
       )}
     </View>
@@ -67,31 +68,100 @@ export function Sparkline({ values, height = 90, area }: { values: number[]; hei
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-/** The week as seven circles. Missed days are left empty, never crossed out. */
-export function WeekDots({ days }: { days: { state: WeekDayState; date: string; plan?: { doneCount: number; total: number } }[] }) {
+/** The week as seven circles. Each holds a small icon for every planned thing: coloured when done, grey when not. */
+const TASK_ICON: Record<string, keyof typeof Ionicons.glyphMap> = { walk: 'walk', strength: 'barbell', stretch: 'body', habit: 'leaf' };
+const RING = 2 * Math.PI * 19.75;
+type DotTask = { kind: string; done: boolean; optional?: boolean };
+export function WeekDots({ days }: { days: { state: WeekDayState; date: string; plan?: { doneCount: number; total: number; tasks?: DotTask[] } }[] }) {
   const c = useCoachColors();
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
       {days.map((d, i) => {
-        const base = { width: 38, height: 38, borderRadius: 19, alignItems: 'center' as const, justifyContent: 'center' as const };
-        let style: object = { borderWidth: 2, borderColor: c.fillStrong, borderStyle: 'dashed' };
+        const base = { width: 36, height: 36, borderRadius: 18, alignItems: 'center' as const, justifyContent: 'center' as const };
+        const tasks = (d.plan?.tasks ?? []).filter(x => !x.optional).slice(0, 4);
+        const done = d.state === 'done';
+        let style: object = { backgroundColor: c.fill };
         let icon: React.ReactNode = null;
-        if (d.state === 'done') { style = { backgroundColor: c.accent }; icon = <Ionicons name="checkmark" size={20} color={c.onAccent} />; }
-        else if (d.state === 'partial') {
-          style = { backgroundColor: c.card, borderWidth: 2, borderColor: c.accent };
-          icon = d.plan && d.plan.total ? <T variant="footnote" weight="bold" tone="accent" num style={{ fontSize: 12 }}>{d.plan.doneCount}/{d.plan.total}</T> : <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.accent }} />;
-        }
-        else if (d.state === 'rest') { style = { backgroundColor: c.fill }; icon = <Ionicons name="moon" size={14} color={c.text3} />; }
-        else if (d.state === 'today') { style = { borderWidth: 2, borderColor: c.accent }; }
-        else if (d.state === 'missed') { style = { borderWidth: 2, borderColor: c.fillStrong }; }
+        if (d.state === 'rest') icon = <Ionicons name="moon" size={14} color={c.text3} />;
         else if (d.state === 'before') { style = { backgroundColor: 'transparent' }; icon = <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.fillStrong }} />; }
+        else {
+          const hue: Record<string, string> = { walk: c.accentInk, strength: c.violet, stretch: c.sky, habit: c.amber };
+          const size = tasks.length <= 1 ? 18 : tasks.length === 2 ? 13 : 11;
+          icon = tasks.length ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 0, maxWidth: 28 }}>
+              {tasks.map((x, n) => (
+                <Ionicons key={n} name={TASK_ICON[x.kind] ?? 'ellipse'} size={size}
+                  color={x.done ? hue[x.kind] ?? c.accentInk : c.text3} style={{ opacity: x.done ? 1 : 0.45 }} />
+              ))}
+            </View>
+          ) : done ? <Ionicons name="checkmark" size={20} color={c.accentInk} /> : null;
+        }
+        const frac = tasks.length ? tasks.filter(x => x.done).length / tasks.length : 0;
+        const label = tasks.length ? tasks.map(x => `${x.kind} ${x.done ? 'done' : 'not done'}`).join(', ') : d.state;
         return (
-          <View key={d.date} style={{ alignItems: 'center', gap: 6 }} accessible accessibilityLabel={`${LETTERS[i]}: ${d.state}`}>
-            <View style={[base, style]}>{icon}</View>
+          <View key={d.date} style={{ alignItems: 'center', gap: 6 }} accessible accessibilityLabel={`${LETTERS[i]}: ${label}`}>
+            <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              {tasks.length > 0 && d.state !== 'rest' && d.state !== 'before' && (
+                <Svg width={44} height={44} style={{ position: 'absolute' }}>
+                  <Circle cx={22} cy={22} r={19.75} stroke={c.fillStrong} strokeWidth={4.5} fill="none" />
+                  {frac > 0 && <Circle cx={22} cy={22} r={19.75} stroke={c.accent} strokeWidth={4.5} fill="none" strokeLinecap="round"
+                    strokeDasharray={`${frac * RING} ${RING}`} transform="rotate(-90 22 22)" />}
+                </Svg>
+              )}
+              <View style={[base, style]}>{icon}</View>
+            </View>
             <T variant="footnote" tone={d.state === 'today' ? 'accent' : 'tertiary'} weight={d.state === 'today' ? 'semibold' : undefined}>{LETTERS[i]}</T>
           </View>
         );
       })}
+    </View>
+  );
+}
+
+/**
+ * One bar per bucket (a day, a week or a month). Tap a bar to pick it; `marks` are the few labels shown under the axis.
+ */
+export function DayBars({ values, color, picked, onPick, marks, goal, height = 150 }: {
+  values: number[]; color: string; picked?: number | null; onPick?: (i: number | null) => void; marks: { at: number; label: string }[]; goal?: number; height?: number;
+}) {
+  const c = useCoachColors();
+  const [w, setW] = React.useState(0);
+  const n = Math.max(1, values.length);
+  const max = Math.max(goal ?? 0, ...values, 1) * 1.1;
+  const slot = w / n;
+  const barW = Math.max(2, Math.min(26, slot * 0.68));
+  return (
+    <View>
+      <View style={{ height }} onLayout={e => setW(e.nativeEvent.layout.width)}>
+        {w > 0 && (
+          <>
+            <Svg width={w} height={height}>
+              <Line x1={0} x2={w} y1={height - 0.5} y2={height - 0.5} stroke={c.separator} strokeWidth={1} />
+              {goal != null && goal > 0 && (
+                <Line x1={0} x2={w} y1={height - (goal / max) * height} y2={height - (goal / max) * height} stroke={c.text3} strokeWidth={1} strokeDasharray="4 5" />
+              )}
+              {values.map((v, i) => {
+                const h = v > 0 ? Math.max(3, (v / max) * (height - 2)) : 0;
+                const dim = picked != null && picked !== i;
+                return h ? <Rect key={i} x={slot * i + (slot - barW) / 2} y={height - h} width={barW} height={h} rx={Math.min(6, barW / 2)} fill={color} opacity={dim ? 0.3 : 1} /> : null;
+              })}
+            </Svg>
+            {onPick && (
+              <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, flexDirection: 'row' }}>
+                {values.map((_, i) => (
+                  <Pressable key={i} style={{ flex: 1 }} onPress={() => onPick(picked === i ? null : i)} accessibilityRole="button" accessibilityLabel={`Bar ${i + 1} of ${n}`} />
+                ))}
+              </View>
+            )}
+          </>
+        )}
+      </View>
+      <View style={{ height: 18, marginTop: 6 }}>
+        {w > 0 && marks.map(m => (
+          <T key={m.at} variant="footnote" tone="tertiary" numberOfLines={1}
+            style={{ position: 'absolute', left: Math.max(0, Math.min(w - 44, slot * m.at + slot / 2 - 22)), width: 44, textAlign: 'center', fontSize: 11.5 }}>{m.label}</T>
+        ))}
+      </View>
     </View>
   );
 }

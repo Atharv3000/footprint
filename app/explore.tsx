@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import MapView, { Marker, Polyline } from 'react-native-maps';
+import Svg, { Polyline as SvgLine } from 'react-native-svg';
 import { useAuth } from '@/constants/AuthContext';
 import { useCoach } from '@/constants/coach/CoachContext';
 import { loadCheers, saveCheer } from '@/constants/coach/store';
@@ -88,15 +89,22 @@ export default function ExploreScreen() {
   }, []);
 
   const here = walk.position ?? me;
-  const trails = useMemo(() => {
-    const since = Date.now() - RANGE_DAYS[range] * DAY;
-    return history.walks
-      .filter(w => (w.routeCoordinates?.length ?? 0) > 1 && new Date(w.date).getTime() >= since)
-      .sort((a, b) => b.date.localeCompare(a.date));
-  }, [history.walks, range]);
+  // every walk in the range counts towards the totals; the ones recorded with location also have a path
+  const inRange = useMemo(() => {
+    const now = Date.now();
+    const by = { week: [] as WalkRecord[], month: [] as WalkRecord[], all: [] as WalkRecord[] };
+    for (const w of [...history.walks].sort((a, b) => b.date.localeCompare(a.date))) {
+      const age = now - new Date(w.date).getTime();
+      (['week', 'month', 'all'] as Range[]).forEach(r => { if (age <= RANGE_DAYS[r] * DAY) by[r].push(w); });
+    }
+    return by;
+  }, [history.walks]);
+  const walksInRange = inRange[range];
+  const trails = useMemo(() => walksInRange.filter(w => (w.routeCoordinates?.length ?? 0) > 1), [walksInRange]);
   const onMap = friends.filter(f => f.currentLocation);
   const out = onMap.filter(f => f.isWalkingNow);
-  const totalM = trails.reduce((s, w) => s + (w.distanceMeters || 0), 0);
+  const metres = (ws: WalkRecord[]) => ws.reduce((s, w) => s + (w.distanceMeters || 0), 0);
+  const totalM = metres(walksInRange);
 
   const dist = (m: number) => {
     const v = imperial ? m / 1609.34 : m / 1000;
@@ -114,7 +122,7 @@ export default function ExploreScreen() {
     setSel({ kind: 'friend', f });
     focus(f.recentTrail?.length ? [...f.recentTrail, f.currentLocation!] : [f.currentLocation!]);
   };
-  const pickTrail = (w: WalkRecord) => { haptic.select(); setSel({ kind: 'trail', w }); focus(w.routeCoordinates); };
+  const pickTrail = (w: WalkRecord) => { haptic.select(); setSel({ kind: 'trail', w }); if ((w.routeCoordinates?.length ?? 0) > 1) focus(w.routeCoordinates); };
 
   // open framed on what's there: you, friends sharing their location, and the latest trail
   const fitted = useRef(false);
@@ -261,11 +269,11 @@ export default function ExploreScreen() {
             ))}
           </View>
         )}
-        {!(results.length > 0 && focused) && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+        {!(results.length > 0 && focused) && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 12 }}>
           <Chip label={`Friends${onMap.length ? ` · ${onMap.length}` : ''}`} icon="people" on={showFriends} onPress={() => setShowFriends(v => !v)} />
           <Chip label="Your trails" icon="footsteps" on={showTrails} onPress={() => setShowTrails(v => !v)} />
           {showTrails && (['week', 'month', 'all'] as Range[]).map(r => (
-            <Chip key={r} label={RANGE_LABEL[r]} on={range === r} quiet onPress={() => setRange(r)} />
+            <Chip key={r} label={inRange[r].length ? `${RANGE_LABEL[r]} · ${dist(metres(inRange[r]))}` : RANGE_LABEL[r]} on={range === r} quiet onPress={() => setRange(r)} />
           ))}
         </ScrollView>}
         {privacy?.isPrivate && (
@@ -322,7 +330,7 @@ export default function ExploreScreen() {
               <T variant="headline" style={{ flex: 1 }}>Routes from here</T>
               <IconButton icon="close" label="Close" onPress={() => setSel(null)} size={32} />
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={BLEED} contentContainerStyle={{ gap: 6, paddingHorizontal: 16 }}>
               {[15, 25, 40, 60].concat(leftMin && ![15, 25, 40, 60].includes(leftMin) ? [leftMin] : []).sort((a, b) => a - b).map(m => (
                 <Chip key={m} label={`${m} min${m === leftMin ? ' · today' : ''}`} on={loopMin === m} quiet onPress={() => findLoops(m)} />
               ))}
@@ -344,7 +352,7 @@ export default function ExploreScreen() {
               </View>
             ) : sel.routes.length ? (
               <>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={BLEED} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
                   {sel.routes.map((r, i) => {
                     const on = i === sel.index;
                     return (
@@ -377,11 +385,9 @@ export default function ExploreScreen() {
               </Press>
             ) : (
               <>
-                <View style={{ gap: 2 }}>
-                  <T variant="headline">{leftMin ? `${leftMin} min left on today’s walk` : walkTask?.done ? 'Today’s walk is done' : 'No walk planned today'}</T>
-                  <T variant="footnote" tone="secondary" num>
-                    {trails.length ? `${trails.length} ${trails.length === 1 ? 'trail' : 'trails'} ${range === 'all' ? 'in total' : range === 'week' ? 'this week' : 'in 30 days'} · ${dist(totalM)}` : 'Your walks are drawn here once you’ve done one with location on.'}
-                  </T>
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                  <T variant="headline" style={{ flex: 1 }}>{RANGE_LABEL[range]}</T>
+                  <T variant="callout" tone="secondary" num>{walksInRange.length} {walksInRange.length === 1 ? 'walk' : 'walks'} · {dist(totalM)}</T>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   <Button label={leftMin ? `Start ${leftMin} min walk` : 'Start a walk'} icon="walk" onPress={() => startWalk(leftMin)} style={{ flex: 1 }} />
@@ -392,7 +398,7 @@ export default function ExploreScreen() {
             {showFriends && out.length > 0 && (
               <View style={{ gap: 8 }}>
                 <T variant="footnote" tone="secondary" weight="semibold">Out now</T>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={BLEED} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
                   {out.map(f => (
                     <Press key={f.id} onPress={() => pickFriend(f)} accessibilityRole="button" accessibilityLabel={`Show ${f.displayName}`} scaleTo={0.96}
                       style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 40, paddingLeft: 4, paddingRight: 12, borderRadius: 20, backgroundColor: c.fill }}>
@@ -410,6 +416,8 @@ export default function ExploreScreen() {
     </View>
   );
 }
+
+const BLEED = { marginHorizontal: -16 };
 
 function Chip({ label, icon, on, onPress, quiet }: { label: string; icon?: keyof typeof Ionicons.glyphMap; on: boolean; onPress: () => void; quiet?: boolean }) {
   const c = useCoachColors();

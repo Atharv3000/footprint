@@ -191,8 +191,8 @@ export default function StatsScreen() {
                 <Line key={d.date}
                   title={dayLabel(d.date, today)}
                   detail={d.titles.slice(0, 3).join(', ') + (d.titles.length > 3 ? ` and ${d.titles.length - 3} more` : '')}
-                  value={`${Math.round(d.calories).toLocaleString()} kcal`}
-                  sub={`${Math.round(d.protein)} g protein`} />
+                  value={`${Math.round(d.calories).toLocaleString()} kcal`} valueColor={c.amber}
+                  sub={`${Math.round(d.protein)} g protein`} subColor={c.sky} />
               ))}
             </Section>
           )))}
@@ -228,7 +228,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function Line({ title, detail, value, sub }: { title: string; detail?: string; value: string; sub?: string }) {
+function Line({ title, detail, value, sub, valueColor, subColor }: { title: string; detail?: string; value: string; sub?: string; valueColor?: string; subColor?: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 13, gap: 12 }}>
       <View style={{ flex: 1, gap: 2 }}>
@@ -236,8 +236,8 @@ function Line({ title, detail, value, sub }: { title: string; detail?: string; v
         {!!detail && <T variant="footnote" tone="secondary" numberOfLines={1}>{detail}</T>}
       </View>
       <View style={{ alignItems: 'flex-end', gap: 2 }}>
-        {!!value && <T variant="body" num>{value}</T>}
-        {!!sub && <T variant="footnote" tone="secondary" num>{sub}</T>}
+        {!!value && <T variant="body" weight={valueColor ? 'semibold' : undefined} num color={valueColor}>{value}</T>}
+        {!!sub && <T variant="footnote" tone="secondary" num color={subColor}>{sub}</T>}
       </View>
     </View>
   );

@@ -97,3 +97,13 @@ export async function loadRecordedWalks(userId: string): Promise<WalkRecord[]> {
   if (!Array.isArray(records)) throw new Error('Saved walk history could not be read.');
   return records;
 }
+
+/** Correct a saved walk (its length or distance). */
+export async function updateWalk(userId: string, walkId: string, patch: Partial<Pick<WalkRecord, 'durationSeconds' | 'distanceMeters' | 'label'>>): Promise<void> {
+  const key = WALK_STORAGE_KEY(userId);
+  const raw = await AsyncStorage.getItem(key);
+  if (!raw) return;
+  const walks: WalkRecord[] = JSON.parse(raw);
+  await AsyncStorage.setItem(key, JSON.stringify(walks.map(w => (w.id === walkId ? { ...w, ...patch } : w))));
+  DeviceEventEmitter.emit(WALKS_CHANGED, { userId });
+}

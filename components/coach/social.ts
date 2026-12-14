@@ -1,6 +1,7 @@
 import { DEFAULT_COMMUNITY_USERS, type FriendUser, type SocialGroup } from '@/constants/socialEngine';
 import type { WalkRecord } from '@/constants/walkStorage';
 import { addDays, localDate, mondayOf } from '@/constants/coach/store';
+import { isStarter } from '@/constants/coach/starter';
 
 export interface Member {
   username: string;
@@ -10,11 +11,11 @@ export interface Member {
   isMe: boolean;
 }
 
-/** Steps from your own walks this week (the only step data this app records itself). */
+/** Steps from your own walks this week (the only step data this app records itself). Sample starter walks never count: friends see this. */
 export function myWeeklySteps(walks: WalkRecord[], today = localDate()): number {
   const monday = mondayOf(today);
   const sunday = addDays(monday, 6);
-  return walks.filter(w => { const d = localDate(new Date(w.date)); return d >= monday && d <= sunday; }).reduce((s, w) => s + (w.steps || 0), 0);
+  return walks.filter(w => { if (isStarter(w.id)) return false; const d = localDate(new Date(w.date)); return d >= monday && d <= sunday; }).reduce((s, w) => s + (w.steps || 0), 0);
 }
 
 export function groupMembers(group: SocialGroup, friends: FriendUser[], me: { username: string; name: string }, mySteps: number): Member[] {

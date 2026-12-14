@@ -353,7 +353,7 @@ function mixHex(a: string, b: string, t: number): string {
  * Progress ring in the accent. With `overflow`, progress past 1 carries on round a second lap over
  * the first, fading from the accent to dark green as it goes.
  */
-export function Ring({ size, stroke, progress, children, track, duration = 700, overflow }: { size: number; stroke: number; progress: number; children?: React.ReactNode; track?: string; duration?: number; overflow?: boolean }) {
+export function Ring({ size, stroke, progress, children, track, duration = 700, overflow, color }: { size: number; stroke: number; progress: number; children?: React.ReactNode; track?: string; duration?: number; overflow?: boolean; /** The first lap's colour; the accent green when left out. */ color?: string }) {
   const c = useCoachColors();
   const r = (size - stroke) / 2;
   const len = 2 * Math.PI * r;
@@ -379,7 +379,7 @@ export function Ring({ size, stroke, progress, children, track, duration = 700, 
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
         <Circle cx={ctr} cy={ctr} r={r} stroke={track ?? c.fill} strokeWidth={stroke} fill="none" />
         {main > 0.002 && (
-          <Circle cx={ctr} cy={ctr} r={r} stroke={c.accent} strokeWidth={stroke} fill="none" strokeLinecap={main >= 1 ? 'butt' : 'round'}
+          <Circle cx={ctr} cy={ctr} r={r} stroke={color ?? c.accent} strokeWidth={stroke} fill="none" strokeLinecap={main >= 1 ? 'butt' : 'round'}
             strokeDasharray={`${len} ${len}`} strokeDashoffset={len * (1 - main)} transform={rot} />
         )}
         {over > 0.002 && (() => {

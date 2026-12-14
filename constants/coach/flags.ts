@@ -4,6 +4,9 @@
  * The coach app keeps one job: a short daily plan for people who are new to exercise. Everything that
  * doesn't serve that job is switched off here rather than deleted, so any of it can come back by
  * flipping a flag. The files for these features are untouched.
+ *
+ * Back on, from Today's tools grid: the rep counter, body fat, the soreness map, muscle ranks (under
+ * badges) and the receipt and label readers.
  */
 export const COACH_MODE = true;
 
@@ -12,18 +15,20 @@ export const FEATURES = {
   classicTabs: false,
   /** The first-run tutorial that walks through the classic tabs. */
   classicTutorial: false,
-  bodyFatScanner: false,
-  cameraRepCounter: false,
+  bodyFatScanner: true,
+  cameraRepCounter: true,
   boxing: false,
-  muscleRanks: false,
-  sorenessMap: false,
+  muscleRanks: true,
+  sorenessMap: true,
   racePredictor: false,
   nutritionPet: false,
   countryQuests: false,
   calorieChallenges: false,
   progressPhotos: false,
-  labelReceiptRecipeReaders: false,
+  labelReceiptRecipeReaders: true,
   qrFriendSharing: false,
+  /** A new account's first plan comes with two weeks of sample history (constants/coach/starter.ts). */
+  starterHistory: true,
   /** Photo meal logging uses the AI server; it stays on as one of three ways to log a meal. */
   photoMealLogging: true,
 } as const;

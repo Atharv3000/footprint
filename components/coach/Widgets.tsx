@@ -20,9 +20,9 @@ import { Bars } from './charts';
 import { friendActiveToday, groupMembers, groupProgress, myWeeklySteps } from './social';
 import { getOrCreateMyUsername, loadFriends, loadGroups, type FriendUser, type SocialGroup } from '@/constants/socialEngine';
 import { GoalBar, haptic, Press, Ring, T, useCoachColors } from './ui';
-import { NutritionPetArtwork } from '@/components/NutritionPetArtwork';
+import { Pip } from './Pip';
 import { loadNutritionPetProfile, type NutritionPetProfile } from '@/constants/nutritionPetProfile';
-import type { NutritionPetState } from '@/constants/nutritionPet';
+import { PET_CHANGED, petFromDay } from './PetView';
 
 export type WidgetId = 'calories' | 'protein' | 'steps' | 'water' | 'active' | 'week' | 'weight' | 'streak'
   | 'next' | 'tomorrow' | 'distance' | 'burned' | 'weekSteps' | 'group' | 'friends' | 'badge' | 'pet';
@@ -65,13 +65,33 @@ export function viewLabel(id: WidgetId, view: WidgetView = 'bars'): string {
 }
 
 export const WIDGETS_CHANGED = 'footprint:widgets-changed';
+
+/** What sits in the round spot on Today's top card: the day's count, or the pet. */
+export type HeroLook = 'count' | 'pip';
+const HERO_KEY = (uid: string) => `@footprint_today_hero_v1_${uid}`;
+export function useHeroLook(): [HeroLook, (next: HeroLook) => void] {
+  const { user } = useAuth();
+  const [look, setLook] = useState<HeroLook>('count');
+  useEffect(() => {
+    if (!user) return;
+    const load = () => { AsyncStorage.getItem(HERO_KEY(user.id)).then(v => setLook(v === 'pip' ? 'pip' : 'count')).catch(() => {}); };
+    load();
+    const sub = DeviceEventEmitter.addListener(WIDGETS_CHANGED, load);
+    return () => sub.remove();
+  }, [user]);
+  const save = (next: HeroLook) => {
+    setLook(next);
+    if (user) AsyncStorage.setItem(HERO_KEY(user.id), next).then(() => DeviceEventEmitter.emit(WIDGETS_CHANGED)).catch(() => {});
+  };
+  return [look, save];
+}
 const KEY = (uid: string) => `@footprint_coach_widgets_v2_${uid}`;
 const OLD_KEY = (uid: string) => `@footprint_coach_widgets_v1_${uid}`;
 /** Room on Today, counted in small widgets (a wide one takes two). */
 export const WIDGET_ROOM = 10;
 /** Every widget, small or wide, is this tall so they line up in rows. */
 export const WIDGET_HEIGHT = 140;
-const WATER_GOAL = 8;
+const DEFAULT_WATER_GOAL = 8;
 
 export const WIDGET_INFO: Record<WidgetId, { title: string; icon: keyof typeof Ionicons.glyphMap }> = {
   calories: { title: 'Calories', icon: 'flame-outline' },
@@ -143,7 +163,7 @@ export function useWidgetData() {
     loadMeals();
     loadNutritionTargets().then(setTargets).catch(() => {});
     if (user) loadWeightLogs(user.id).then(setWeights).catch(() => {});
-    const sub = DeviceEventEmitter.addListener(MEAL_LOGS_CHANGED, loadMeals);
+    const sub = DeviceEventEmitter.addListener(MEAL_LOGS_CHANGED, () => { loadMeals(); loadNutritionTargets().then(setTargets).catch(() => {}); });
     return () => sub.remove();
   }, [user, today]);
 
@@ -155,11 +175,13 @@ export function useWidgetData() {
   useEffect(() => {
     if (!user) return;
     loadNutritionPetProfile(user.id).then(setPet).catch(() => {});
+    const petSub = DeviceEventEmitter.addListener(PET_CHANGED, () => { loadNutritionPetProfile(user.id).then(setPet).catch(() => {}); });
     loadFriends(user.id).then(setFriends).catch(() => {});
     getOrCreateMyUsername(user.id, profile.name).then(u => {
       setMe(u);
       loadGroups(user.id).then(gs => setGroup(gs.find(g => g.memberUsernames.includes(u)) ?? null)).catch(() => {});
     }).catch(() => {});
+    return () => petSub.remove();
   }, [user, profile.name]);
 
   const mealsOn = settings ? settings.mealLog ?? settings.foodTips : true;
@@ -201,26 +223,9 @@ export function useWidgetData() {
       })() : null,
       friendsActive: friends.filter(friendActiveToday), friendsOut: friends.filter(f => f.isWalkingNow), friendCount: friends.length,
       badge: badges.sets.filter(b => b.next).sort((a, b) => b.next!.progress - a.next!.progress)[0] ?? null,
-      pet: petFromDay(pet, plan, streak),
+      pet: petFromDay(pet, plan, streak, { water: record.water ?? 0, waterGoal: settings?.waterGoal ?? 8, waterOn }),
     };
   }, [meals, targets, history, today, profile.unitSystem, profile.name, settings, record.water, plan, weights, streak, mealsOn, waterOn, friends, group, me, badges.sets, pet]);
-}
-
-/**
- * The pet follows today's plan: waiting before anything is done, perking up as tasks get ticked off,
- * happy once the day is done. It grows a level for every three days in a row.
- */
-function petFromDay(profile: NutritionPetProfile | null, plan: { doneCount: number; total: number; complete: boolean; kind: string } | null | undefined, streak: number) {
-  const done = plan?.doneCount ?? 0;
-  const total = plan?.total ?? 0;
-  const pct = plan?.complete || plan?.kind === 'rest' ? 1 : total ? done / total : 0;
-  const mood = plan?.kind === 'rest' ? 'Resting today' : plan?.complete ? 'Happy, day done' : done ? 'Getting going' : 'Waiting for you';
-  const state: NutritionPetState = {
-    mood: pct >= 1 ? 'satisfied' : done ? 'energized' : 'ready', label: mood, dialogue: '',
-    calories: 0, target: done || pct >= 1 ? 100 : 0, percent: pct * 100, goal: 'maintain', todayMealIds: [],
-    loggedDays: streak, streak, level: 1 + Math.floor(streak / 3), careProgress: (streak % 3) / 3, daysToNextLevel: 3 - (streak % 3), bellyScale: 1,
-  };
-  return { name: profile?.name ?? 'Pip', appearance: profile?.appearance, state, pct, mood, level: state.level };
 }
 
 /** The pet widget: the pet itself, its name and how it's feeling. Tap it on Today to give it a pat. */
@@ -231,7 +236,7 @@ function PetWidget({ data, wide, live, style }: { data: WidgetData; wide: boolea
   useEffect(() => { if (!petted) return; const t = setTimeout(() => setPetted(false), 1600); return () => clearTimeout(t); }, [petted]);
   const art = (size: number) => (
     <View pointerEvents="none" style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      <NutritionPetArtwork state={p.state} active={live} reduceMotion={!live} celebration={0} petted={petted} onHeadRub={() => {}} appearance={p.appearance} sizeOverride={size} />
+      <Pip appearance={p.appearance} face={p.face} size={size} animate={live} petted={petted} />
     </View>
   );
   const text = (
@@ -257,7 +262,8 @@ export type WidgetData = ReturnType<typeof useWidgetData>;
 /** One widget. `live` makes it tappable; previews in the editor pass false. */
 export function WidgetCard({ w, data, live = true, width }: { w: PinnedWidget; data: WidgetData; live?: boolean; width?: number | '100%' }) {
   const c = useCoachColors();
-  const { addWater } = useCoach();
+  const { addWater, settings: planSettings } = useCoach();
+  const WATER_GOAL = planSettings?.waterGoal ?? DEFAULT_WATER_GOAL;
   const { startTask } = useLauncher();
   const wide = w.size === 'wide';
   const rings = w.view === 'rings' && WIDGET_VIEWS[w.id].includes('rings');
@@ -284,20 +290,20 @@ export function WidgetCard({ w, data, live = true, width }: { w: PinnedWidget; d
       const left = data.kcal > t ? `${(data.kcal - t).toLocaleString()} over` : `${(t - data.kcal).toLocaleString()} left`;
       corner = wide ? `${left} of ${t.toLocaleString()}` : left;
       if (wide && !rings) {
-        const macros: [string, keyof typeof MaterialCommunityIcons.glyphMap, number, number][] = [
-          ['Protein', 'food-drumstick-outline', data.protein, data.targets.proteinGrams],
-          ['Carbs', 'barley', data.carbs, data.targets.carbsGrams],
-          ['Fat', 'peanut-outline', data.fat, data.targets.fatGrams],
+        const macros: [string, keyof typeof MaterialCommunityIcons.glyphMap, number, number, string][] = [
+          ['Protein', 'food-drumstick-outline', data.protein, data.targets.proteinGrams, c.sky],
+          ['Carbs', 'barley', data.carbs, data.targets.carbsGrams, c.amber],
+          ['Fat', 'peanut-outline', data.fat, data.targets.fatGrams, c.violet],
         ];
         extra = (
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            {macros.map(([l, icon, v, g]) => (
+            {macros.map(([l, icon, v, g, tint]) => (
               <View key={l} style={{ flex: 1, gap: 5 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <MaterialCommunityIcons name={icon} size={13} color={c.text2} />
+                  <MaterialCommunityIcons name={icon} size={13} color={tint} />
                   <T variant="footnote" weight="semibold" num numberOfLines={1} style={{ flexShrink: 1 }}>{v}<T variant="footnote" tone="tertiary" num>/{g} g</T></T>
                 </View>
-                {bar(v / g)}
+                {bar(v / g, tint)}
               </View>
             ))}
           </View>
@@ -450,9 +456,11 @@ export function WidgetCard({ w, data, live = true, width }: { w: PinnedWidget; d
   }
 
   const over = w.id === 'calories' && (progress ?? 0) > 1;
+  // food widgets get a colour of their own: calories amber, protein blue
+  const tint = w.id === 'calories' ? c.amber : w.id === 'protein' ? c.sky : undefined;
   const header = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <Ionicons name={info.icon} size={15} color={c.text2} />
+      <Ionicons name={info.icon} size={15} color={tint ?? c.text2} />
       <T variant="footnote" tone="secondary" weight="semibold" style={{ flex: 1 }} numberOfLines={1}>{info.title}</T>
       {!!corner && <T variant="footnote" tone={over ? 'primary' : 'tertiary'} weight={over ? 'semibold' : undefined} num numberOfLines={1}>{corner}</T>}
     </View>
@@ -466,7 +474,7 @@ export function WidgetCard({ w, data, live = true, width }: { w: PinnedWidget; d
         {textValue
           ? <T variant="headline" numberOfLines={wide ? 1 : 2}>{value}</T>
           : <T variant="title" num numberOfLines={1}>{value}{unit ? <T variant="footnote" tone="secondary">{` ${unit}`}</T> : null}</T>}
-        {progress != null && bar(progress)}
+        {progress != null && bar(progress, tint)}
         {extra}
         {!!sub && <T variant="footnote" tone="tertiary" num numberOfLines={1}>{sub}</T>}
       </View>
@@ -477,15 +485,15 @@ export function WidgetCard({ w, data, live = true, width }: { w: PinnedWidget; d
       {header}
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
         {([
-          ['kcal', undefined, data.kcal, data.targets.dailyCalories, 62],
-          ['Protein', 'food-drumstick-outline', data.protein, data.targets.proteinGrams, 46],
-          ['Carbs', 'barley', data.carbs, data.targets.carbsGrams, 46],
-          ['Fat', 'peanut-outline', data.fat, data.targets.fatGrams, 46],
-        ] as [string, keyof typeof MaterialCommunityIcons.glyphMap | undefined, number, number, number][]).map(([l, icon, v, g, size]) => (
+          ['kcal', undefined, data.kcal, data.targets.dailyCalories, 62, c.amber],
+          ['Protein', 'food-drumstick-outline', data.protein, data.targets.proteinGrams, 46, c.sky],
+          ['Carbs', 'barley', data.carbs, data.targets.carbsGrams, 46, c.amber],
+          ['Fat', 'peanut-outline', data.fat, data.targets.fatGrams, 46, c.violet],
+        ] as [string, keyof typeof MaterialCommunityIcons.glyphMap | undefined, number, number, number, string][]).map(([l, icon, v, g, size, col]) => (
           <View key={l} style={{ alignItems: 'center', gap: 5 }}>
-            <Ring size={size} stroke={size > 50 ? 7 : 5} progress={v / g} overflow>
+            <Ring size={size} stroke={size > 50 ? 7 : 5} progress={v / g} overflow={false} color={col}>
               {icon
-                ? <MaterialCommunityIcons name={icon} size={18} color={c.text2} />
+                ? <MaterialCommunityIcons name={icon} size={18} color={col} />
                 : <T variant="headline" num style={{ fontSize: 14 }}>{v.toLocaleString()}</T>}
             </Ring>
             <T variant="footnote" tone="secondary" num numberOfLines={1}>{icon ? `${v}/${g} g` : `of ${g.toLocaleString()}`}</T>
@@ -497,7 +505,7 @@ export function WidgetCard({ w, data, live = true, width }: { w: PinnedWidget; d
     <>
       {header}
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: wide ? 16 : 10 }}>
-        <Ring size={wide ? 68 : 52} stroke={wide ? 8 : 6} progress={progress!} overflow>
+        <Ring size={wide ? 68 : 52} stroke={wide ? 8 : 6} progress={progress!} overflow={!tint} color={tint}>
           <T variant="footnote" weight="bold" num style={{ fontSize: wide ? 13 : 11 }}>{pctText(progress!)}</T>
         </Ring>
         <View style={{ flex: 1, gap: 2 }}>

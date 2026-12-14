@@ -8,6 +8,9 @@ interface MuscleSorenessStickmanProps {
   selectedMuscle: MuscleGroupKey | null;
   onSelectMuscle: (muscle: MuscleGroupKey) => void;
   isDark?: boolean;
+  /** Just the figure: no switcher, shortcut pills or colour key. The side then comes from `angle`. */
+  bare?: boolean;
+  angle?: 'front' | 'back';
 }
 
 /**
@@ -20,8 +23,11 @@ export const MuscleSorenessStickman: React.FC<MuscleSorenessStickmanProps> = ({
   selectedMuscle,
   onSelectMuscle,
   isDark = true,
+  bare,
+  angle,
 }) => {
-  const [viewAngle, setViewAngle] = useState<'front' | 'back'>('front');
+  const [ownAngle, setViewAngle] = useState<'front' | 'back'>('front');
+  const viewAngle = bare && angle ? angle : ownAngle;
   const gradId = `soreGrad${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
   const getMuscleColor = (mKey: MuscleGroupKey) => {
@@ -106,7 +112,7 @@ export const MuscleSorenessStickman: React.FC<MuscleSorenessStickmanProps> = ({
   return (
     <View style={styles.card}>
       {/* Front vs Back View Switcher Tabs */}
-      <View style={styles.angleToggleRow}>
+      {!bare && <View style={styles.angleToggleRow}>
         <TouchableOpacity
           style={[
             styles.angleBtn,
@@ -148,10 +154,10 @@ export const MuscleSorenessStickman: React.FC<MuscleSorenessStickmanProps> = ({
             BACK
           </Text>
         </TouchableOpacity>
-      </View>
+      </View>}
 
       {/* Clean Stylized Vector Body Stage */}
-      <View style={[styles.stageBox, { backgroundColor: isDark ? '#121215' : '#f8fafc' }]}>
+      <View style={[styles.stageBox, bare ? { backgroundColor: 'transparent', borderWidth: 0 } : { backgroundColor: isDark ? '#121215' : '#f8fafc' }]}>
         <Svg width="220" height="390" viewBox="0 0 200 400" accessibilityLabel="Muscle recovery diagram">
           <Defs>
             {allKeys.map((k) => {
@@ -302,7 +308,7 @@ export const MuscleSorenessStickman: React.FC<MuscleSorenessStickmanProps> = ({
       </View>
 
       {/* Quick Muscle Selector Pills */}
-      <View style={styles.quickPillsRow}>
+      {!bare && <View style={styles.quickPillsRow}>
         {(viewAngle === 'front'
           ? (['chest', 'abs', 'shoulders', 'biceps', 'quads', 'calves'] as MuscleGroupKey[])
           : (['upper_back', 'lats', 'triceps', 'glutes', 'hamstrings', 'calves'] as MuscleGroupKey[])
@@ -338,10 +344,10 @@ export const MuscleSorenessStickman: React.FC<MuscleSorenessStickmanProps> = ({
             </TouchableOpacity>
           );
         })}
-      </View>
+      </View>}
 
       {/* Soreness Status Legend */}
-      <View style={styles.legendRow}>
+      {!bare && <View style={styles.legendRow}>
         <View style={styles.legendItem}>
           <View style={[styles.legendDot, { backgroundColor: '#ef4444' }]} />
           <Text style={[styles.legendLabel, { color: isDark ? '#a1a1aa' : '#71717a' }]}>Sore (&lt;50%)</Text>
@@ -358,7 +364,7 @@ export const MuscleSorenessStickman: React.FC<MuscleSorenessStickmanProps> = ({
           <View style={[styles.legendDot, { backgroundColor: '#10b981' }]} />
           <Text style={[styles.legendLabel, { color: isDark ? '#a1a1aa' : '#71717a' }]}>Recovered</Text>
         </View>
-      </View>
+      </View>}
     </View>
   );
 };

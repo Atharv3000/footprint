@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useScreenInsets } from '@/constants/useScreenInsets';
 import {
-  GRID_GAP, usePinnedWidgets, useWidgetData, viewLabel, WIDGET_INFO, WIDGET_LOOKS, WIDGET_ROOM, WIDGET_VIEWS, WidgetCard, widgetUnits,
+  GRID_GAP, useHeroLook, usePinnedWidgets, useWidgetData, viewLabel, WIDGET_INFO, WIDGET_LOOKS, WIDGET_ROOM, WIDGET_VIEWS, WidgetCard, widgetUnits,
   type PinnedWidget, type WidgetData, type WidgetId, type WidgetSize, type WidgetView,
 } from '@/components/coach/Widgets';
 import { haptic, IconButton, Press, T, useCoachColors } from '@/components/coach/ui';
@@ -20,6 +20,7 @@ export default function WidgetEditor() {
   const c = useCoachColors();
   const insets = useScreenInsets();
   const { pinned, save } = usePinnedWidgets();
+  const [hero, setHero] = useHeroLook();
   const data = useWidgetData();
   const [W, setW] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -111,6 +112,20 @@ export default function WidgetEditor() {
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 4 }}>
           <T variant="large">Widgets</T>
           <SpaceMeter used={used} />
+        </View>
+
+        <T variant="footnote" tone="secondary" weight="semibold" style={{ paddingHorizontal: 4, marginTop: 4 }}>Top card</T>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {([['count', 'Stats', 'stats-chart'], ['pip', 'Pip', 'paw']] as const).map(([value, label, icon]) => {
+            const on = hero === value;
+            return (
+              <Press key={value} onPress={() => { haptic.select(); setHero(value); }} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`Top card shows ${label}`}
+                style={{ flex: 1, height: 48, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: on ? c.text : c.card }}>
+                <Ionicons name={icon} size={18} color={on ? c.bg : c.text2} />
+                <T variant="callout" weight={on ? 'semibold' : 'regular'} color={on ? c.bg : c.text}>{label}</T>
+              </Press>
+            );
+          })}
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4, marginTop: 4 }}>
