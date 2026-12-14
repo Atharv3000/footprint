@@ -82,6 +82,8 @@ const IMAGES: Record<string, string | undefined> = Object.fromEntries(
   (rawExercises as { id: string; imageUrl?: string }[]).map(e => [e.id, e.imageUrl]),
 );
 
+export const imageFor = (exerciseId: string) => IMAGES[exerciseId];
+
 function move(m: Omit<Move, 'imageUrl' | 'easier'> & { easier?: Omit<Move, 'easier' | 'imageUrl'> }): Move {
   return {
     ...m,

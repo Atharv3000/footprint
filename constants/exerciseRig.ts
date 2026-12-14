@@ -21,6 +21,11 @@ export interface Rig {
   /** per frame, per limb [nearArm, farArm, nearLeg, farLeg]: which way the elbow or knee bends */
   bend: number[][];
   H: number;
+  /** How far each point's body reaches past its joint, for finding the lowest edge. */
+  rad: number[];
+  /** When the body rests on the floor through the whole rep, its lowest edge is held at `lockY`. */
+  lock: boolean;
+  lockY: number;
   fit: { s: number; tx: number; ty: number };
 }
 
@@ -108,29 +113,46 @@ export function buildRig(demo: VectorExercise): Rig {
     for (const b of bend) if (b[l] === 0) b[l] = known;
   }
 
-  const rig: Rig = { frames, bones, turn, anchors, bend, H, fit: { s: 1, tx: 0, ty: 0 } };
+  const rad = [0, 0, 0, 0.05, 0.05, 0.025, 0.025, 0.03, 0.03, 0.045, 0.045, 0.03, 0.03, 0.02, 0.02, 0.014, 0.014, 0.045, 0.05, 0.07].map(r => r * H);
+  const rig: Rig = { frames, bones, turn, anchors, bend, H, rad, lock: false, lockY: 0, fit: { s: 1, tx: 0, ty: 0 } };
+  // The two photos rarely agree on where the floor is, so a body that is on it in both would drift
+  // up and down mid-rep. If the lowest edge is about level at both ends, hold it there throughout.
+  const low0 = lowest(rig, sampleRig(rig, 0)), low1 = lowest(rig, sampleRig(rig, 1));
+  if (!demo.cyclic && demo.support !== 'pullup' && Math.abs(low0 - low1) < H * 0.13) { rig.lockY = Math.max(low0, low1); rig.lock = true; }
 
   // keep the whole movement inside the picture
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   const pad = H * 0.07;
+  // the floor: the lowest the body's edge gets (or what it is sitting or riding on)
+  let ground = demo.support === 'bike' ? 94 : demo.support === 'bench' || demo.support === 'seat' ? 88 : -Infinity;
   for (let k = 0; k <= 12; k++) {
-    for (const p of sampleRig(rig, k / 12).slice(0, 17)) {
+    const pose = sampleRig(rig, k / 12);
+    ground = Math.max(ground, lowest(rig, pose));
+    for (const p of pose.slice(0, 17)) {
       minX = Math.min(minX, p[0] - pad); maxX = Math.max(maxX, p[0] + pad);
       minY = Math.min(minY, p[1] - pad); maxY = Math.max(maxY, p[1] + pad);
     }
   }
-  const s = Math.min(1, 96 / (maxX - minX), 92 / (maxY - minY));
-  let tx = 0, ty = 0;
-  const left = s * minX, right = s * maxX, top = s * minY, bottom = s * maxY;
+  const s = Math.min(1, 96 / (maxX - minX), (GROUND - 2) / (ground - minY));
+  const left = s * minX, right = s * maxX;
   const cx = (minX + maxX) / 2;
-  tx = cx - s * cx;
+  let tx = cx - s * cx;
   if (left + tx < 2) tx = 2 - left; else if (right + tx > 98) tx = 98 - right;
-  ty = maxY - s * maxY;
-  if (bottom + ty > 93) ty = 93 - bottom;
-  if (top + ty < 1) ty = 1 - top;
-  rig.fit = { s, tx, ty };
+  // and the floor always lands on the drawn ground line
+  rig.fit = { s, tx, ty: GROUND - s * ground };
   cache.set(demo, rig);
   return rig;
+}
+
+/** Where the ground line is drawn in the 100-unit picture. */
+export const GROUND = 91;
+
+/** The lowest edge of the body in a pose. */
+function lowest(rig: Rig, p: number[][]): number {
+  'worklet';
+  let low = -1e9;
+  for (let k = 3; k < 20; k++) { const v = p[k][1] + rig.rad[k]; if (v > low) low = v; }
+  return low;
 }
 
 /** Where every joint is at a point in the rep (0 = first photo, 1 = last). Runs on the UI thread. */
@@ -186,6 +208,10 @@ export function sampleRig(rig: Rig, progress: number): number[][] {
       p[e] = [tx, ty];
       if (e >= 13) { const toe = e + 2; p[toe] = [p[toe][0] + ox, p[toe][1] + oy]; }
     }
+  }
+  if (rig.lock) {
+    const dy = rig.lockY - lowest(rig, p);
+    for (let k = 0; k < 20; k++) p[k][1] += dy;
   }
   return p;
 }

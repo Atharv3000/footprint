@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
 import Animated, { useAnimatedProps, useDerivedValue, type SharedValue } from 'react-native-reanimated';
-import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Rect, type LineProps, type PathProps, type RectProps } from 'react-native-svg';
+import Svg, { Circle, G, Line, Path, Polygon, Rect, type LineProps, type PathProps, type RectProps } from 'react-native-svg';
 import type { VectorExercise } from '@/constants/exerciseVector';
 import { type JointCoordinate, resolveJointCoordinate } from '@/constants/exerciseMotion';
-import { bodyShapes, buildRig, sampleRig, type BodyShapes } from '@/constants/exerciseRig';
+import { bodyShapes, buildRig, GROUND, sampleRig, type BodyShapes } from '@/constants/exerciseRig';
 
 const ACircle = Animated.createAnimatedComponent(Circle), ALine = Animated.createAnimatedComponent(Line), APath = Animated.createAnimatedComponent(Path), ARect = Animated.createAnimatedComponent(Rect);
 type Coordinate = number | JointCoordinate;
@@ -51,7 +51,7 @@ export const NativeExerciseFigure = React.memo(function NativeExerciseFigure({ d
   // a thin rim in the panel's colour keeps near limbs readable where they cross the body
   const far = (focus: boolean) => (focus ? color : FAR);
   return <Svg width={size} height={size} viewBox={demo.focus === 'feet' ? '20 57 60 38' : '0 0 100 100'}>
-    <Ellipse cx={50} cy={91} rx={30} ry={2.6} fill={color} opacity={.1} />
+    {demo.support !== 'pullup' && <Line x1={8} y1={GROUND + 0.7} x2={92} y2={GROUND + 0.7} stroke={color} strokeOpacity={.25} strokeWidth={1.2} strokeLinecap="round" />}
     <G transform={`translate(${tx} ${ty}) scale(${s})`}>
       {demo.support === 'bench' && <>
         <Line x1={17} y1={64} x2={68} y2={64} stroke={KIT} strokeWidth={3.5} strokeLinecap="round" />

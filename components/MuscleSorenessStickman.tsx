@@ -11,6 +11,11 @@ interface MuscleSorenessStickmanProps {
   /** Just the figure: no switcher, shortcut pills or colour key. The side then comes from `angle`. */
   bare?: boolean;
   angle?: 'front' | 'back';
+  /** Show which muscles a workout used instead of recovery: these in `workedColor`, the rest grey. */
+  worked?: MuscleGroupKey[];
+  workedColor?: string;
+  /** Drawn height in points (the figure is twice as tall as wide). */
+  height?: number;
 }
 
 /**
@@ -25,6 +30,9 @@ export const MuscleSorenessStickman: React.FC<MuscleSorenessStickmanProps> = ({
   isDark = true,
   bare,
   angle,
+  worked,
+  workedColor = '#10b981',
+  height = 400,
 }) => {
   const [ownAngle, setViewAngle] = useState<'front' | 'back'>('front');
   const viewAngle = bare && angle ? angle : ownAngle;
@@ -68,6 +76,10 @@ export const MuscleSorenessStickman: React.FC<MuscleSorenessStickmanProps> = ({
   };
 
   const getGradientColors = (mKey: MuscleGroupKey) => {
+    if (worked) {
+      const flat = worked.includes(mKey) ? workedColor : isDark ? '#3f3f46' : '#d9dde2';
+      return { light: flat, color: flat, dark: flat };
+    }
     const data = recoveryMap[mKey];
     const percent = data ? data.recoveryPercent : 100;
     return getInterpolatedRecoveryColors(percent);
@@ -78,7 +90,7 @@ export const MuscleSorenessStickman: React.FC<MuscleSorenessStickmanProps> = ({
     const color = getMuscleColor(mKey);
 
     return (
-      <G key={mKey} onPress={() => onSelectMuscle(mKey)}>
+      <G key={mKey} onPress={worked ? undefined : () => onSelectMuscle(mKey)}>
         {paths.map((p, idx) => (
           <Path
             key={idx}
@@ -157,8 +169,8 @@ export const MuscleSorenessStickman: React.FC<MuscleSorenessStickmanProps> = ({
       </View>}
 
       {/* Clean Stylized Vector Body Stage */}
-      <View style={[styles.stageBox, bare ? { backgroundColor: 'transparent', borderWidth: 0 } : { backgroundColor: isDark ? '#121215' : '#f8fafc' }]}>
-        <Svg width="220" height="390" viewBox="0 0 200 400" accessibilityLabel="Muscle recovery diagram">
+      <View style={[styles.stageBox, { width: height / 2, height }, bare ? { backgroundColor: 'transparent', borderWidth: 0 } : { backgroundColor: isDark ? '#121215' : '#f8fafc' }]}>
+        <Svg width={height * 0.55} height={height * 0.975} viewBox="0 0 200 400" accessibilityLabel="Muscle recovery diagram">
           <Defs>
             {allKeys.map((k) => {
               const g = getGradientColors(k);
@@ -173,7 +185,7 @@ export const MuscleSorenessStickman: React.FC<MuscleSorenessStickmanProps> = ({
           </Defs>
 
           {/* Ground drop shadow */}
-          <Ellipse cx="100" cy="389" rx="42" ry="5.5" fill="#000" fillOpacity={isDark ? 0.35 : 0.15} />
+          {!worked && <Ellipse cx="100" cy="389" rx="42" ry="5.5" fill="#000" fillOpacity={isDark ? 0.35 : 0.15} />}
 
           {/* Base Sleek Body Silhouette */}
           <Path

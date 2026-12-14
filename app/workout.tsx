@@ -2,7 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { ExerciseDemo } from '@/components/ExerciseDemo';
+import { ExerciseDemo, useExerciseLook } from '@/components/ExerciseDemo';
+import { MuscleSorenessStickman } from '@/components/MuscleSorenessStickman';
+import { swapsFor } from '@/constants/coach/ladders';
+import { getExerciseMuscles, type MuscleGroupKey } from '@/constants/muscleRecoveryEngine';
 import { useAuth } from '@/constants/AuthContext';
 import { useCoach } from '@/constants/coach/CoachContext';
 import { customSession, loadCustomWorkouts } from '@/constants/coach/customWorkouts';
@@ -10,9 +13,13 @@ import { buildSession, type Move, type Session, type SessionId } from '@/constan
 import type { Feel } from '@/constants/coach/store';
 import { saveWorkoutLogBatch } from '@/constants/workoutStorage';
 import { useScreenInsets } from '@/constants/useScreenInsets';
-import { Button, Choice, haptic, IconButton, Ring, T, useCoachColors } from '@/components/coach/ui';
+import { Button, Choice, haptic, IconButton, Press, Ring, Segmented, T, useCoachColors } from '@/components/coach/ui';
 
 const REST_SECONDS = 30;
+const MUSCLE_LABELS: Record<MuscleGroupKey, string> = {
+  chest: 'Chest', lats: 'Lats', upper_back: 'Upper back', shoulders: 'Shoulders', biceps: 'Biceps', triceps: 'Triceps',
+  forearms: 'Forearms', abs: 'Core', quads: 'Quads', hamstrings: 'Hamstrings', glutes: 'Glutes', calves: 'Calves',
+};
 
 interface Step { move: Move; round: number; index: number }
 
@@ -40,6 +47,8 @@ export default function WorkoutScreen() {
       setMoves(s.moves);
     }).catch(() => {});
   }, [params.custom, user]);
+  // settings can arrive after the first render (opening this page directly): pick up the real session
+  useEffect(() => { if (!params.custom && stage === 'intro') setMoves(preset.moves); }, [preset]);
   const steps = useMemo<Step[]>(() => {
     const warm = sessionId === 'stretch' ? [] : moves.filter(m => m.warmup);
     const main = sessionId === 'stretch' ? moves : moves.filter(m => !m.warmup);
@@ -54,6 +63,8 @@ export default function WorkoutScreen() {
   const [timer, setTimer] = useState<number | null>(null);
   const [running, setRunning] = useState(false);
   const [feel, setLocalFeel] = useState<Feel | null>(null);
+  const [look, setLook] = useExerciseLook();
+  const [showMoves, setShowMoves] = useState(false);
   const startedAt = useRef(0);
   const saved = useRef(false);
   const step = steps[at];
@@ -124,7 +135,10 @@ export default function WorkoutScreen() {
           <T variant="body" tone="secondary">
             {session.minutes} minutes{sessionId === 'stretch' ? '' : custom ? ` · ${session.rounds} ${session.rounds === 1 ? 'round' : 'rounds'}` : ` · ${session.rounds} ${(settings?.equipment ?? 'none') === 'none' ? 'rounds' : 'sets'} · ${{ none: 'Bodyweight', dumbbells: 'Dumbbells', gym: 'Gym' }[settings?.equipment ?? 'none']}`}
           </T>
-          <View style={{ backgroundColor: c.card, borderRadius: 20, marginTop: 18, overflow: 'hidden' }}>
+          <View style={{ marginTop: 18 }}>
+            <Segmented options={[{ value: 'figure', label: 'Drawing' }, { value: 'photo', label: 'Photos' }]} value={look} onChange={setLook} />
+          </View>
+          <View style={{ backgroundColor: c.card, borderRadius: 20, marginTop: 10, overflow: 'hidden' }}>
             {moves.map((m, i) => (
               <View key={`${m.exerciseId}-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.separator }}>
                 <ExerciseDemo imageUrl={m.imageUrl} name={m.name} size={56} radius={14} active={false} />
@@ -145,8 +159,12 @@ export default function WorkoutScreen() {
 
   // ---------- done ----------
   if (stage === 'done') {
+    // what the session worked, from the moves as they were actually done (swaps included)
+    const done = moves.filter(x => !x.warmup).map(x => ({ name: x.name, muscles: getExerciseMuscles(x.exerciseId) }));
+    const worked = [...new Set(done.flatMap(d => d.muscles))] as MuscleGroupKey[];
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 40, paddingHorizontal: 20, paddingBottom: insets.bottom + 20 }}>
+      <View style={{ flex: 1, backgroundColor: c.bg, paddingBottom: insets.bottom + 20 }}>
+       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 40, paddingHorizontal: 20, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
         <View style={{ alignItems: 'center', gap: 10 }}>
           <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="checkmark" size={40} color={c.onAccent} />
@@ -164,8 +182,32 @@ export default function WorkoutScreen() {
             </View>
           </>
         )}
-        <View style={{ flex: 1 }} />
-        <Button label="Back to today" onPress={close} />
+        {worked.length > 0 && (
+          <>
+            <T variant="title" style={{ marginTop: 32 }}>Muscles worked</T>
+            <View style={{ backgroundColor: c.card, borderRadius: 22, marginTop: 12, paddingVertical: 14, paddingHorizontal: 14 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 18 }}>
+                {(['front', 'back'] as const).map(a => (
+                  <View key={a} pointerEvents="none">
+                    <MuscleSorenessStickman bare angle={a} height={210} worked={worked} workedColor={c.accent} recoveryMap={{} as any} selectedMuscle={null} onSelectMuscle={() => {}} isDark={c.isDark} />
+                  </View>
+                ))}
+              </View>
+              <T variant="callout" weight="semibold" style={{ textAlign: 'center', marginTop: 6 }}>{worked.map(k => MUSCLE_LABELS[k]).join(' · ')}</T>
+              <Button label={showMoves ? 'Hide exercises' : 'By exercise'} kind="plain" compact onPress={() => setShowMoves(v => !v)} />
+              {showMoves && done.map((d, i) => (
+                <View key={i} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12, paddingVertical: 9, borderTopWidth: 1, borderTopColor: c.separator }}>
+                  <T variant="callout" style={{ flex: 1 }}>{d.name}</T>
+                  <T variant="footnote" tone="secondary" style={{ flex: 1, textAlign: 'right' }}>{d.muscles.map(k => MUSCLE_LABELS[k]).join(', ') || '—'}</T>
+                </View>
+              ))}
+            </View>
+          </>
+        )}
+       </ScrollView>
+        <View style={{ paddingHorizontal: 20 }}>
+          <Button label="Back to today" onPress={close} />
+        </View>
       </View>
     );
   }
@@ -198,6 +240,8 @@ export default function WorkoutScreen() {
 
   // ---------- a move ----------
   const m = step.move;
+  const swap = swapsFor(m, settings?.equipment ?? 'none');
+  const swapTo = (to: Move) => { haptic.select(); setRunning(false); setMoves(list => list.map((x, i) => (i === step.index ? { ...to } : x))); };
   const minutesLeft = Math.max(1, Math.round(steps.slice(at + 1).reduce((t, s) => t + stepSeconds(s, sessionId === 'stretch'), 0) / 60));
   const restNext = upcoming && sessionId !== 'stretch' && step.round !== 0;
   const roundLabel = step.round === 0 ? 'Warm-up' : sessionId === 'stretch' ? `Stretch ${at + 1} of ${steps.length}` : `Round ${step.round} of ${session.rounds}`;
@@ -209,6 +253,9 @@ export default function WorkoutScreen() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, gap: 6 }} showsVerticalScrollIndicator={false}>
         <View style={{ alignItems: 'center', backgroundColor: c.card, borderRadius: 28, paddingVertical: 12 }}>
           <ExerciseDemo imageUrl={m.imageUrl} name={m.name} size={200} radius={24} />
+          <View style={{ position: 'absolute', top: 10, right: 10 }}>
+            <IconButton icon={look === 'photo' ? 'body-outline' : 'image-outline'} label={look === 'photo' ? 'Show drawing' : 'Show photos'} size={36} onPress={() => setLook(look === 'photo' ? 'figure' : 'photo')} />
+          </View>
         </View>
         <T variant="footnote" tone="accent" weight="semibold" style={{ marginTop: 14 }}>{step.round === 0 || sessionId === 'stretch' ? roundLabel : `${session.title}, ${roundLabel.toLowerCase()}`}</T>
         <T variant="display">{m.name}</T>
@@ -251,11 +298,12 @@ export default function WorkoutScreen() {
         )}
       </ScrollView>
 
-      <View style={{ paddingHorizontal: 20, gap: 4, paddingTop: 8 }}>
-        {m.easier && (
-          <Button label={`Swap for ${m.easier.name.toLowerCase()}`} kind="plain" compact onPress={() => {
-            setMoves(list => list.map((x, i) => (i === step.index ? { ...x, ...m.easier!, easier: undefined } : x)));
-          }} />
+      <View style={{ paddingHorizontal: 20, gap: 10, paddingTop: 8 }}>
+        {(swap.easier || swap.harder) && (
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {swap.easier && <SwapButton dir="Easier" to={swap.easier.name} onPress={() => swapTo(swap.easier!)} />}
+            {swap.harder && <SwapButton dir="Harder" to={swap.harder.name} onPress={() => swapTo(swap.harder!)} />}
+          </View>
         )}
         {m.timed && !running ? (
           <Button label={timer !== m.amount * (m.perSide ? 2 : 1) ? 'Resume' : 'Start timer'} icon="play" onPress={() => setRunning(true)} />
@@ -264,6 +312,19 @@ export default function WorkoutScreen() {
         )}
       </View>
     </View>
+  );
+}
+
+function SwapButton({ dir, to, onPress }: { dir: 'Easier' | 'Harder'; to: string; onPress: () => void }) {
+  const c = useCoachColors();
+  return (
+    <Press onPress={onPress} accessibilityLabel={`${dir}: swap for ${to}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.card, borderRadius: 14, paddingHorizontal: 12, height: 46 }}>
+      <Ionicons name={dir === 'Harder' ? 'arrow-up' : 'arrow-down'} size={16} color={c.accent} />
+      <View style={{ flex: 1 }}>
+        <T variant="footnote" tone="secondary">{dir}</T>
+        <T variant="footnote" weight="semibold" numberOfLines={1}>{to}</T>
+      </View>
+    </Press>
   );
 }
 
