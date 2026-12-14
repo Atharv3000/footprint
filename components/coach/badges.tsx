@@ -42,6 +42,34 @@ const EARNED_KEY = (uid: string) => `@footprint_coach_badges_earned_${uid}`;
 
 export const shortNum = (n: number) => (n >= 1000000 ? `${n / 1000000}M` : n >= 1000 ? `${n / 1000}k` : String(n));
 
+/** The totals badges are worked out from. A set whose total is missing (a friend's streak) is left out. */
+export interface BadgeTotals { walks?: number; steps?: number; distanceM?: number; strength?: number; streak?: number }
+
+/** The badge ladders for a set of totals: yours, or a friend's from what their app shares. */
+export function badgeSets(v: BadgeTotals, us: boolean, dates: Record<string, string> = {}): BadgeSet[] {
+  const du = us ? 'mi' : 'km';
+  const defs: (Omit<BadgeSet, 'badges' | 'level' | 'next' | 'value'> & { value?: number; steps: number[] })[] = [
+    { key: 'walks', title: 'Walks', short: 'Walks', icon: 'walk', color: '#65a30d', unit: n => (n === 1 ? 'First walk' : `${n} walks`), value: v.walks, steps: [1, 5, 10, 25, 50, 100] },
+    { key: 'streak', title: 'Days in a row', short: 'Streak', icon: 'flame', color: '#f97316', unit: n => `${n} days in a row`, value: v.streak, steps: [3, 7, 14, 30, 60, 100] },
+    { key: 'steps', title: 'Steps walked', short: 'Steps', icon: 'footsteps', color: '#0ea5e9', unit: n => `${shortNum(n)} steps`, value: v.steps, steps: [10000, 50000, 100000, 250000, 500000, 1000000] },
+    { key: 'strength', title: 'Strength', short: 'Strength', icon: 'barbell', color: '#8b5cf6', unit: n => (n === 1 ? 'First session' : `${n} sessions`), value: v.strength, steps: [1, 5, 10, 25, 50, 100] },
+    { key: 'distance', title: 'Distance', short: 'Distance', icon: 'navigate', color: '#e11d48', unit: n => `${n} ${du}`, value: v.distanceM == null ? undefined : v.distanceM / (us ? 1609.34 : 1000), steps: us ? [3, 15, 30, 60, 150, 300] : [5, 25, 50, 100, 250, 500] },
+  ];
+  return defs.filter(d => d.value != null).map(d => {
+    const value = d.value as number;
+    const badges: Badge[] = d.steps.map((n, tier) => {
+      const id = `${d.key}-${n}`;
+      const earned = value >= n;
+      return {
+        id, set: d.key, target: n, label: shortNum(n), title: d.unit(n), earned, tier, of: d.steps.length,
+        progress: Math.min(1, value / n), earnedAt: earned ? dates[id] : undefined,
+      };
+    });
+    const { steps: _s, ...rest } = d;
+    return { ...rest, value, badges, level: badges.filter(b => b.earned).length, next: badges.find(b => !b.earned) };
+  });
+}
+
 /**
  * Badges from what the app has recorded: walks, steps from those walks, the best run of kept days,
  * strength sessions and distance. Each set is a ladder; the date a rung was first seen earned on this
@@ -55,30 +83,13 @@ export function useBadges(): { sets: BadgeSet[]; earned: number; total: number; 
 
   const sets = useMemo<BadgeSet[]>(() => {
     const walks = history.walks.filter(w => w.activityType !== 'cycle');
-    const steps = walks.reduce((s, w) => s + (w.steps || 0), 0);
-    const dist = history.walks.reduce((s, w) => s + w.distanceMeters, 0) / (us ? 1609.34 : 1000);
-    const sessions = Object.values(history.records).filter(r => r.done?.strength).length;
-    const streak = settings ? bestStreak(settings, history, today ?? localDate()) : 0;
-    const du = us ? 'mi' : 'km';
-    const defs: (Omit<BadgeSet, 'badges' | 'level' | 'next'> & { steps: number[] })[] = [
-      { key: 'walks', title: 'Walks', short: 'Walks', icon: 'walk', color: '#65a30d', unit: n => (n === 1 ? 'First walk' : `${n} walks`), value: walks.length, steps: [1, 5, 10, 25, 50, 100] },
-      { key: 'streak', title: 'Days in a row', short: 'Streak', icon: 'flame', color: '#f97316', unit: n => `${n} days in a row`, value: streak, steps: [3, 7, 14, 30, 60, 100] },
-      { key: 'steps', title: 'Steps walked', short: 'Steps', icon: 'footsteps', color: '#0ea5e9', unit: n => `${shortNum(n)} steps`, value: steps, steps: [10000, 50000, 100000, 250000, 500000, 1000000] },
-      { key: 'strength', title: 'Strength', short: 'Strength', icon: 'barbell', color: '#8b5cf6', unit: n => (n === 1 ? 'First session' : `${n} sessions`), value: sessions, steps: [1, 5, 10, 25, 50, 100] },
-      { key: 'distance', title: 'Distance', short: 'Distance', icon: 'navigate', color: '#e11d48', unit: n => `${n} ${du}`, value: dist, steps: us ? [3, 15, 30, 60, 150, 300] : [5, 25, 50, 100, 250, 500] },
-    ];
-    return defs.map(d => {
-      const badges: Badge[] = d.steps.map((n, tier) => {
-        const id = `${d.key}-${n}`;
-        const earned = d.value >= n;
-        return {
-          id, set: d.key, target: n, label: shortNum(n), title: d.unit(n), earned, tier, of: d.steps.length,
-          progress: Math.min(1, d.value / n), earnedAt: earned ? dates[id] : undefined,
-        };
-      });
-      const { steps: _s, ...rest } = d;
-      return { ...rest, badges, level: badges.filter(b => b.earned).length, next: badges.find(b => !b.earned) };
-    });
+    return badgeSets({
+      walks: walks.length,
+      steps: walks.reduce((s, w) => s + (w.steps || 0), 0),
+      distanceM: history.walks.reduce((s, w) => s + w.distanceMeters, 0),
+      strength: Object.values(history.records).filter(r => r.done?.strength).length,
+      streak: settings ? bestStreak(settings, history, today ?? localDate()) : 0,
+    }, us, dates);
   }, [history, settings, today, us, dates]);
 
   // the first time a badge shows as earned on this phone, keep today's date for it

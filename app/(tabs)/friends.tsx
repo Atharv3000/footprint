@@ -10,6 +10,7 @@ import {
   type FriendRequest, type FriendUser, type SocialGroup,
 } from '@/constants/socialEngine';
 import { useScreenInsets } from '@/constants/useScreenInsets';
+import { badgeSets, Medal } from '@/components/coach/badges';
 import { isStarter } from '@/constants/coach/starter';
 import { friendLine, groupMembers, groupProgress, myWeeklySteps } from '@/components/coach/social';
 import { Avatar, Button, GoalBar, haptic, overGreen, Press, SectionTitle, Sheet, T, useCoachColors } from '@/components/coach/ui';
@@ -200,6 +201,29 @@ export default function FriendsScreen() {
                   ))}
                 </View>
               </View>
+              {(() => {
+                // their badges, from the totals their app shares (a friend's streak isn't shared, so that ladder is left out)
+                const sets = badgeSets({ walks: allTime?.totalWalks, steps: allTime?.totalSteps, distanceM: allTime?.totalDistanceM, strength: f.totalWorkouts ?? 0 }, imperial);
+                const top = sets.map(set => ({ set, badge: [...set.badges].reverse().find(b => b.earned) })).filter(x => x.badge);
+                if (!top.length) return null;
+                const count = sets.reduce((n, set) => n + set.level, 0);
+                return (
+                  <View style={{ alignSelf: 'stretch', marginTop: 16, gap: 8 }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                      <T variant="footnote" tone="secondary" weight="semibold">Badges</T>
+                      <T variant="footnote" tone="secondary" num>{count} earned</T>
+                    </View>
+                    <View style={{ flexDirection: 'row', backgroundColor: c.fill, borderRadius: 16, paddingVertical: 12 }}>
+                      {top.map(({ set, badge }) => (
+                        <View key={set.key} style={{ flex: 1, alignItems: 'center', gap: 4 }} accessible accessibilityLabel={`${badge!.title} badge`}>
+                          <Medal set={set} badge={badge!} size={44} />
+                          <T variant="footnote" weight="semibold" numberOfLines={1} style={{ fontSize: 11.5 }}>{badge!.title}</T>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                );
+              })()}
               {mutual.length > 0 && (
                 <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}>
                   <View style={{ flexDirection: 'row' }}>

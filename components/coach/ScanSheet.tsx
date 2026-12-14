@@ -10,7 +10,7 @@ import { Button, haptic, IconButton, Press, T, useCoachColors } from './ui';
 export type ScanKind = 'photo' | 'receipt' | 'label';
 
 const COPY: Record<ScanKind, { title: string; icon: keyof typeof Ionicons.glyphMap; hint: string; busy: string }> = {
-  photo: { title: 'Meal photo', icon: 'camera', hint: 'Fill the frame with your plate', busy: 'Looking at your meal' },
+  photo: { title: 'Scan', icon: 'camera', hint: 'A meal, a receipt or a nutrition label', busy: 'Working out what this is' },
   receipt: { title: 'Receipt', icon: 'receipt', hint: 'Lay the receipt flat, all of it in view', busy: 'Reading the receipt' },
   label: { title: 'Nutrition label', icon: 'barcode', hint: 'Get the whole label in, no glare', busy: 'Reading the label' },
 };
@@ -95,6 +95,8 @@ export function ScanSheet({ visible, kind, mealType, onClose, onSaved }: {
     }
   };
 
+  // what the photo turned out to be, whichever button opened this
+  const found: ScanKind | null = !result ? null : result.isReceipt ? 'receipt' : result.isLabel || result.isProduct ? 'label' : 'photo';
   const kept: FoodItem[] = result ? result.items.filter(i => !off.has(i.id)) : [];
   const sum = (k: 'calories' | 'proteinG' | 'carbsG' | 'fatG') => Math.round(kept.reduce((s, i) => s + (i[k] || 0), 0));
 
@@ -104,7 +106,7 @@ export function ScanSheet({ visible, kind, mealType, onClose, onSaved }: {
     const meal: MealLog = {
       id: `meal_${Date.now()}`, timestamp: Date.now(), dateKey: getTodayDateKey(), mealType,
       title: whole ? result.dishTitle : kept.length === 1 ? kept[0].name : `${kept[0].name} + ${kept.length - 1} more`,
-      imageUri: kind === 'photo' ? uri || undefined : undefined,
+      imageUri: found === 'photo' ? uri || undefined : undefined,
       calories: sum('calories'), proteinG: sum('proteinG'), carbsG: sum('carbsG'), fatG: sum('fatG'),
       items: kept, aiAnalyzed: true,
     };
@@ -119,7 +121,7 @@ export function ScanSheet({ visible, kind, mealType, onClose, onSaved }: {
       <View style={{ flex: 1, backgroundColor: c.bg }}>
         <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <IconButton icon="close" label="Close" onPress={onClose} size={36} tone="card" />
-          <T variant="title" style={{ flex: 1 }}>{copy.title}</T>
+          <T variant="title" style={{ flex: 1 }}>{found ? COPY[found].title : copy.title}</T>
           {(result || problem) && !busy && <Button label="Retake" kind="secondary" compact onPress={reset} />}
         </View>
 
@@ -196,7 +198,7 @@ export function ScanSheet({ visible, kind, mealType, onClose, onSaved }: {
                       })}
                     </View>
                   )}
-                  <T variant="footnote" tone="tertiary" style={{ textAlign: 'center' }}>Estimates from a photo</T>
+                  <T variant="footnote" tone="tertiary" style={{ textAlign: 'center' }}>{found === 'receipt' ? 'Read from the receipt' : found === 'label' ? 'Read from the pack' : 'Estimates from a photo'}</T>
                 </>
               )}
             </ScrollView>

@@ -44,6 +44,8 @@ export interface FoodVisionAnalysisResult {
   /** A branded product (barcode, label or pack text) from Open Food Facts. */
   isProduct?: boolean;
   isReceipt?: boolean;
+  /** Numbers read off a nutrition label. */
+  isLabel?: boolean;
   isRecipe?: boolean;
   /** Recipe: number of servings the recipe makes (items[0] is one serving). */
   servings?: number;
@@ -101,6 +103,7 @@ function fromScan(d: any, prefix: string): FoodVisionAnalysisResult {
     isMultiItem: !!d.isMultiItem,
     isProduct: !!d.isProduct,
     isReceipt: !!d.isReceipt,
+    isLabel: !!d.isLabel,
     isRecipe: !!d.isRecipe,
     servings: d.servings,
     ingredients: d.ingredients,

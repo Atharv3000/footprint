@@ -9,8 +9,9 @@
 from __future__ import annotations
 
 import logging
+import re
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 from . import products
 from .barcode import read_barcodes
@@ -81,16 +82,35 @@ def _food_item(it: dict, k: int, prefix: str = 'item') -> dict:
 
 
 def _multi_items(img: Image.Image) -> tuple[dict | None, list[dict]]:
-    """(multi-item result or None, 'also spotted' suggestions)."""
+    """(multi-item result or None, 'also spotted' suggestions).
+
+    The region finder proposes separate foods using the small model; each proposal is then named again from its
+    own crop by the full photo models, and dropped if they are unsure or it is not food. One dish seen in
+    several regions is one item, so a single plate is not split into look-alikes.
+    """
+    from .food_vision import classify
     from .multi_food import detect
     det = detect(img)
     if det['full']['p_food'] < .5:  # trained on food scenes only: not food overall -> no items, let the gate answer
         return None, []
+    small = ImageOps.exif_transpose(img).convert('RGB').resize(det['size'], Image.BILINEAR)
+
+    def confirm(it: dict) -> dict | None:
+        v = classify(small.crop(tuple(it['box'])))
+        if v['p_food'] < .5 or not v['candidates'] or v['candidates'][0]['confidence'] < .4:
+            return None
+        return {**it, 'candidate': v['candidates'][0]}
+
+    found, seen = [], set()
+    for it in det['items']:
+        c = confirm(it)
+        if c and c['candidate']['title'].lower() not in seen:
+            seen.add(c['candidate']['title'].lower())
+            found.append(c)
     suggestions = [_food_item(it, k, 'also') for k, it in enumerate(det['suggestions'])]
-    if len(det['items']) < 2:
-        keep = {it['key'] for it in det['items']}
-        return None, [s for s, it in zip(suggestions, det['suggestions']) if it['key'] not in keep]
-    items = [_food_item(it, k) for k, it in enumerate(det['items'])]
+    if len(found) < 2:
+        return None, []
+    items = [_food_item(it, k) for k, it in enumerate(found)]
     have = {i['name'].lower() for i in items}
     suggestions = [x for x in suggestions if x['name'].lower() not in have]
     title = ' + '.join(i['name'] for i in items[:3]) + (f' + {len(items) - 3} more' if len(items) > 3 else '')
@@ -100,31 +120,93 @@ def _multi_items(img: Image.Image) -> tuple[dict | None, list[dict]]:
                    alsoSpotted=suggestions), suggestions
 
 
+LABEL_WORDS = re.compile(r'nutrition facts|nutrition information|serving size|servings per|calories|kcal|energy|total fat|saturated|trans fat|'
+                         r'carbohydrate|protein|sodium|sugars?|fib(?:er|re)|daily value|per 100 ?(?:g|ml)|cholesterol|of which', re.I)
+RECEIPT_WORDS = re.compile(r'\b(sub ?total|total|tax|vat|cash|change|visa|mastercard|debit|credit|card|receipt|invoice|thank you|qty|cashier|'
+                           r'balance|tender|amount due|items? sold)\b', re.I)
+PRICE = re.compile(r'(?<![\d.,])(?:\d{1,4}[.,]\d{2}|\d{1,3}[.,]\d{3})(?!\d)')  # 4.99 or 25,000
+MULTI_BELOW = .6  # only look for several foods when the whole-photo answer is not already confident
+
+
+def text_kind(lines: list[str]) -> str | None:
+    """'label', 'receipt' or None, from the words read off a photo."""
+    text = '\n'.join(lines)
+    label = {m.group(0).lower() for m in LABEL_WORDS.finditer(text)}
+    priced = sum(1 for ln in lines if PRICE.search(ln))
+    words = {m.group(0).lower() for m in RECEIPT_WORDS.finditer(text)}
+    if len(label) >= 4 and not (priced >= 5 and words):
+        return 'label'
+    if priced >= 3 and words:
+        return 'receipt'
+    return None
+
+
+def _document(image_b64: str, img: Image.Image, v: dict) -> tuple[dict | None, list[str] | None]:
+    """A receipt or nutrition label photographed in place of a meal -> (its result, the text lines read).
+
+    The photo models say whether the picture looks like a document at all; only then is the text read, so
+    ordinary meal photos do not pay for it.
+    """
+    scores = (v.get('scene') or {}).get('scores') or {}
+    looks = max(scores.get('receipt', -99), scores.get('label', -99), scores.get('document', -99))
+    if not (looks > -2.5 or (v['p_food'] < .5 and not scores)):
+        return None, None
+    try:
+        lines = _ocr_lines(img)
+    except Exception:  # noqa: BLE001 - no text reader: carry on as a food photo
+        log.exception('text reading failed')
+        return None, None
+    kind = text_kind(lines)
+    scene = v.get('scene') or {}
+    if not kind and scene.get('kind') in ('receipt', 'label') and scene.get('lead', 0) > 4:
+        kind = scene['kind']  # unmistakably one by sight, even if its words are not ones we look for
+    try:
+        if kind == 'label':
+            return {**scan_label(image_b64), 'detected': 'label'}, lines
+        if kind == 'receipt':
+            return {**read_receipt_photo(image_b64), 'detected': 'receipt'}, lines
+    except ValueError as e:
+        if scene.get('kind') == kind and scene.get('lead', 0) > 4:  # say what it is, not "this is not food"
+            what = 'Receipt' if kind == 'receipt' else 'Nutrition label'
+            return {'isFood': False, 'detected': kind, 'detectedSubject': what, 'confidence': 90.0, 'error': str(e)}, lines
+    return None, lines
+
+
 def analyze_food_photo(image_b64: str, hint: str = '') -> dict:
+    """Any photo from the food camera: a barcode, a receipt, a nutrition label, a packaged product, or a meal."""
+    from .food_vision import classify
     img = decode_image(image_b64)
-    if not (hint or '').strip():
+    hinted = bool((hint or '').strip())
+    if not hinted:
         for code in read_barcodes(img):
             p = products.by_barcode(code)
             if p:
                 return _product_result(p, 'barcode', .97)
+    v = classify(img)
+    lines: list[str] | None = None
+    if not hinted:
+        doc, lines = _document(image_b64, img, v)
+        if doc:
+            return doc
+    single = analyze_food(image_b64, hint, img=img, v=v)
     also: list[dict] = []
-    if not (hint or '').strip():
+    if not hinted and single.get('isFood') and single.get('confidence', 0) < MULTI_BELOW:
         try:
             multi, also = _multi_items(img)
             if multi:
                 return multi
         except Exception:  # noqa: BLE001 - multi-item is an extra; fall back to the single-dish answer
             log.exception('multi-item detection failed')
-    single = analyze_food(image_b64, hint)
     if single.get('isFood') and also:
         top = single.get('dishTitle', '').lower()
         seen = {top}
         single['alsoSpotted'] = [a for a in also if not (a['name'].lower() in seen or seen.add(a['name'].lower()))]
     weak = not single.get('isFood') or single.get('confidence', 0) < .35
-    if weak and not (hint or '').strip() and products.available():
+    packaged = (v.get('scene') or {}).get('kind') == 'package'
+    if (weak or packaged) and not hinted and products.available():
         try:
-            lines = _ocr_lines(img)
-            hit = product_from_text(lines)
+            lines = lines if lines is not None else _ocr_lines(img)
+            hit = product_from_text(lines, min_score=.78 if weak else .86)
             if hit:
                 return _product_result(hit[1], 'text on the pack', hit[0] * .9)
         except Exception:  # noqa: BLE001 - OCR is optional
@@ -134,6 +216,21 @@ def analyze_food_photo(image_b64: str, hint: str = '') -> dict:
                             'calories': single['totalCalories'], 'proteinG': single['totalProteinG'],
                             'carbsG': single['totalCarbsG'], 'fatG': single['totalFatG'], 'confidence': single['confidence']}]
     return single
+
+
+def scan_any(image_b64: str, asked: str) -> dict:
+    """The person picked "label" or "receipt" but the photo may be something else: read it as asked, and if
+    that finds nothing, work out what it is."""
+    try:
+        return scan_label(image_b64) if asked == 'label' else read_receipt_photo(image_b64)
+    except ValueError as first:
+        try:
+            other = analyze_food_photo(image_b64)
+        except Exception:  # noqa: BLE001
+            raise first from None
+        if other.get('isFood'):
+            return other
+        raise first from None
 
 
 def scan_label(image_b64: str = '', barcode: str = '') -> dict:
@@ -159,7 +256,9 @@ def scan_label(image_b64: str = '', barcode: str = '') -> dict:
         label = read_label_text('\n'.join(lines))
     except ValueError:
         pass
-    prod = product_from_text(lines) if products.available() else None
+    # the product's name is on the pack, not in the table: "Nutrition", "Protein" must not be read as a brand
+    named = [ln for ln in lines if not LABEL_WORDS.search(ln)]
+    prod = product_from_text(named) if products.available() else None
     if label and label['macrosAgree']:
         f, ps = label['fields'], label['perServing']
         size = f.get('servingSizeG')

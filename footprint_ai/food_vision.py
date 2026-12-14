@@ -72,7 +72,11 @@ def heads():
 
 @lru_cache(maxsize=1)
 def label_map() -> dict:
-    return json.loads((HERE / 'data' / 'label_nutrition.json').read_text())
+    m = json.loads((HERE / 'data' / 'label_nutrition.json').read_text(encoding='utf8'))
+    extra = HERE / 'data' / 'everyday_foods.json'
+    if extra.exists():
+        m.update(json.loads(extra.read_text(encoding='utf8')))
+    return m
 
 
 # Which AIY labels belong to the head's dish families (so agreement counts as support).
@@ -100,6 +104,11 @@ def _softmax(z: np.ndarray) -> np.ndarray:
 
 
 def _nutrition_for(entry: dict, multiplier: float = 1.0) -> dict:
+    if entry.get('fixed'):  # everyday foods (data/everyday_foods.json) carry their numbers
+        g = entry['servingG'] * multiplier
+        fx = {k: round(v * multiplier, 1) for k, v in entry['fixed'].items()}
+        fx['calories'] = round(fx['calories'])
+        return {'grams': round(g), 'portion': entry['portion'], 'usdaId': entry.get('usdaId'), 'usdaDescription': entry.get('usda', entry['label']), **fx}
     fid = entry['usdaId']
     food = dishes().foods[fid] if fid.startswith('F') and dishes() is not None else db().foods[fid]  # 'F…' = USDA FNDDS dish
     grams = entry['servingG'] * multiplier
@@ -145,9 +154,9 @@ def classify(img: Image.Image) -> dict:
     """Vision-only result: food probability and ranked dish candidates (with nutrition)."""
     emb, prob = model().run_tta(img)
     v = classify_vec(emb, prob)
-    if clip_food.available():
+    if clip_food.ensemble_available() or clip_food.available():
         try:
-            v = _with_clip(v, emb, prob, img)
+            v = _with_ensemble(v, emb, prob, img) if clip_food.ensemble_available() else _with_clip(v, emb, prob, img)
         except Exception as e:  # never lose the photo because the extra model failed
             v['clip_error'] = str(e)[:200]
     return v
@@ -198,6 +207,76 @@ def _with_clip(v: dict, emb: np.ndarray, prob: np.ndarray, img: Image.Image) -> 
     return {**v, 'candidates': cands, 'clip': True}
 
 
+# Two-model fusion (training/eval_food_ensemble.py). Per name:
+#   CLIP name match + SigLIP name match
+#   + COMMON_BONUS for names people actually log (the 101 trained dishes and the everyday foods),
+#     so "persimmon pudding" needs a much better match than "chocolate cake" to win
+#   + SOURCE_WEIGHT * log(what the trained models think): the dish head for its 101 dishes, AIY for its own
+#     labels, and a flat EVERYDAY_PRIOR for everyday foods, which neither trained model knows
+COMMON_BONUS = 6.0
+SOURCE_WEIGHT = 1.0
+EVERYDAY_PRIOR = 0.05
+ENSEMBLE_TEMPERATURE = 2.0  # two scores are added, so halve them before the softmax to keep confidences honest
+# "Is it food at all": the old gate only ever saw restaurant dishes, so fruit, drinks and snacks could be
+# turned away. A photo that matches a non-food name clearly better than any food name is not food; one that
+# matches a food name clearly better is food, whatever the old gate says.
+SCENE_MARGIN = 2.0
+
+
+@lru_cache(maxsize=1)
+def _ens_vocab() -> dict:
+    keys = clip_food.ensemble().keys
+    H = heads()
+    is_head = np.array([k.startswith('head:') and k[5:] in H['classes'] for k in keys])
+    is_x = np.array([k.startswith('x:') for k in keys])
+    return {'keys': keys, 'is_head': is_head, 'is_x': is_x, 'common': (is_head | is_x).astype(np.float32),
+            'head_idx': np.array([H['classes'].index(k[5:]) if h else 0 for k, h in zip(keys, is_head)]),
+            'aiy_idx': np.array([int(k) if k.isdigit() else 0 for k in keys])}
+
+
+def ensemble_scores(match: np.ndarray, emb: np.ndarray, prob: np.ndarray) -> np.ndarray:
+    V, H = _ens_vocab(), heads()
+    x = emb / (np.linalg.norm(emb) + 1e-9)
+    hp = _softmax(H['head_w'] @ x + H['head_b'])
+    src = np.where(V['is_head'], hp[V['head_idx']], np.where(V['is_x'], EVERYDAY_PRIOR, np.asarray(prob, np.float32)[V['aiy_idx']]))
+    return match + COMMON_BONUS * V['common'] + SOURCE_WEIGHT * np.log(src + 1e-4)
+
+
+def _with_ensemble(v: dict, emb: np.ndarray, prob: np.ndarray, img: Image.Image) -> dict:
+    """Re-rank with CLIP + SigLIP over dishes and everyday foods, and say what kind of photo this is."""
+    E = clip_food.ensemble()
+    ce, se = E.embed(img)
+    match = E.match(ce, se)
+    p = _softmax(ensemble_scores(match, emb, prob) / ENSEMBLE_TEMPERATURE)
+    keys, LM = _ens_vocab()['keys'], label_map()
+    cands, seen = [], set()
+    for i in np.argsort(-p)[:12]:
+        key = keys[int(i)]
+        entry = LM.get(key)
+        title = entry.get('label') if entry else None
+        if not title or title.lower() in seen:
+            continue
+        seen.add(title.lower())
+        cands.append({'key': key, 'title': title, 'confidence': round(float(p[i]), 3), 'source': 'clip+siglip+trained', 'entry': entry})
+        if len(cands) >= 5:
+            break
+    if not cands:
+        return v
+    out = {**v, 'candidates': cands, 'clip': True}
+    scenes = E.scenes(ce, se)
+    if scenes:
+        food = float(match.max())
+        kind = max(scenes, key=scenes.get)
+        lead = scenes[kind] - food  # > 0: the photo looks more like `kind` than like any food
+        out['scene'] = {'kind': kind if lead > 0 else 'food', 'lead': round(lead, 2), 'scores': {k: round(s - food, 2) for k, s in scenes.items()}}
+        not_food = max(scenes[k] for k in scenes if k != 'package') - food
+        if not_food > SCENE_MARGIN:
+            out['p_food'] = min(v['p_food'], .2)
+        elif not_food < -SCENE_MARGIN:
+            out['p_food'] = max(v['p_food'], .7)
+    return out
+
+
 def classify_vec(emb: np.ndarray, prob: np.ndarray) -> dict:
     """classify() for an AIY embedding + softmax already computed (whole photo or one region of it)."""
     x = emb / (np.linalg.norm(emb) + 1e-9)
@@ -239,10 +318,10 @@ def classify_vec(emb: np.ndarray, prob: np.ndarray) -> dict:
             'aiy_top': L[a_top], 'aiy_top_p': a_p, 'head': {'class': head_cls, 'p': head_p, 'sim': head_sim, 'used': use_head}}
 
 
-def analyze_food(image_b64: str, hint: str = '') -> dict:
-    """Response `data` for the app's analyze_food WebSocket message."""
-    img = decode_image(image_b64)
-    v = classify(img)
+def analyze_food(image_b64: str, hint: str = '', img: Image.Image | None = None, v: dict | None = None) -> dict:
+    """Response `data` for the app's analyze_food WebSocket message. `img`/`v`: already decoded/classified."""
+    img = img or decode_image(image_b64)
+    v = v or classify(img)
     hint = (hint or '').strip()
     if v['p_food'] < .5 and not hint:
         return {'isFood': False, 'confidence': round((1 - v['p_food']) * 100, 1), 'detectedSubject': 'Not food',

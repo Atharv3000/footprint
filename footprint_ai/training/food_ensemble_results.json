@@ -1,0 +1,13 @@
+{
+ "date": "2026-12-13",
+ "what": "scan.analyze_food_photo end to end (python -m footprint_ai.training.eval_food_ensemble 2 200 20), CPU, shipped settings (COMMON_BONUS 6, SOURCE_WEIGHT 1, EVERYDAY_PRIOR 0.05)",
+ "before_this_change_same_202_food101_photos": {"first_item_right": 0.8119, "right_dish_among_items": 0.8465, "split_into_several": 17, "median_seconds": 0.54},
+ "food101": {"photos": 202, "first_item_right": 0.8713, "right_dish_among_items": 0.8762, "split_into_several": 2, "called_not_food": 0, "called_a_document": 0, "median_seconds": 0.24},
+ "snacks": {"photos": 200, "first_item_right": 0.73, "called_not_food": 2, "split_into_several": 0,
+  "note": "strict word match; most misses are near neighbours (muffin -> cup cakes, ice cream -> frozen yogurt, apple -> pear/peach). Not measurable before: the dish list had none of these foods."},
+ "receipts_cord": {"photos": 20, "read_as_receipt": 20, "of_which_no_food_line_matched": 7, "wrongly_called_a_dish": 0,
+  "note": "measured after the receipt routing fix, in a second run with EVERYDAY_PRIOR 0.15 (which does not affect receipts). CORD is Indonesian, so many lines match no food."},
+ "tuning_on_808_food101_photos_names_only": {"clip_only_old_weights": 0.8837, "clip_plus_siglip_bonus6": "0.913 dev / 0.931 eval"},
+ "tried_and_not_kept": {"EVERYDAY_PRIOR_0.15": {"food101": 0.8564, "snacks": 0.72}, "siglip2_base_int8": "quantised export unusable (0.17 top-1)"},
+ "not_measured": ["nutrition label photos (no labelled set here)", "real phone photos", "portion size"]
+}

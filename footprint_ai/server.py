@@ -81,9 +81,11 @@ def handle(msg: dict) -> dict:
     if kind == 'analyze_food':
         return scan.analyze_food_photo(msg.get('image', ''), str(msg.get('hint') or '')[:300])
     if kind == 'scan_label':
+        if msg.get('image') and not msg.get('barcode'):
+            return scan.scan_any(msg['image'], 'label')
         return scan.scan_label(msg.get('image', '') or '', str(msg.get('barcode') or '')[:20])
     if kind == 'read_receipt':
-        return scan.read_receipt_photo(msg.get('image', ''))
+        return scan.scan_any(msg.get('image', ''), 'receipt')
     if kind == 'read_recipe':
         return scan.read_recipe_input(msg.get('image', '') or '', str(msg.get('text') or '')[:20000])
     if kind == 'describe_food':
@@ -105,6 +107,12 @@ def warm_up() -> None:
     from .nutrition import db
     from . import products
     db(); model(); products.available()
+    try:
+        from . import clip_food
+        if clip_food.ensemble_available():
+            clip_food.ensemble()
+    except Exception as exc:  # noqa: BLE001 - the older single-model path still answers
+        log.warning('Photo model pair unavailable (%s); using the older dish model.', exc)
     try:
         from . import ocr
         ocr.engine()

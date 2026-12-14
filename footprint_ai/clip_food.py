@@ -66,6 +66,73 @@ def clip() -> _Clip:
     return _Clip()
 
 
+# ---- two models together -------------------------------------------------------------------------------
+# SigLIP base-patch16-224 (Google, Apache-2.0) beside CLIP: the two make different mistakes, so adding their
+# name-match scores is more accurate than either (training/food_ensemble_results.json). Text embeddings for
+# both, over the dish list plus everyday foods, are in models/dish_text.npz (training/build_dish_text.py);
+# models/scene_text.npz holds "what else could this photo be" (receipt, label, package, not food).
+SIG_ENCODER = MODELS / 'siglip_b16_visual_int8.onnx'
+DISH_TEXT = MODELS / 'dish_text.npz'
+SCENE_TEXT = MODELS / 'scene_text.npz'
+
+
+def ensemble_available() -> bool:
+    return ENCODER.exists() and SIG_ENCODER.exists() and DISH_TEXT.exists()
+
+
+def prepare_siglip(image: Image.Image) -> np.ndarray:
+    """SigLIP preprocessing: the whole photo squashed to 224x224 (bicubic), scaled to [-1, 1]. NCHW float32."""
+    img = ImageOps.exif_transpose(image).convert('RGB').resize((SIZE, SIZE), Image.BICUBIC)
+    return ((np.asarray(img, np.float32) / 255 - .5) / .5).transpose(2, 0, 1)[None]
+
+
+class _Ensemble:
+    def __init__(self):
+        import onnxruntime as ort
+        so = ort.SessionOptions()
+        so.intra_op_num_threads = 2
+        so.inter_op_num_threads = 1
+        self.sig = ort.InferenceSession(str(SIG_ENCODER), so, providers=['CPUExecutionProvider'])
+        self.out = [o.name for o in self.sig.get_outputs()].index('pooler_output')
+        z = np.load(DISH_TEXT)
+        self.keys = [str(k) for k in z['keys']]
+        self.clip_text = z['clip'].astype(np.float32)
+        self.sig_text = z['siglip'].astype(np.float32)
+        self.scene = None
+        if SCENE_TEXT.exists():
+            s = np.load(SCENE_TEXT)
+            self.scene = {'kinds': [str(k) for k in s['kinds']], 'names': [str(k) for k in s['names']],
+                          'clip': s['clip'].astype(np.float32), 'siglip': s['siglip'].astype(np.float32)}
+        self.lock = threading.Lock()
+
+    def embed(self, image: Image.Image) -> tuple[np.ndarray, np.ndarray]:
+        """(CLIP embedding, SigLIP embedding), each unit length."""
+        c = clip().embed(image)
+        x = prepare_siglip(image)
+        with self.lock:
+            e = self.sig.run(None, {'pixel_values': x})[self.out][0]
+        return c, e / (np.linalg.norm(e) + 1e-9)
+
+    def match(self, c: np.ndarray, s: np.ndarray) -> np.ndarray:
+        """Name-match score per dish key (both models, CLIP's temperature)."""
+        return LOGIT_SCALE * (self.clip_text @ c) + LOGIT_SCALE * (self.sig_text @ s)
+
+    def scenes(self, c: np.ndarray, s: np.ndarray) -> dict[str, float]:
+        """Best name-match score per kind of non-dish photo ('receipt', 'label', 'package', 'document', 'other')."""
+        if not self.scene:
+            return {}
+        z = LOGIT_SCALE * (self.scene['clip'] @ c) + LOGIT_SCALE * (self.scene['siglip'] @ s)
+        out: dict[str, float] = {}
+        for k, v in zip(self.scene['kinds'], z):
+            out[k] = max(out.get(k, -1e9), float(v))
+        return out
+
+
+@lru_cache(maxsize=1)
+def ensemble() -> _Ensemble:
+    return _Ensemble()
+
+
 def rank(image: Image.Image, top: int = 8) -> list[tuple[str, float]]:
     """[(label_nutrition key, probability)] for the best-matching dish names, best first."""
     m = clip()
