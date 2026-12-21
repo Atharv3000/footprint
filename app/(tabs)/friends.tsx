@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, Share, TextInput, View } from 'react-native';
+import { Animated, Pressable, ScrollView, Share, TextInput, useWindowDimensions, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/constants/AuthContext';
 import { useCoach } from '@/constants/coach/CoachContext';
 import { loadCheers, localDate, saveCheer } from '@/constants/coach/store';
 import {
-  DEFAULT_COMMUNITY_USERS, getOrCreateMyUsername, loadFriendAllTime, loadFriendRequests, loadFriends, loadGroups, loadMutualFriends, removeFriend, sendFriendRequest, syncMyAllTime,
-  type FriendRequest, type FriendUser, type SocialGroup,
+  DEFAULT_COMMUNITY_USERS, getOrCreateMyUsername, loadFriendAllTime, loadFriendBadgeDates, loadFriendRequests, loadFriends, loadFriendsOf, loadGroups, loadMutualFriends, removeFriend, sendFriendRequest, syncMyAllTime,
+  type FriendRequest, type FriendUser, type PublicFriend, type SocialGroup,
 } from '@/constants/socialEngine';
 import { useScreenInsets } from '@/constants/useScreenInsets';
-import { badgeSets, Medal } from '@/components/coach/badges';
+import { badgeSets, Medal, type BadgeSet } from '@/components/coach/badges';
 import { isStarter } from '@/constants/coach/starter';
 import { friendLine, groupMembers, groupProgress, myWeeklySteps } from '@/components/coach/social';
 import { Avatar, Button, GoalBar, haptic, overGreen, Press, SectionTitle, Sheet, T, useCoachColors } from '@/components/coach/ui';
@@ -31,11 +31,16 @@ export default function FriendsScreen() {
   const [mutual, setMutual] = useState<string[]>([]);
   const [allTime, setAllTime] = useState<{ totalSteps: number; totalDistanceM: number; totalWalks: number } | null>(null);
   const [removing, setRemoving] = useState(false);
+  const [badgeDates, setBadgeDates] = useState<Record<string, string>>({});
+  const [theirFriends, setTheirFriends] = useState<PublicFriend[]>([]);
+  const [allFriends, setAllFriends] = useState(false);
+  const [asked, setAsked] = useState<Record<string, 'sent' | 'failed'>>({});
+  const { height: winH } = useWindowDimensions();
   const imperial = profile.unitSystem === 'us_customary';
 
   // what the preview adds: who you both know, and their all-time totals
   useEffect(() => {
-    setMutual([]); setAllTime(null); setRemoving(false);
+    setMutual([]); setAllTime(null); setRemoving(false); setBadgeDates({}); setTheirFriends([]); setAllFriends(false);
     if (!user || !preview) return;
     let live = true;
     const sample = DEFAULT_COMMUNITY_USERS.find(u => u.username === preview.username);
@@ -45,6 +50,8 @@ export default function FriendsScreen() {
     setMutual(friends.filter(o => o.username !== f.username && groups.some(g => g.memberUsernames.includes(f.username) && g.memberUsernames.includes(o.username))).map(o => o.username));
     loadMutualFriends(user.id, f.username).then(list => { if (live && list.length) setMutual(list.filter(u => friends.some(o => o.username === u))); }).catch(() => {});
     loadFriendAllTime(user.id, f.username).then(t => { if (live && t) setAllTime(t); }).catch(() => {});
+    loadFriendBadgeDates(user.id, f.username).then(d => { if (live) setBadgeDates(d); }).catch(() => {});
+    loadFriendsOf(user.id, f.username).then(list => { if (live) setTheirFriends(list); }).catch(() => {});
     return () => { live = false; };
   }, [preview?.username, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -164,11 +171,75 @@ export default function FriendsScreen() {
           const f = preview;
           const cheered = cheers[f.username] === today;
           const ahead = f.weeklySteps - mySteps;
+          // their friend list is public; without it, fall back to the friends we know you share
+          const mine = (u: string) => friends.find(x => x.username === u);
+          const theirs: PublicFriend[] = (theirFriends.length ? theirFriends : mutual.map(u => { const o = mine(u); return { username: u, displayName: o?.displayName || u, avatarColor: o?.avatarColor, avatarUrl: o?.avatarUrl }; }))
+            .filter(p => p.username !== me)
+            .sort((a, b) => Number(!!mine(b.username)) - Number(!!mine(a.username)));
+          const shared = theirs.filter(p => mine(p.username)).length;
+          const sheetBg = c.isDark ? '#141417' : c.card;
+          if (allFriends) {
+            return (
+              <View style={{ maxHeight: winH * 0.8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 8 }}>
+                  <Press onPress={() => { haptic.select(); setAllFriends(false); }} accessibilityRole="button" accessibilityLabel={`Back to ${f.displayName}`} hitSlop={8}
+                    style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="chevron-back" size={20} color={c.text} />
+                  </Press>
+                  <View style={{ flex: 1 }}>
+                    <T variant="headline" numberOfLines={1}>{f.displayName}’s friends</T>
+                    <T variant="footnote" tone="secondary" num>{theirs.length}{shared ? ` · ${shared} mutual` : ''}</T>
+                  </View>
+                </View>
+                <ScrollView showsVerticalScrollIndicator={false} style={{ marginHorizontal: -20 }}>
+                  {theirs.map((p, i) => {
+                    const o = mine(p.username);
+                    const state = asked[p.username] || (requests.some(r => r.fromUsername === me && r.toUsername === p.username) ? 'sent' : undefined);
+                    return (
+                      <Press key={p.username} disabled={!o} onPress={() => { if (o) { haptic.select(); setPreview(o); } }} accessibilityRole={o ? 'button' : undefined}
+                        accessibilityLabel={o ? `See ${p.displayName}, a mutual friend` : p.displayName} scaleTo={0.99}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 64, paddingHorizontal: 20, borderTopWidth: i ? 1 : 0, borderTopColor: c.separator }}>
+                        <Avatar name={p.displayName} color={o?.avatarColor || p.avatarColor} uri={o?.avatarUrl || p.avatarUrl} size={40} />
+                        <View style={{ flex: 1 }}>
+                          <T variant="callout" weight="semibold" numberOfLines={1}>{p.displayName}</T>
+                          <T variant="footnote" tone={o ? 'accent' : 'tertiary'} numberOfLines={1}>{o ? 'Mutual friend' : `@${p.username}`}</T>
+                        </View>
+                        {o ? <Ionicons name="chevron-forward" size={16} color={c.text3} />
+                          : state === 'sent' ? <T variant="footnote" tone="secondary" weight="semibold">Requested</T>
+                          : (
+                            <Button label="Add" icon="person-add" compact
+                              onPress={async () => {
+                                if (!user) return;
+                                try { await sendFriendRequest(user.id, p.username, profile.name); haptic.success(); setAsked(x => ({ ...x, [p.username]: 'sent' })); }
+                                catch (e: any) { setAsked(x => ({ ...x, [p.username]: /pending/i.test(e?.message || '') ? 'sent' : 'failed' })); }
+                              }} />
+                          )}
+                      </Press>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            );
+          }
           return (
-            <View style={{ alignItems: 'center', gap: 4, paddingTop: 4 }}>
+            <ScrollView style={{ maxHeight: winH * 0.8 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', gap: 4, paddingTop: 4 }}>
               <Avatar name={f.displayName} color={f.avatarColor} uri={f.avatarUrl} size={88} />
               <T variant="title" numberOfLines={1} style={{ marginTop: 8 }}>{f.displayName}</T>
               <T variant="callout" tone="secondary" numberOfLines={1}>@{f.username}</T>
+              {theirs.length > 0 && (
+                <Press onPress={() => { haptic.select(); setAllFriends(true); }} accessibilityRole="button" accessibilityLabel={`See ${f.displayName}'s ${theirs.length} friends`} hitSlop={8} scaleTo={0.97}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, marginBottom: 2 }}>
+                  <View style={{ flexDirection: 'row', paddingLeft: 8 }}>
+                    {theirs.slice(0, 8).map(p => (
+                      <View key={p.username} style={{ marginLeft: -8, borderRadius: 16, borderWidth: 2, borderColor: sheetBg }}>
+                        <Avatar name={p.displayName} color={mine(p.username)?.avatarColor || p.avatarColor} uri={mine(p.username)?.avatarUrl || p.avatarUrl} size={26} />
+                      </View>
+                    ))}
+                  </View>
+                  <T variant="footnote" tone="secondary" weight="semibold" num>{theirs.length} {theirs.length === 1 ? 'friend' : 'friends'}{shared ? ` · ${shared} mutual` : ''}</T>
+                  <Ionicons name="chevron-forward" size={15} color={c.text3} />
+                </Press>
+              )}
               <T variant="footnote" tone={f.isWalkingNow ? 'accent' : 'tertiary'} weight={f.isWalkingNow ? 'semibold' : undefined} numberOfLines={1}>{friendLine(f)}</T>
               <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch', marginTop: 14 }}>
                 {[
@@ -185,58 +256,12 @@ export default function FriendsScreen() {
               <T variant="footnote" tone="secondary" num style={{ marginTop: 10 }}>
                 {ahead === 0 ? 'Level with you this week' : `${Math.abs(ahead).toLocaleString()} steps ${ahead > 0 ? 'ahead of' : 'behind'} you this week`}
               </T>
-              <View style={{ alignSelf: 'stretch', marginTop: 16, gap: 8 }}>
-                <T variant="footnote" tone="secondary" weight="semibold">All time</T>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  {([
-                    allTime ? ['Steps', allTime.totalSteps >= 10000 ? `${Math.round(allTime.totalSteps / 1000).toLocaleString()}k` : allTime.totalSteps.toLocaleString()] : null,
-                    allTime && allTime.totalDistanceM ? ['Distance', `${Math.round(allTime.totalDistanceM / (imperial ? 1609.34 : 1000)).toLocaleString()} ${imperial ? 'mi' : 'km'}`] : null,
-                    allTime && allTime.totalWalks ? ['Walks', allTime.totalWalks.toLocaleString()] : null,
-                    ['Workouts', String(f.totalWorkouts ?? 0)],
-                  ].filter(Boolean) as [string, string][]).map(([label, value]) => (
-                    <View key={label} style={{ flex: 1, backgroundColor: c.fill, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 10, gap: 2 }}>
-                      <T variant="footnote" tone="secondary" numberOfLines={1}>{label}</T>
-                      <T variant="headline" num numberOfLines={1}>{value}</T>
-                    </View>
-                  ))}
-                </View>
-              </View>
               {(() => {
                 // their badges, from the totals their app shares (a friend's streak isn't shared, so that ladder is left out)
                 const sets = badgeSets({ walks: allTime?.totalWalks, steps: allTime?.totalSteps, distanceM: allTime?.totalDistanceM, strength: f.totalWorkouts ?? 0 }, imperial);
-                const top = sets.map(set => ({ set, badge: [...set.badges].reverse().find(b => b.earned) })).filter(x => x.badge);
-                if (!top.length) return null;
-                const count = sets.reduce((n, set) => n + set.level, 0);
-                return (
-                  <View style={{ alignSelf: 'stretch', marginTop: 16, gap: 8 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <T variant="footnote" tone="secondary" weight="semibold">Badges</T>
-                      <T variant="footnote" tone="secondary" num>{count} earned</T>
-                    </View>
-                    <View style={{ flexDirection: 'row', backgroundColor: c.fill, borderRadius: 16, paddingVertical: 12 }}>
-                      {top.map(({ set, badge }) => (
-                        <View key={set.key} style={{ flex: 1, alignItems: 'center', gap: 4 }} accessible accessibilityLabel={`${badge!.title} badge`}>
-                          <Medal set={set} badge={badge!} size={44} />
-                          <T variant="footnote" weight="semibold" numberOfLines={1} style={{ fontSize: 11.5 }}>{badge!.title}</T>
-                        </View>
-                      ))}
-                    </View>
-                  </View>
-                );
+                const dates = Object.keys(badgeDates).length || !DEFAULT_COMMUNITY_USERS.some(u => u.username === f.username) ? badgeDates : sampleDates(f.username, sets);
+                return <AllTimeBadges sets={sets} dates={dates} />;
               })()}
-              {mutual.length > 0 && (
-                <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}>
-                  <View style={{ flexDirection: 'row' }}>
-                    {mutual.slice(0, 4).map((u, i) => {
-                      const o = friends.find(x => x.username === u);
-                      return <View key={u} style={{ marginLeft: i ? -8 : 0, borderRadius: 16, borderWidth: 2, borderColor: c.card }}><Avatar name={o?.displayName || u} color={o?.avatarColor} uri={o?.avatarUrl} size={28} /></View>;
-                    })}
-                  </View>
-                  <T variant="footnote" tone="secondary" numberOfLines={1} style={{ flex: 1 }}>
-                    {mutual.length === 1 ? `Friends with ${friends.find(x => x.username === mutual[0])?.displayName || `@${mutual[0]}`} too` : `${mutual.length} mutual friends`}
-                  </T>
-                </View>
-              )}
               <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch', marginTop: 14 }}>
                 <Button label={cheered ? 'Cheered' : 'Send a cheer'} icon={cheered ? 'checkmark' : 'heart'} disabled={cheered} onPress={() => cheer(f)} style={{ flex: 1 }} />
                 {f.isWalkingNow && <Button label="See on map" icon="map" kind="secondary" onPress={() => { setPreview(null); router.push('/explore'); }} style={{ flex: 1 }} />}
@@ -252,13 +277,67 @@ export default function FriendsScreen() {
                 style={{ height: 44, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginTop: 4 }}>
                 <T variant="callout" weight="semibold" tone="danger">{removing ? 'Tap again to unfriend' : 'Unfriend'}</T>
               </Press>
-            </View>
+            </ScrollView>
           );
         })()}
       </Sheet>
 
       <InviteSheet visible={invite} onClose={() => { setInvite(false); load(); }} username={me} userId={user?.id} myName={profile.name} />
     </ScrollView>
+  );
+}
+
+/** "Dec 13", or "Mar 2025" when it wasn't this year. */
+function shortDate(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.getFullYear() === new Date().getFullYear() ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+}
+
+/** The built-in sample people have no real history, so their badges get made-up dates, the same every time. */
+function sampleDates(username: string, sets: BadgeSet[]): Record<string, string> {
+  const seed = [...username].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 997, 7);
+  const out: Record<string, string> = {};
+  sets.forEach((set, si) => set.badges.filter(b => b.earned).forEach(b => {
+    const daysAgo = (set.level - 1 - b.tier) * (24 + ((seed + si * 7) % 17)) + ((seed + si * 3 + b.tier) % 9) + 2;
+    out[b.id] = new Date(Date.now() - daysAgo * 86400000).toISOString();
+  }));
+  return out;
+}
+
+/** All-time totals and every badge on each ladder, with the day each was earned. */
+function AllTimeBadges({ sets, dates }: { sets: BadgeSet[]; dates: Record<string, string> }) {
+  const c = useCoachColors();
+  const earned = sets.reduce((n, s) => n + s.level, 0);
+  const amount = (s: BadgeSet) => {
+    const v = Math.round(s.value);
+    const n = v >= 10000 ? `${Math.round(v / 1000).toLocaleString()}k` : v.toLocaleString();
+    return s.key === 'distance' ? `${n} ${s.unit(1).split(' ')[1]}` : n;
+  };
+  return (
+    <View style={{ alignSelf: 'stretch', marginTop: 16, gap: 8 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <T variant="footnote" tone="secondary" weight="semibold">All time</T>
+        <T variant="footnote" tone="secondary" num>{earned} badges</T>
+      </View>
+      <View style={{ flexDirection: 'row', backgroundColor: c.fill, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 4 }}>
+        {sets.map(set => {
+          // only the highest badge on each ladder
+          const top = [...set.badges].reverse().find(b => b.earned);
+          const when = top ? shortDate(dates[top.id]) : '';
+          return (
+            <View key={set.key} style={{ flex: 1, alignItems: 'center', gap: 2 }} accessible
+              accessibilityLabel={`${set.title}: ${amount(set)}${top ? `, ${top.title} badge${when ? ` earned ${when}` : ''}` : ''}`}>
+              <Medal set={set} badge={top ?? set.badges[0]} size={46} />
+              <T variant="headline" num numberOfLines={1} style={{ marginTop: 4 }}>{amount(set)}</T>
+              <T variant="footnote" tone="secondary" numberOfLines={1} style={{ fontSize: 11.5 }}>{set.short}</T>
+              <T variant="footnote" tone="tertiary" numberOfLines={1} style={{ fontSize: 10.5, lineHeight: 13, minHeight: 13 }}>{when}</T>
+            </View>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 

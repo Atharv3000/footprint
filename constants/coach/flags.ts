@@ -17,6 +17,8 @@ export const FEATURES = {
   classicTutorial: false,
   bodyFatScanner: true,
   cameraRepCounter: true,
+  /** Photo of a gym machine: what it is and how to use it (components/coach/MachineScanSheet.tsx). */
+  machineScanner: true,
   boxing: false,
   muscleRanks: true,
   sorenessMap: true,
@@ -24,7 +26,7 @@ export const FEATURES = {
   nutritionPet: false,
   countryQuests: false,
   calorieChallenges: false,
-  progressPhotos: false,
+  progressPhotos: true,
   labelReceiptRecipeReaders: true,
   qrFriendSharing: false,
   /** A new account's first plan comes with two weeks of sample history (constants/coach/starter.ts). */

@@ -25,7 +25,7 @@ const MACRO_PRESETS: { label: string; p: number; c: number; f: number }[] = [
 ];
 const five = (n: number) => Math.round(n / 5) * 5;
 const SHORT_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const FOCUS_LABEL = { rotate: 'rotating', full: 'full body', upperLower: 'upper / lower', ppl: 'push, pull, legs', upper: 'upper body', lower: 'legs', core: 'core' } as const;
+const FOCUS_LABEL = { rotate: 'rotating', full: 'full body', upperLower: 'upper / lower', ppl: 'push, pull, legs', upper: 'upper body', lower: 'legs', core: 'core', custom: 'your own' } as const;
 
 export default function YouScreen() {
   const c = useCoachColors();

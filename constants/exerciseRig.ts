@@ -27,6 +27,8 @@ export interface Rig {
   lock: boolean;
   lockY: number;
   fit: { s: number; tx: number; ty: number };
+  /** Per frame, how far the back bows (see VectorExercise.spine); empty when the back stays straight. */
+  spine: number[];
 }
 
 const PELVIS = 17, CHEST = 18, HEAD = 19;
@@ -114,7 +116,7 @@ export function buildRig(demo: VectorExercise): Rig {
   }
 
   const rad = [0, 0, 0, 0.05, 0.05, 0.025, 0.025, 0.03, 0.03, 0.045, 0.045, 0.03, 0.03, 0.02, 0.02, 0.014, 0.014, 0.045, 0.05, 0.07].map(r => r * H);
-  const rig: Rig = { frames, bones, turn, anchors, bend, H, rad, lock: false, lockY: 0, fit: { s: 1, tx: 0, ty: 0 } };
+  const rig: Rig = { frames, bones, turn, anchors, bend, H, rad, lock: false, lockY: 0, fit: { s: 1, tx: 0, ty: 0 }, spine: demo.spine && demo.spine.length === frames.length ? demo.spine : [] };
   // The two photos rarely agree on where the floor is, so a body that is on it in both would drift
   // up and down mid-rep. If the lowest edge is about level at both ends, hold it there throughout.
   const low0 = lowest(rig, sampleRig(rig, 0)), low1 = lowest(rig, sampleRig(rig, 1));
@@ -213,6 +215,8 @@ export function sampleRig(rig: Rig, progress: number): number[][] {
     const dy = rig.lockY - lowest(rig, p);
     for (let k = 0; k < 20; k++) p[k][1] += dy;
   }
+  // point 20 carries the bow of the back at this moment
+  if (rig.spine.length) { const e = f * f * (3 - 2 * f); p.push([rig.spine[i] + (rig.spine[i + 1] - rig.spine[i]) * e, 0]); }
   return p;
 }
 
@@ -278,6 +282,25 @@ export function bodyShapes(rig: Rig, p: number[][]): BodyShapes {
   };
   const mid = [(p[17][0] + p[18][0]) / 2, (p[17][1] + p[18][1]) / 2];
   const wa = waist(sh[0], hp[0], mid), wb = waist(sh[1], hp[1], mid);
+  const bow = p.length > 20 ? p[20][0] : 0;
+  if (bow) {
+    // a back that rounds or arches: both edges of the trunk curve the same way. For a body on all fours or
+    // lying face down the back is the upper side, so + bows upwards on screen.
+    const nx = -axis[1], ny = axis[0];
+    const side = ny > 0 ? -1 : 1;
+    const off = [nx * side * bow * al * 2, ny * side * bow * al * 2];
+    const ctl = (a: number[], b: number[]) => {
+      'worklet';
+      return `${r2((a[0] + b[0]) / 2 + off[0])} ${r2((a[1] + b[1]) / 2 + off[1])}`;
+    };
+    const curved = `M${r2(sh[0][0])} ${r2(sh[0][1])}L${r2(sh[1][0])} ${r2(sh[1][1])}Q${ctl(sh[1], hp[1])} ${r2(hp[1][0])} ${r2(hp[1][1])}L${r2(hp[0][0])} ${r2(hp[0][1])}Q${ctl(hp[0], sh[0])} ${r2(sh[0][0])} ${r2(sh[0][1])}Z`;
+    const top = [p[18][0] + (p[19][0] - p[18][0]) * 0.7, p[18][1] + (p[19][1] - p[18][1]) * 0.7];
+    return {
+      farArm: arm(p, 4, 6, 8, H), farLeg: leg(p, 10, 12, 14, 16, H), torso: curved,
+      neck: capsule(p[18], top, H * 0.03, H * 0.024), head: disc(p[19], H * 0.07),
+      nearArm: arm(p, 3, 5, 7, H), nearLeg: leg(p, 9, 11, 13, 15, H),
+    };
+  }
   const torso = `M${r2(sh[0][0])} ${r2(sh[0][1])}L${r2(sh[1][0])} ${r2(sh[1][1])}L${r2(wb[0])} ${r2(wb[1])}L${r2(hp[1][0])} ${r2(hp[1][1])}L${r2(hp[0][0])} ${r2(hp[0][1])}L${r2(wa[0])} ${r2(wa[1])}Z`;
   const neckTop = [p[18][0] + (p[19][0] - p[18][0]) * 0.7, p[18][1] + (p[19][1] - p[18][1]) * 0.7];
   return {

@@ -21,12 +21,15 @@ DEFAULT_PARAMS = {
         # body counts as standing. A phone placed above and in front of the user
         # makes a plank look tilted, so this must not be too strict.
         'stand_ratio': .7,
+        # A joint counts as seen at this visibility. Wrists and ankles often score .3-.5 in a dim room or
+        # at the edge of the photo while still being placed correctly.
+        'min_vis': .5,
     },
     'squats': {
         # Knee angle alone misses front-on squats (foreshortened knees), so the
         # hip drop relative to standing leg length can also mark the bottom.
         'up_angle': 155.0, 'down_angle': 100.0, 'drop_down': .22, 'drop_up': .06,
-        'min_descent_s': .5, 'min_gap_s': .6, 'streak': 1,
+        'min_descent_s': .5, 'min_gap_s': .6, 'streak': 1, 'min_vis': .5,
     },
     'bicep_curls': {
         # Each arm is tracked separately (alternating curls); reps finishing on
@@ -39,7 +42,7 @@ DEFAULT_PARAMS = {
         'max_hip_motion': .25,
         # A curled arm lifts the hand above the elbow; hands resting on hips
         # or a bent arm hanging at the side do not.
-        'wrist_rise': .2,
+        'wrist_rise': .2, 'min_vis': .5,
     },
 }
 
@@ -76,6 +79,14 @@ def angle(a, b, c):
     return math.degrees(math.acos(max(-1, min(1, sum(x*y for x, y in zip(u, v)) / length))))
 
 
+# A stall of a few photos (slow network, someone walking past) pauses the rep in progress but keeps what the
+# counter learned about this user and camera for HOLD_S; only a longer absence starts from scratch.
+PAUSE_S = 1.5
+HOLD_S = 8.0
+# Straight arms held this long at a different height than calibrated means the user or the phone moved.
+RECALIBRATE_S = 2.0
+
+
 class RepCounter:
     def __init__(self, exercise='pushups', params=None):
         self.exercise = exercise
@@ -84,6 +95,17 @@ class RepCounter:
         self.p.update(source.get(exercise, {}))
         self.count = 0
         self.reset_cycle()
+
+    def pause_cycle(self):
+        """Forget the rep in progress, keep the calibration (top height, working arm, standing hip height)."""
+        self.phase = 'ready'
+        self.candidate = None
+        self.streak = 0
+        self.started = None
+        self.hip_track = []
+        self.off_top = []
+        for arm in self.arms.values():
+            arm.update(phase='ready', candidate=None, streak=0, started=None)
 
     def reset_cycle(self):
         self.phase = 'ready'
@@ -94,6 +116,8 @@ class RepCounter:
         self.last_rep = -100
         self.top_height = None
         self.top_samples = []
+        self.off_top = []
+        self.pre_top = self.pre_height = self.pre_bottom = None
         self.arm_side = None
         self.last_valid = None
         self.view_mode = None
@@ -128,18 +152,18 @@ class RepCounter:
                 'feedback': message, 'angle': round(value) if value is not None else None,
                 'view_mode': self.view_mode, 'calibrated': calibrated}
 
-    @staticmethod
-    def _usable(points, *names):
-        return all(n in points and points[n].get('visibility', 0) >= .5
+    def _usable(self, points, *names):
+        floor = self.p.get('min_vis', .5)
+        return all(n in points and points[n].get('visibility', 0) >= floor
                    and 0 <= points[n]['x'] <= 1 and 0 <= points[n]['y'] <= 1 for n in names)
 
     def update(self, points, now, aspect=1):
-        if self.last_valid is not None and now - self.last_valid > 1.5:
+        gap = max(now - self.last_valid if self.last_valid is not None else 0,
+                  now - self.last_seen if self.last_seen is not None else 0)
+        if gap > HOLD_S:
             self.reset_cycle()
-        if self.last_seen is not None and now - self.last_seen > 1.5:
-            self.reset_cycle()
-        if self.started is not None and now - self.started > 15:
-            self.reset_cycle()
+        elif gap > PAUSE_S or (self.started is not None and now - self.started > 15):
+            self.pause_cycle()
         self.last_seen = now
         if self.exercise == 'pushups':
             return self._pushups(points, now, aspect)
@@ -220,7 +244,7 @@ class RepCounter:
                 return lost('Keep the same working arm visible through the whole repetition.')
             chosen = max(sides)
             if self.arm_side != chosen[1]:
-                self.top_height = None; self.top_samples = []; self.phase = 'ready'; self.started = None
+                self.top_height = None; self.top_samples = []; self.pre_top = self.pre_height = self.pre_bottom = None; self.phase = 'ready'; self.started = None
             self.arm_side = chosen[1]
         _, side, value, height = chosen
         self.last_valid = now
@@ -234,15 +258,36 @@ class RepCounter:
             if self.top_height is None:
                 self.top_samples.append(height)
                 n = int(p['calib_frames'])
-                if len(self.top_samples) >= n:
-                    self.top_height = sum(self.top_samples[-n:]) / n
+                # Someone who starts repping straight away never holds the top for n photos in a row. A top,
+                # then a clear bottom, then a top again is calibration enough, and that rep was seen in full.
+                whole_rep = (self.pre_bottom is not None and now - self.pre_bottom >= p['min_descent_s']
+                             and now - self.pre_top <= 6)
+                if len(self.top_samples) >= n or whole_rep:
+                    recent = ([self.pre_height, height] if whole_rep else self.top_samples[-n:])
+                    self.top_height = sum(recent) / len(recent)
                     self.phase = 'up'; self.candidate = 'up'; self.streak = 2
+                    if whole_rep:
+                        self.count += 1; self.last_rep = now
+                    self.pre_bottom = None
+                else:
+                    self.pre_top, self.pre_height, self.pre_bottom = now, height, None
             elif self.phase != 'down': self.top_height = .98 * self.top_height + .02 * height
         elif self.top_height is not None and value <= p['down_angle'] and height < self.top_height * p['bottom_ratio']:
             pose = 'down'
         else: pose = 'middle'
+        if self.top_height is not None and pose == 'middle' and self.phase != 'down' and value >= p['up_angle'] and height > .15:
+            self.off_top = [(t, h) for t, h in self.off_top if now - t <= RECALIBRATE_S + 1.5] + [(now, height)]
+            if now - self.off_top[0][0] >= RECALIBRATE_S and len(self.off_top) >= 3:
+                self.top_height = sum(h for _, h in self.off_top) / len(self.off_top)
+                self.off_top = []; pose = 'up'
+        else:
+            self.off_top = []
         if self.top_height is None:
-            if pose != 'up': self.top_samples = []
+            if pose != 'up':
+                self.top_samples = []
+                if (self.pre_top is not None and self.pre_bottom is None and value <= p['down_angle']
+                        and height < self.pre_height * p['bottom_ratio']):
+                    self.pre_bottom = now
             return self._result(True, 'Hold a straight-arm plank to calibrate. Side-on works best; keep the phone fixed.', value)
         return self._advance(pose, now, value, lambda: (
             'Head-on depth is unreliable. Turn side-on for reliable counting.' if self.view_mode == 'head_on'

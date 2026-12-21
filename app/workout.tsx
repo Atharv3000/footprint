@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ExerciseDemo, useExerciseLook } from '@/components/ExerciseDemo';
 import { MuscleSorenessStickman } from '@/components/MuscleSorenessStickman';
 import { swapsFor } from '@/constants/coach/ladders';
+import { applySwaps, loadSwaps, pickedDir, recordSwap, type SwapDir, type SwapPick } from '@/constants/coach/swaps';
 import { getExerciseMuscles, type MuscleGroupKey } from '@/constants/muscleRecoveryEngine';
 import { useAuth } from '@/constants/AuthContext';
 import { useCoach } from '@/constants/coach/CoachContext';
@@ -37,6 +38,15 @@ export default function WorkoutScreen() {
   const session = custom ?? preset;
 
   const [moves, setMoves] = useState<Move[]>(params.custom ? [] : session.moves);
+  // the plan's own moves, and the easier or harder versions this person picked before
+  const origin = useRef<Move[]>(params.custom ? [] : session.moves);
+  const picks = useRef<Record<string, SwapPick>>({});
+  const equipment = settings?.equipment ?? 'none';
+  const lay = (list: Move[]) => { origin.current = list; setMoves(applySwaps(list, picks.current, equipment)); };
+  useEffect(() => {
+    if (!user) return;
+    loadSwaps(user.id).then(d => { picks.current = d.picks; if (stage === 'intro') setMoves(applySwaps(origin.current, d.picks, equipment)); }).catch(() => {});
+  }, [user?.id]);
   useEffect(() => {
     if (!params.custom || !user) return;
     loadCustomWorkouts(user.id).then(all => {
@@ -44,11 +54,11 @@ export default function WorkoutScreen() {
       if (!w || !w.exercises.length) { if (router.canGoBack()) router.back(); else router.replace('/(tabs)'); return; }
       const s = customSession(w);
       setCustom(s);
-      setMoves(s.moves);
+      lay(s.moves);
     }).catch(() => {});
   }, [params.custom, user]);
   // settings can arrive after the first render (opening this page directly): pick up the real session
-  useEffect(() => { if (!params.custom && stage === 'intro') setMoves(preset.moves); }, [preset]);
+  useEffect(() => { if (!params.custom && stage === 'intro') lay(preset.moves); }, [preset]);
   const steps = useMemo<Step[]>(() => {
     const warm = sessionId === 'stretch' ? [] : moves.filter(m => m.warmup);
     const main = sessionId === 'stretch' ? moves : moves.filter(m => !m.warmup);
@@ -121,6 +131,9 @@ export default function WorkoutScreen() {
   const close = () => { if (router.canGoBack()) router.back(); else router.replace('/(tabs)'); };
   const amountLabel = (m: Move) => `${m.timed ? `${m.amount} sec` : `${m.amount} reps`}${m.perSide ? ' each side' : ''}`;
 
+  // a quiet note on the list when a move is the version they chose last time
+  const picked = (i: number) => { const d = origin.current[i] && moves[i] ? pickedDir(origin.current[i], moves[i], equipment) : null; return d ? ` · ${d} version` : ''; };
+
   if (params.custom && !custom) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
 
   // ---------- intro ----------
@@ -144,7 +157,7 @@ export default function WorkoutScreen() {
                 <ExerciseDemo imageUrl={m.imageUrl} name={m.name} size={56} radius={14} active={false} />
                 <View style={{ flex: 1 }}>
                   <T variant="headline">{m.name}</T>
-                  <T variant="footnote" tone="tertiary" num>{m.warmup && sessionId !== 'stretch' ? `Warm-up, ${amountLabel(m).toLowerCase()}` : amountLabel(m)}</T>
+                  <T variant="footnote" tone="tertiary" num>{m.warmup && sessionId !== 'stretch' ? `Warm-up, ${amountLabel(m).toLowerCase()}` : amountLabel(m)}{picked(i)}</T>
                 </View>
               </View>
             ))}
@@ -240,8 +253,13 @@ export default function WorkoutScreen() {
 
   // ---------- a move ----------
   const m = step.move;
-  const swap = swapsFor(m, settings?.equipment ?? 'none');
-  const swapTo = (to: Move) => { haptic.select(); setRunning(false); setMoves(list => list.map((x, i) => (i === step.index ? { ...to } : x))); };
+  const swap = swapsFor(m, equipment);
+  const swapTo = (to: Move, dir: SwapDir) => {
+    haptic.select(); setRunning(false);
+    setMoves(list => list.map((x, i) => (i === step.index ? { ...to } : x)));
+    const first = origin.current[step.index];
+    if (user && first) recordSwap(user.id, session.id, first, m, to, dir, equipment).then(d => { picks.current = d.picks; }).catch(() => {});
+  };
   const minutesLeft = Math.max(1, Math.round(steps.slice(at + 1).reduce((t, s) => t + stepSeconds(s, sessionId === 'stretch'), 0) / 60));
   const restNext = upcoming && sessionId !== 'stretch' && step.round !== 0;
   const roundLabel = step.round === 0 ? 'Warm-up' : sessionId === 'stretch' ? `Stretch ${at + 1} of ${steps.length}` : `Round ${step.round} of ${session.rounds}`;
@@ -301,8 +319,8 @@ export default function WorkoutScreen() {
       <View style={{ paddingHorizontal: 20, gap: 10, paddingTop: 8 }}>
         {(swap.easier || swap.harder) && (
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            {swap.easier && <SwapButton dir="Easier" to={swap.easier.name} onPress={() => swapTo(swap.easier!)} />}
-            {swap.harder && <SwapButton dir="Harder" to={swap.harder.name} onPress={() => swapTo(swap.harder!)} />}
+            {swap.easier && <SwapButton dir="Easier" to={swap.easier.name} onPress={() => swapTo(swap.easier!, 'easier')} />}
+            {swap.harder && <SwapButton dir="Harder" to={swap.harder.name} onPress={() => swapTo(swap.harder!, 'harder')} />}
           </View>
         )}
         {m.timed && !running ? (

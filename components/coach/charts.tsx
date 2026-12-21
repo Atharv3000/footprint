@@ -66,6 +66,34 @@ export function Sparkline({ values, height = 90, area, color, dot = 5 }: { value
   );
 }
 
+/** This period drawn over the one before it, on the same scale: the earlier one is the quiet grey line. */
+/** `fromZero` off is for things like weight, where the change is small next to the number: the lines then fill the height between the lowest and highest value. */
+export function CompareLines({ now, before, color, height = 110, fromZero = true }: { now: number[]; before: number[]; color: string; height?: number; fromZero?: boolean }) {
+  const c = useCoachColors();
+  const [w, setW] = React.useState(0);
+  const all = [...now, ...before].filter(v => v > 0);
+  const top = Math.max(1e-6, ...all);
+  const low = fromZero || !all.length ? 0 : Math.min(...all);
+  const pad = fromZero ? 0 : Math.max((top - low) * 0.25, top * 0.004);
+  const min = Math.max(0, low - pad), span = Math.max(1e-6, top + pad - min);
+  const n = Math.max(now.length, before.length, 2);
+  const y = (v: number) => 8 + (1 - Math.max(0, Math.min(1, (v - min) / span))) * (height - 16);
+  const path = (values: number[]) => values.map((v, i) => `${i ? 'L' : 'M'}${((i / (n - 1)) * (w - 12) + 6).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+  const end = now.length ? [((now.length - 1) / (n - 1)) * (w - 12) + 6, y(now[now.length - 1])] : null;
+  return (
+    <View style={{ height }} onLayout={e => setW(e.nativeEvent.layout.width)}>
+      {w > 0 && (
+        <Svg width={w} height={height}>
+          <Line x1={6} y1={height - 8} x2={w - 6} y2={height - 8} stroke={c.separator} strokeWidth={1} />
+          {before.length > 1 && <Path d={path(before)} stroke={c.text3} strokeWidth={2} strokeDasharray="1 6" fill="none" strokeLinejoin="round" strokeLinecap="round" />}
+          {now.length > 1 && <Path d={path(now)} stroke={color} strokeWidth={2.5} fill="none" strokeLinejoin="round" strokeLinecap="round" />}
+          {end && <Circle cx={end[0]} cy={end[1]} r={5} fill={color} stroke={c.card} strokeWidth={2} />}
+        </Svg>
+      )}
+    </View>
+  );
+}
+
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 /** The week as seven circles. Each holds a small icon for every planned thing: coloured when done, grey when not. */

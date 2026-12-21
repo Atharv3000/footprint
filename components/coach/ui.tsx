@@ -56,7 +56,7 @@ const LIGHT: CoachColors = {
   text3: '#71717c',
   separator: '#e6e6ea',
   accent: '#65a30d',
-  accentInk: '#4d7c0f',
+  accentInk: '#65a30d',
   accentSoft: '#edf5e1',
   onAccent: '#ffffff',
   scrim: 'rgba(10,10,12,0.36)',
@@ -67,7 +67,7 @@ const LIGHT: CoachColors = {
   amberSoft: '#fcf0dc',
   sky: '#0369a1',
   skySoft: '#e2f0fa',
-  up: '#3f7a0c',
+  up: '#65a30d',
 };
 
 const DARK: CoachColors = {
@@ -383,7 +383,11 @@ export function Ring({ size, stroke, progress, children, track, duration = 700, 
             strokeDasharray={`${len} ${len}`} strokeDashoffset={len * (1 - main)} transform={rot} />
         )}
         {over > 0.002 && (() => {
-          // the second lap fades from the accent at 100% to dark green at its tip
+          // The second lap starts in exactly the ring's own colour and darkens only as far as it has gone:
+          // a little over the goal is a barely darker tip, a full extra lap ends in the deep shade. So the
+          // extra always blends into the ring instead of showing as a dark blob on top of it.
+          const from = color ?? c.accent;
+          const to = color ? shade(color, 0.45) : overGreen(c);
           const n = Math.max(12, Math.ceil(over * 120));
           const piece = over / n;
           const tipA = (p * 2 * Math.PI) - Math.PI / 2;
@@ -391,10 +395,10 @@ export function Ring({ size, stroke, progress, children, track, duration = 700, 
             <>
               {Array.from({ length: n }, (_, i) => (
                 <Circle key={i} cx={ctr} cy={ctr} r={r} fill="none" strokeWidth={stroke}
-                  stroke={mixHex(c.accent, overGreen(c), (i + 1) / n)}
+                  stroke={mixHex(from, to, ((i + 1) / n) * Math.min(1, over))}
                   strokeDasharray={`${piece * len + (i < n - 1 ? 0.6 : 0)} ${len}`} strokeDashoffset={-i * piece * len} transform={rot} />
               ))}
-              <Circle cx={ctr + r * Math.cos(tipA)} cy={ctr + r * Math.sin(tipA)} r={stroke / 2} fill={overGreen(c)} />
+              <Circle cx={ctr + r * Math.cos(tipA)} cy={ctr + r * Math.sin(tipA)} r={stroke / 2} fill={mixHex(from, to, Math.min(1, over))} />
             </>
           );
         })()}
@@ -431,7 +435,7 @@ export function GoalBar({ pct, height = 8, color, overColor, split }: { pct: num
               <View style={{ width: `${100 / shown}%`, height: '100%', backgroundColor: base }} />
               {split
                 ? <><View style={{ width: 2, height: '100%', backgroundColor: c.card }} /><View style={{ flex: 1, height: '100%', backgroundColor: overColor ?? shade(base, 0.3) }} /></>
-                : <LinearGradient colors={[base, overColor ?? overGreen(c)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1, height: '100%' }} />}
+                : <LinearGradient colors={[base, /^#[0-9a-f]{6}$/i.test(base) && /^#[0-9a-f]{6}$/i.test(overColor ?? overGreen(c)) ? mixHex(base, overColor ?? overGreen(c), Math.min(1, shown - 1)) : overColor ?? overGreen(c)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1, height: '100%' }} />}
             </>
           )}
       </Animated.View>

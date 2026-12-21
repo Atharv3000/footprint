@@ -227,6 +227,73 @@ Rice cakes|2 rice cakes
 Energy drink|1 can energy drink
 Sports drink|1 bottle sports drink
 Water|1 glass water
+Artichoke|1 artichoke
+Cabbage|1 cup cabbage
+Zucchini|1 cup zucchini
+Radishes|1 cup radishes
+Butternut squash|1 cup butternut squash
+Pumpkin|1 cup pumpkin
+Coconut|1 cup coconut meat
+Figs|2 figs
+Lettuce|1 cup lettuce
+Onion|1 onion
+Potato|1 potato
+Eggplant|1 cup eggplant
+Celery|1 cup celery
+Kale|1 cup kale
+Beets|1 cup beets
+Corn on the cob|1 ear corn
+Plum|1 plum
+Nectarine|1 nectarine
+Apricots|2 apricots
+Lime|1 lime
+Papaya|1 cup papaya
+Blackberries|1 cup blackberries
+Clementine|1 clementine
+Honeydew melon|1 cup honeydew
+White wine|1 glass white wine
+Fruit juice|1 cup fruit juice
+Lemonade|1 cup lemonade
+Iced tea|1 cup iced tea
+Slice of cake|1 slice cake
+Shrimp|3 oz shrimp
+Lobster|3 oz lobster
+Crab|3 oz crab
+Salmon fillet|1 salmon fillet
+Sausages|2 sausages
+Meatballs|4 meatballs
+White rice|1 cup white rice
+Pasta|1 cup pasta
+Spaghetti|1 cup spaghetti
+Salad|1 bowl salad
+Eggs|2 eggs
+Butter|1 tbsp butter
+Jam|1 tbsp jam
+Honey|1 tbsp honey
+Cereal|1 cup cereal
+Walnuts|1 oz walnuts
+Pistachios|1 oz pistachios
+Protein bar|1 protein bar
+Fried chicken|1 piece fried chicken
+Chicken nuggets|6 chicken nuggets
+Fish sticks|4 fish sticks
+Cheeseburger|1 cheeseburger
+French toast sticks|4 french toast sticks
+Garlic|3 cloves garlic
+Banana slices|1 cup banana slices
+Apple slices|1 cup apple slices
+Orange slices|1 cup orange slices
+Berries|1 cup mixed berries
+Cherry tomatoes|1 cup cherry tomatoes
+Baby carrots|1 cup baby carrots
+Noodle soup|1 bowl noodle soup
+Kebab|1 kebab
+Steamed vegetables|1 cup steamed vegetables
+Scrambled eggs on toast|scrambled eggs on toast
+Bread roll|1 bread roll
+Baguette|1 piece baguette
+Tart|1 slice tart
+Pastry|1 pastry
 """
 
 

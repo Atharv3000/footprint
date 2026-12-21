@@ -1,15 +1,16 @@
 {
   "pushups": {
-    "up_angle": 142.232,
-    "down_angle": 107.84,
-    "top_ratio": 0.839,
-    "bottom_ratio": 0.786,
-    "min_descent_s": 0.528,
-    "min_gap_s": 0.755,
+    "up_angle": 142.314,
+    "down_angle": 118.642,
+    "top_ratio": 0.9,
+    "bottom_ratio": 0.828,
+    "min_descent_s": 0.341,
+    "min_gap_s": 0.768,
     "streak": 1,
-    "relabel_dist": 0.198,
+    "relabel_dist": 0.047,
     "calib_frames": 2,
-    "stand_ratio": 0.921
+    "stand_ratio": 1.117,
+    "min_vis": 0.532
   },
   "squats": {
     "up_angle": 151.382,
@@ -32,9 +33,9 @@
     "wrist_rise": 0.263
   },
   "_meta": {
-    "trained_at": "2026-11-26",
-    "iters": 300,
+    "trained_at": "2026-12-14",
+    "iters": 220,
     "seed": 0,
-    "note": "Counting-layer parameters fitted by server.rep_training; pose network unchanged. 2026-11-26 refit (tracked landmarks, 2-6 fps scenarios, new stand_ratio) adopted for pushups and bicep_curls; squats keep the 2026-11-24 fit, which scored better on the same clips."
+    "note": "Counting-layer parameters fitted by server.rep_training; pose network unchanged. 2026-12-14: push-ups refitted with rough real-room scenarios (quick reps, multi-photo stalls, limbs flickering out of view) after the counter learned to calibrate from the first full rep and to keep calibration through short stalls. Squats and bicep curls keep their earlier fits: the refits counted phantom reps on other exercises."
   }
 }

@@ -3,6 +3,7 @@ import { AccessibilityInfo, AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import Animated, { cancelAnimation, Easing, useAnimatedProps, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, LinearGradient, Path, Polygon, Rect, Stop } from 'react-native-svg';
+import { TapGroup } from './TapGroup';
 import { BodyPart, MuscleRank, MuscleTier, MUSCLE_TIERS } from '@/constants/muscleRanks';
 import type { MusclePalette } from '@/constants/personalRankPalette';
 
@@ -108,11 +109,11 @@ export function MuscleRankBody({ ranks, selected, onSelect, back, palette }: {
 }) {
   const id = `body${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   function panel(part: BodyPart, paths: string[]) {
-    return <G key={part} onPress={() => onSelect(part)}>
+    return <TapGroup key={part} onPress={() => onSelect(part)}>
       {paths.map((path, index) => <Path key={index} d={path} fill={`url(#${id}${part})`}
         stroke={selected === part ? '#FFFFFF' : '#D5DCE6'} strokeOpacity={selected === part ? 1 : .65}
         strokeWidth={selected === part ? 1.9 : .8} strokeLinejoin="round" />)}
-    </G>;
+    </TapGroup>;
   }
   return <Svg width="210" height="386" viewBox="0 0 200 400" accessibilityLabel={`Your ${back ? 'back' : 'front'} muscle rank map`}>
     <Defs>{ranks.map(rank => {

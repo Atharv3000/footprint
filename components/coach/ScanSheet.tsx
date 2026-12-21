@@ -16,7 +16,7 @@ const COPY: Record<ScanKind, { title: string; icon: keyof typeof Ionicons.glyphM
 };
 
 /** In a browser, shrink the photo before sending it: phone photos are far bigger than the models need. */
-function shrinkOnWeb(uri: string, max = 1280): Promise<string | null> {
+export function shrinkOnWeb(uri: string, max = 1280): Promise<string | null> {
   if (Platform.OS !== 'web' || typeof document === 'undefined') return Promise.resolve(null);
   return new Promise(resolve => {
     const img = new (window as any).Image();

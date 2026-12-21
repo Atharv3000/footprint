@@ -221,6 +221,8 @@ ENSEMBLE_TEMPERATURE = 2.0  # two scores are added, so halve them before the sof
 # turned away. A photo that matches a non-food name clearly better than any food name is not food; one that
 # matches a food name clearly better is food, whatever the old gate says.
 SCENE_MARGIN = 2.0
+# how sure the photo-trained classifier must be that this is food before a non-food name match is ignored
+PROBE_DOUBT = 0.1
 
 
 @lru_cache(maxsize=1)
@@ -229,9 +231,20 @@ def _ens_vocab() -> dict:
     H = heads()
     is_head = np.array([k.startswith('head:') and k[5:] in H['classes'] for k in keys])
     is_x = np.array([k.startswith('x:') for k in keys])
+    LM, P = label_map(), clip_food.probe()
+    at = {clip_food.plain_name(c): i for i, c in enumerate(P['classes'])} if P else {}
     return {'keys': keys, 'is_head': is_head, 'is_x': is_x, 'common': (is_head | is_x).astype(np.float32),
             'head_idx': np.array([H['classes'].index(k[5:]) if h else 0 for k, h in zip(keys, is_head)]),
-            'aiy_idx': np.array([int(k) if k.isdigit() else 0 for k in keys])}
+            'aiy_idx': np.array([int(k) if k.isdigit() else 0 for k in keys]),
+            'probe_idx': np.array([at.get(clip_food.plain_name(LM.get(k, {}).get('label', '')), -1) for k in keys])}
+
+
+def probe_scores(match: np.ndarray, pp: np.ndarray) -> np.ndarray:
+    """Name match + what the photo-trained classifier thinks. Foods it has photos of are judged by it; every
+    other name gets the same flat prior, so no group of dishes starts ahead (an apple is not an apple pie)."""
+    V, P = _ens_vocab(), clip_food.probe()
+    src = np.where(V['probe_idx'] >= 0, pp[np.maximum(V['probe_idx'], 0)], P['prior'])
+    return match + P['bonus'] * V['common'] + P['weight'] * np.log(src + 1e-4)
 
 
 def ensemble_scores(match: np.ndarray, emb: np.ndarray, prob: np.ndarray) -> np.ndarray:
@@ -247,8 +260,10 @@ def _with_ensemble(v: dict, emb: np.ndarray, prob: np.ndarray, img: Image.Image)
     E = clip_food.ensemble()
     ce, se = E.embed(img)
     match = E.match(ce, se)
-    p = _softmax(ensemble_scores(match, emb, prob) / ENSEMBLE_TEMPERATURE)
+    pp = clip_food.probe_probs(ce, se) if clip_food.probe() else None
+    p = _softmax((probe_scores(match, pp) if pp is not None else ensemble_scores(match, emb, prob)) / ENSEMBLE_TEMPERATURE)
     keys, LM = _ens_vocab()['keys'], label_map()
+    source = 'photo-trained+clip+siglip' if pp is not None else 'clip+siglip+trained'
     cands, seen = [], set()
     for i in np.argsort(-p)[:12]:
         key = keys[int(i)]
@@ -257,12 +272,16 @@ def _with_ensemble(v: dict, emb: np.ndarray, prob: np.ndarray, img: Image.Image)
         if not title or title.lower() in seen:
             continue
         seen.add(title.lower())
-        cands.append({'key': key, 'title': title, 'confidence': round(float(p[i]), 3), 'source': 'clip+siglip+trained', 'entry': entry})
+        cands.append({'key': key, 'title': title, 'confidence': round(float(p[i]), 3), 'source': source, 'entry': entry})
         if len(cands) >= 5:
             break
     if not cands:
         return v
     out = {**v, 'candidates': cands, 'clip': True}
+    if pp is not None:  # the classifier has seen real photos of things that are not food, and of plain foods
+        nf = float(pp[clip_food.probe()['not_food']])
+        out['p_food'] = round(1 - nf, 3)
+        out['probe_not_food'] = round(nf, 3)
     scenes = E.scenes(ce, se)
     if scenes:
         food = float(match.max())
@@ -270,10 +289,15 @@ def _with_ensemble(v: dict, emb: np.ndarray, prob: np.ndarray, img: Image.Image)
         lead = scenes[kind] - food  # > 0: the photo looks more like `kind` than like any food
         out['scene'] = {'kind': kind if lead > 0 else 'food', 'lead': round(lead, 2), 'scores': {k: round(s - food, 2) for k, s in scenes.items()}}
         not_food = max(scenes[k] for k in scenes if k != 'package') - food
-        if not_food > SCENE_MARGIN:
-            out['p_food'] = min(v['p_food'], .2)
-        elif not_food < -SCENE_MARGIN:
-            out['p_food'] = max(v['p_food'], .7)
+        # A receipt, label or document overrules the classifier. "Some other thing" (a dog, a car) only does when
+        # the classifier itself has some doubt: on dark, blurry photos of real food the name match alone called
+        # 7% of plate photos "not food", the classifier under 1% (held-out photos, 2026-12-15).
+        paper = max((scenes[k] for k in scenes if k not in ('package', 'other')), default=-1e9) - food
+        doubt = pp is None or out.get('probe_not_food', 1) > PROBE_DOUBT
+        if paper > SCENE_MARGIN or (not_food > SCENE_MARGIN and doubt):
+            out['p_food'] = min(out['p_food'], .2)
+        elif not_food < -SCENE_MARGIN and pp is None:
+            out['p_food'] = max(out['p_food'], .7)
     return out
 
 

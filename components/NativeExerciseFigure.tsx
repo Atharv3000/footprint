@@ -48,6 +48,7 @@ export const NativeExerciseFigure = React.memo(function NativeExerciseFigure({ d
   const [gripLeft, gripRight] = demo.barAt === 'shoulders' ? [3, 4] : [7, 8];
   const { s, tx, ty } = rig.fit;
   const H = rig.H;
+  const floor = (GROUND - ty) / s;  // the ground line, in the body's own units
   // a thin rim in the panel's colour keeps near limbs readable where they cross the body
   const far = (focus: boolean) => (focus ? color : FAR);
   return <Svg width={size} height={size} viewBox={demo.focus === 'feet' ? '20 57 60 38' : '0 0 100 100'}>
@@ -61,6 +62,15 @@ export const NativeExerciseFigure = React.memo(function NativeExerciseFigure({ d
       {demo.support === 'seat' && <><Line x1={36} y1={64} x2={64} y2={64} stroke={KIT} strokeWidth={3} /><Line x1={50} y1={64} x2={50} y2={88} stroke={KIT} strokeWidth={2} /></>}
       {demo.support === 'pullup' && <Line x1={25} y1={7} x2={71} y2={7} stroke={KIT} strokeWidth={3} strokeLinecap="round" />}
       {demo.support === 'shoulderPads' && <Line x1={31} y1={34} x2={69} y2={34} stroke={KIT} strokeWidth={4} strokeLinecap="round" />}
+      {demo.support === 'counter' && <>
+        <MotionLine pose={pose} x1={c(7, 0, -5)} y1={c(7, 1, 4)} x2={c(7, 0, 16)} y2={c(7, 1, 4)} stroke={KIT} strokeWidth={3.5} strokeLinecap="round" />
+        <MotionLine pose={pose} x1={c(7, 0, 10)} y1={c(7, 1, 4)} x2={c(7, 0, 10)} y2={floor} stroke={KIT} strokeWidth={2} />
+      </>}
+      {demo.support === 'footStep' && <>
+        <MotionLine pose={pose} x1={c(13, 0, -9)} y1={c(13, 1, 4.5)} x2={c(13, 0, 9)} y2={c(13, 1, 4.5)} stroke={KIT} strokeWidth={3.5} strokeLinecap="round" />
+        <MotionLine pose={pose} x1={c(13, 0, -5)} y1={c(13, 1, 4.5)} x2={c(13, 0, -5)} y2={floor} stroke={KIT} strokeWidth={2} />
+        <MotionLine pose={pose} x1={c(13, 0, 5)} y1={c(13, 1, 4.5)} x2={c(13, 0, 5)} y2={floor} stroke={KIT} strokeWidth={2} />
+      </>}
       {demo.support === 'footBall' && <Circle cx={48} cy={88} r={3} fill={color} opacity={.6} />}
       {demo.support === 'bike' && <>
         <Circle cx={24} cy={81} r={13} fill="none" stroke={KIT} strokeWidth={2} /><Circle cx={79} cy={81} r={13} fill="none" stroke={KIT} strokeWidth={2} />

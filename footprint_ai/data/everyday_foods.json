@@ -2608,5 +2608,755 @@
    "fiberG": 0.0,
    "sugarG": 0.0
   }
+ },
+ "x:artichoke": {
+  "label": "Artichoke",
+  "usdaId": "11007",
+  "portion": "artichoke, medium",
+  "servingG": 128,
+  "usda": "Artichokes, (globe or french), raw",
+  "fixed": {
+   "calories": 60,
+   "proteinG": 4.2,
+   "carbsG": 13.5,
+   "fatG": 0.2,
+   "fiberG": 6.9,
+   "sugarG": 1.3
+  }
+ },
+ "x:cabbage": {
+  "label": "Cabbage",
+  "usdaId": "11109",
+  "portion": "1 × cup, chopped",
+  "servingG": 89,
+  "usda": "Cabbage, raw",
+  "fixed": {
+   "calories": 22,
+   "proteinG": 1.1,
+   "carbsG": 5.2,
+   "fatG": 0.1,
+   "fiberG": 2.2,
+   "sugarG": 2.8
+  }
+ },
+ "x:zucchini": {
+  "label": "Zucchini",
+  "usdaId": "11477",
+  "portion": "1 × cup, chopped",
+  "servingG": 124,
+  "usda": "Squash, summer, zucchini, includes skin, raw",
+  "fixed": {
+   "calories": 21,
+   "proteinG": 1.5,
+   "carbsG": 3.9,
+   "fatG": 0.4,
+   "fiberG": 1.2,
+   "sugarG": 3.1
+  }
+ },
+ "x:radishes": {
+  "label": "Radishes",
+  "usdaId": "11429",
+  "portion": "1 × cup slices",
+  "servingG": 116,
+  "usda": "Radishes, raw",
+  "fixed": {
+   "calories": 19,
+   "proteinG": 0.8,
+   "carbsG": 3.9,
+   "fatG": 0.1,
+   "fiberG": 1.9,
+   "sugarG": 2.2
+  }
+ },
+ "x:butternut_squash": {
+  "label": "Butternut squash",
+  "usdaId": "11644",
+  "portion": "1 × cup, cubes",
+  "servingG": 205,
+  "usda": "Squash, winter, all varieties, cooked, baked, without salt",
+  "fixed": {
+   "calories": 76,
+   "proteinG": 1.8,
+   "carbsG": 18.1,
+   "fatG": 0.7,
+   "fiberG": 5.7,
+   "sugarG": 6.8
+  }
+ },
+ "x:pumpkin": {
+  "label": "Pumpkin",
+  "usdaId": "11422",
+  "portion": "1 × cup (1\" cubes)",
+  "servingG": 116,
+  "usda": "Pumpkin, raw",
+  "fixed": {
+   "calories": 30,
+   "proteinG": 1.2,
+   "carbsG": 7.5,
+   "fatG": 0.1,
+   "fiberG": 0.6,
+   "sugarG": 3.2
+  }
+ },
+ "x:coconut": {
+  "label": "Coconut",
+  "usdaId": "12104",
+  "portion": "1 × cup, shredded",
+  "servingG": 80,
+  "usda": "Nuts, coconut meat, raw",
+  "fixed": {
+   "calories": 283,
+   "proteinG": 2.7,
+   "carbsG": 12.2,
+   "fatG": 26.8,
+   "fiberG": 7.2,
+   "sugarG": 5.0
+  }
+ },
+ "x:figs": {
+  "label": "Figs",
+  "usdaId": "09089",
+  "portion": "2 × medium (2-1/4\" dia)",
+  "servingG": 100,
+  "usda": "Figs, raw",
+  "fixed": {
+   "calories": 74,
+   "proteinG": 0.8,
+   "carbsG": 19.2,
+   "fatG": 0.3,
+   "fiberG": 2.9,
+   "sugarG": 16.3
+  }
+ },
+ "x:lettuce": {
+  "label": "Lettuce",
+  "usdaId": "11252",
+  "portion": "1 × cup shredded",
+  "servingG": 72,
+  "usda": "Lettuce, iceberg (includes crisphead types), raw",
+  "fixed": {
+   "calories": 10,
+   "proteinG": 0.6,
+   "carbsG": 2.1,
+   "fatG": 0.1,
+   "fiberG": 0.9,
+   "sugarG": 1.4
+  }
+ },
+ "x:onion": {
+  "label": "Onion",
+  "usdaId": "11282",
+  "portion": "medium (2-1/2\" dia)",
+  "servingG": 110,
+  "usda": "Onions, raw",
+  "fixed": {
+   "calories": 44,
+   "proteinG": 1.2,
+   "carbsG": 10.3,
+   "fatG": 0.1,
+   "fiberG": 1.9,
+   "sugarG": 4.7
+  }
+ },
+ "x:potato": {
+  "label": "Potato",
+  "usdaId": "11674",
+  "portion": "potato large",
+  "servingG": 299,
+  "usda": "Potatoes, baked, flesh and skin, without salt",
+  "fixed": {
+   "calories": 278,
+   "proteinG": 7.5,
+   "carbsG": 63.2,
+   "fatG": 0.4,
+   "fiberG": 6.6,
+   "sugarG": 3.5
+  }
+ },
+ "x:eggplant": {
+  "label": "Eggplant",
+  "usdaId": "11209",
+  "portion": "1 × cup, cubes",
+  "servingG": 82,
+  "usda": "Eggplant, raw",
+  "fixed": {
+   "calories": 20,
+   "proteinG": 0.8,
+   "carbsG": 4.8,
+   "fatG": 0.1,
+   "fiberG": 2.5,
+   "sugarG": 2.9
+  }
+ },
+ "x:celery": {
+  "label": "Celery",
+  "usdaId": "11143",
+  "portion": "1 × cup chopped",
+  "servingG": 101,
+  "usda": "Celery, raw",
+  "fixed": {
+   "calories": 16,
+   "proteinG": 0.7,
+   "carbsG": 3.0,
+   "fatG": 0.2,
+   "fiberG": 1.6,
+   "sugarG": 1.4
+  }
+ },
+ "x:kale": {
+  "label": "Kale",
+  "usdaId": "11233",
+  "portion": "1 × cup 1\" pieces, loosely packed",
+  "servingG": 16,
+  "usda": "Kale, raw",
+  "fixed": {
+   "calories": 8,
+   "proteinG": 0.7,
+   "carbsG": 1.4,
+   "fatG": 0.1,
+   "fiberG": 0.6,
+   "sugarG": 0.4
+  }
+ },
+ "x:beets": {
+  "label": "Beets",
+  "usdaId": "11080",
+  "portion": "1 × cup",
+  "servingG": 136,
+  "usda": "Beets, raw",
+  "fixed": {
+   "calories": 58,
+   "proteinG": 2.2,
+   "carbsG": 13.0,
+   "fatG": 0.2,
+   "fiberG": 3.8,
+   "sugarG": 9.2
+  }
+ },
+ "x:corn_on_the_cob": {
+  "label": "Corn on the cob",
+  "usdaId": "11168",
+  "portion": "ear medium (6-3/4\" to 7-1/2\" long)",
+  "servingG": 103,
+  "usda": "Corn, sweet, yellow, cooked, boiled, drained, without salt",
+  "fixed": {
+   "calories": 99,
+   "proteinG": 3.5,
+   "carbsG": 21.6,
+   "fatG": 1.5,
+   "fiberG": 2.5,
+   "sugarG": 4.7
+  }
+ },
+ "x:plum": {
+  "label": "Plum",
+  "usdaId": "09279",
+  "portion": "NLEA serving",
+  "servingG": 151,
+  "usda": "Plums, raw",
+  "fixed": {
+   "calories": 69,
+   "proteinG": 1.1,
+   "carbsG": 17.2,
+   "fatG": 0.4,
+   "fiberG": 2.1,
+   "sugarG": 15.0
+  }
+ },
+ "x:nectarine": {
+  "label": "Nectarine",
+  "usdaId": "09191",
+  "portion": "medium (2-1/2\" dia)",
+  "servingG": 142,
+  "usda": "Nectarines, raw",
+  "fixed": {
+   "calories": 62,
+   "proteinG": 1.5,
+   "carbsG": 15.0,
+   "fatG": 0.5,
+   "fiberG": 2.4,
+   "sugarG": 11.2
+  }
+ },
+ "x:apricots": {
+  "label": "Apricots",
+  "usdaId": "09032",
+  "portion": "2 × half",
+  "servingG": 7,
+  "usda": "Apricots, dried, sulfured, uncooked",
+  "fixed": {
+   "calories": 17,
+   "proteinG": 0.2,
+   "carbsG": 4.4,
+   "fatG": 0.0,
+   "fiberG": 0.5,
+   "sugarG": 3.7
+  }
+ },
+ "x:lime": {
+  "label": "Lime",
+  "usdaId": "09159",
+  "portion": "NLEA serving",
+  "servingG": 67,
+  "usda": "Limes, raw",
+  "fixed": {
+   "calories": 20,
+   "proteinG": 0.5,
+   "carbsG": 7.1,
+   "fatG": 0.1,
+   "fiberG": 1.9,
+   "sugarG": 1.1
+  }
+ },
+ "x:papaya": {
+  "label": "Papaya",
+  "usdaId": "09226",
+  "portion": "1 × cup 1\" pieces",
+  "servingG": 145,
+  "usda": "Papayas, raw",
+  "fixed": {
+   "calories": 62,
+   "proteinG": 0.7,
+   "carbsG": 15.7,
+   "fatG": 0.4,
+   "fiberG": 2.5,
+   "sugarG": 11.3
+  }
+ },
+ "x:blackberries": {
+  "label": "Blackberries",
+  "usdaId": "09042",
+  "portion": "1 × cup",
+  "servingG": 144,
+  "usda": "Blackberries, raw",
+  "fixed": {
+   "calories": 62,
+   "proteinG": 2.0,
+   "carbsG": 13.8,
+   "fatG": 0.7,
+   "fiberG": 7.6,
+   "sugarG": 7.0
+  }
+ },
+ "x:clementine": {
+  "label": "Clementine",
+  "usdaId": "09433",
+  "portion": "fruit",
+  "servingG": 74,
+  "usda": "Clementines, raw",
+  "fixed": {
+   "calories": 35,
+   "proteinG": 0.6,
+   "carbsG": 8.9,
+   "fatG": 0.1,
+   "fiberG": 1.3,
+   "sugarG": 6.8
+  }
+ },
+ "x:honeydew_melon": {
+  "label": "Honeydew melon",
+  "usdaId": "09184",
+  "portion": "1 × cup, diced (approx 20 pieces per cup)",
+  "servingG": 170,
+  "usda": "Melons, honeydew, raw",
+  "fixed": {
+   "calories": 61,
+   "proteinG": 0.9,
+   "carbsG": 15.5,
+   "fatG": 0.2,
+   "fiberG": 1.4,
+   "sugarG": 13.8
+  }
+ },
+ "x:white_wine": {
+  "label": "White wine",
+  "usdaId": "14106",
+  "portion": "1 glass (148 ml)",
+  "servingG": 147,
+  "usda": "Alcoholic beverage, wine, table, white",
+  "fixed": {
+   "calories": 121,
+   "proteinG": 0.1,
+   "carbsG": 3.8,
+   "fatG": 0.0,
+   "fiberG": 0.0,
+   "sugarG": 1.4
+  }
+ },
+ "x:fruit_juice": {
+  "label": "Fruit juice",
+  "usdaId": "09206",
+  "portion": "1 × cup",
+  "servingG": 248,
+  "usda": "Orange juice, raw",
+  "fixed": {
+   "calories": 112,
+   "proteinG": 1.7,
+   "carbsG": 25.8,
+   "fatG": 0.5,
+   "fiberG": 0.5,
+   "sugarG": 20.8
+  }
+ },
+ "x:lemonade": {
+  "label": "Lemonade",
+  "usdaId": "14293",
+  "portion": "1 × cup 8 fl oz",
+  "servingG": 247,
+  "usda": "Lemonade, frozen concentrate, white, prepared with water",
+  "fixed": {
+   "calories": 99,
+   "proteinG": 0.2,
+   "carbsG": 25.7,
+   "fatG": 0.1,
+   "fiberG": 0.0,
+   "sugarG": 24.7
+  }
+ },
+ "x:iced_tea": {
+  "label": "Iced tea",
+  "usdaId": "14355",
+  "portion": "1 × cup (8 fl oz)",
+  "servingG": 237,
+  "usda": "Beverages, tea, black, brewed, prepared with tap water",
+  "fixed": {
+   "calories": 2,
+   "proteinG": 0.0,
+   "carbsG": 0.7,
+   "fatG": 0.0,
+   "fiberG": 0.0,
+   "sugarG": 0.0
+  }
+ },
+ "x:slice_of_cake": {
+  "label": "Slice of cake",
+  "usdaId": "18141",
+  "portion": "serving",
+  "servingG": 67,
+  "usda": "Cake, yellow, commercially prepared, with vanilla frosting",
+  "fixed": {
+   "calories": 262,
+   "proteinG": 2.0,
+   "carbsG": 37.7,
+   "fatG": 12.0,
+   "fiberG": 0.2,
+   "sugarG": 28.0
+  }
+ },
+ "x:shrimp": {
+  "label": "Shrimp",
+  "usdaId": "15271",
+  "portion": "3 oz",
+  "servingG": 85,
+  "usda": "Crustaceans, shrimp, cooked (not previously frozen)",
+  "fixed": {
+   "calories": 84,
+   "proteinG": 20.4,
+   "carbsG": 0.2,
+   "fatG": 0.2,
+   "fiberG": 0.0,
+   "sugarG": 0.0
+  }
+ },
+ "x:lobster": {
+  "label": "Lobster",
+  "usdaId": "15148",
+  "portion": "3 oz",
+  "servingG": 85,
+  "usda": "Crustaceans, lobster, northern, cooked, moist heat",
+  "fixed": {
+   "calories": 76,
+   "proteinG": 16.2,
+   "carbsG": 0.0,
+   "fatG": 0.7,
+   "fiberG": 0.0,
+   "sugarG": 0.0
+  }
+ },
+ "x:crab": {
+  "label": "Crab",
+  "usdaId": "15140",
+  "portion": "3 oz",
+  "servingG": 85,
+  "usda": "Crustaceans, crab, blue, cooked, moist heat",
+  "fixed": {
+   "calories": 71,
+   "proteinG": 15.2,
+   "carbsG": 0.0,
+   "fatG": 0.6,
+   "fiberG": 0.0,
+   "sugarG": 0.0
+  }
+ },
+ "x:pasta": {
+  "label": "Pasta",
+  "usdaId": "20121",
+  "portion": "1 × cup spaghetti not packed",
+  "servingG": 124,
+  "usda": "Pasta, cooked, enriched, without added salt",
+  "fixed": {
+   "calories": 196,
+   "proteinG": 7.2,
+   "carbsG": 38.3,
+   "fatG": 1.2,
+   "fiberG": 2.2,
+   "sugarG": 0.7
+  }
+ },
+ "x:salad": {
+  "label": "Salad",
+  "usdaId": "recipe:salad",
+  "portion": "1 bowl",
+  "servingG": 350,
+  "usda": "Salad (USDA ingredient recipe)",
+  "fixed": {
+   "calories": 63,
+   "proteinG": 2.9,
+   "carbsG": 14.1,
+   "fatG": 0.6,
+   "fiberG": 4.2,
+   "sugarG": 8.2
+  }
+ },
+ "x:eggs": {
+  "label": "Eggs",
+  "usdaId": "01123",
+  "portion": "2 × medium",
+  "servingG": 88,
+  "usda": "Egg, whole, raw, fresh",
+  "fixed": {
+   "calories": 126,
+   "proteinG": 11.1,
+   "carbsG": 0.6,
+   "fatG": 8.4,
+   "fiberG": 0.0,
+   "sugarG": 0.3
+  }
+ },
+ "x:butter": {
+  "label": "Butter",
+  "usdaId": "01001",
+  "portion": "1 × tbsp",
+  "servingG": 14,
+  "usda": "Butter, salted",
+  "fixed": {
+   "calories": 102,
+   "proteinG": 0.1,
+   "carbsG": 0.0,
+   "fatG": 11.5,
+   "fiberG": 0.0,
+   "sugarG": 0.0
+  }
+ },
+ "x:jam": {
+  "label": "Jam",
+  "usdaId": "19297",
+  "portion": "1 × tbsp",
+  "servingG": 20,
+  "usda": "Jams and preserves",
+  "fixed": {
+   "calories": 56,
+   "proteinG": 0.1,
+   "carbsG": 13.8,
+   "fatG": 0.0,
+   "fiberG": 0.2,
+   "sugarG": 9.7
+  }
+ },
+ "x:honey": {
+  "label": "Honey",
+  "usdaId": "19296",
+  "portion": "1 × tbsp",
+  "servingG": 21,
+  "usda": "Honey",
+  "fixed": {
+   "calories": 64,
+   "proteinG": 0.1,
+   "carbsG": 17.3,
+   "fatG": 0.0,
+   "fiberG": 0.0,
+   "sugarG": 17.2
+  }
+ },
+ "x:cereal": {
+  "label": "Cereal",
+  "usdaId": "08013",
+  "portion": "1 × cup (1 NLEA serving)",
+  "servingG": 28,
+  "usda": "Cereals ready-to-eat, GENERAL MILLS, CHEERIOS",
+  "fixed": {
+   "calories": 105,
+   "proteinG": 3.4,
+   "carbsG": 20.5,
+   "fatG": 1.9,
+   "fiberG": 2.6,
+   "sugarG": 1.2
+  }
+ },
+ "x:walnuts": {
+  "label": "Walnuts",
+  "usdaId": "12155",
+  "portion": "1 oz",
+  "servingG": 28,
+  "usda": "Nuts, walnuts, english",
+  "fixed": {
+   "calories": 185,
+   "proteinG": 4.3,
+   "carbsG": 3.9,
+   "fatG": 18.5,
+   "fiberG": 1.9,
+   "sugarG": 0.7
+  }
+ },
+ "x:pistachios": {
+  "label": "Pistachios",
+  "usdaId": "12152",
+  "portion": "1 oz",
+  "servingG": 28,
+  "usda": "Nuts, pistachio nuts, dry roasted, without salt added",
+  "fixed": {
+   "calories": 162,
+   "proteinG": 6.0,
+   "carbsG": 8.0,
+   "fatG": 13.0,
+   "fiberG": 2.9,
+   "sugarG": 2.2
+  }
+ },
+ "x:fish_sticks": {
+  "label": "Fish sticks",
+  "usdaId": "15027",
+  "portion": "4 × stick (4\" x 1\" x 1/2\")",
+  "servingG": 112,
+  "usda": "Fish, fish sticks, frozen, prepared",
+  "fixed": {
+   "calories": 310,
+   "proteinG": 12.3,
+   "carbsG": 24.3,
+   "fatG": 18.2,
+   "fiberG": 1.7,
+   "sugarG": 1.8
+  }
+ },
+ "x:french_toast_sticks": {
+  "label": "French toast sticks",
+  "usdaId": "F2708338",
+  "portion": "4 × stick",
+  "servingG": 180,
+  "usda": "French toast sticks",
+  "fixed": {
+   "calories": 500,
+   "proteinG": 13.5,
+   "carbsG": 73.1,
+   "fatG": 16.5,
+   "fiberG": 2.3,
+   "sugarG": 23.1
+  }
+ },
+ "x:garlic": {
+  "label": "Garlic",
+  "usdaId": "11215",
+  "portion": "3 × clove",
+  "servingG": 9,
+  "usda": "Garlic, raw",
+  "fixed": {
+   "calories": 13,
+   "proteinG": 0.6,
+   "carbsG": 3.0,
+   "fatG": 0.0,
+   "fiberG": 0.2,
+   "sugarG": 0.1
+  }
+ },
+ "x:cherry_tomatoes": {
+  "label": "Cherry tomatoes",
+  "usdaId": "11529",
+  "portion": "1 × cup cherry tomatoes",
+  "servingG": 149,
+  "usda": "Tomatoes, red, ripe, raw, year round average",
+  "fixed": {
+   "calories": 27,
+   "proteinG": 1.3,
+   "carbsG": 5.8,
+   "fatG": 0.3,
+   "fiberG": 1.8,
+   "sugarG": 3.9
+  }
+ },
+ "x:baby_carrots": {
+  "label": "Baby carrots",
+  "usdaId": "11960",
+  "portion": "1 cup",
+  "servingG": 240,
+  "usda": "Carrots, baby, raw",
+  "fixed": {
+   "calories": 84,
+   "proteinG": 1.5,
+   "carbsG": 19.8,
+   "fatG": 0.3,
+   "fiberG": 7.0,
+   "sugarG": 11.4
+  }
+ },
+ "x:noodle_soup": {
+  "label": "Noodle soup",
+  "usdaId": "F2709145",
+  "portion": "1 bowl",
+  "servingG": 357,
+  "usda": "Soup, noodle, NFS",
+  "fixed": {
+   "calories": 322,
+   "proteinG": 19.6,
+   "carbsG": 36.0,
+   "fatG": 10.7,
+   "fiberG": 2.9,
+   "sugarG": 2.2
+  }
+ },
+ "x:scrambled_eggs_on_toast": {
+  "label": "Scrambled eggs on toast",
+  "usdaId": null,
+  "portion": "scrambled eggs on toast",
+  "servingG": 88,
+  "usda": "Egg, whole, cooked, scrambled + Bread, white, commercially prepared, toasted",
+  "fixed": {
+   "calories": 169,
+   "proteinG": 8.5,
+   "carbsG": 15.7,
+   "fatG": 7.8,
+   "fiberG": 0.8,
+   "sugarG": 2.5
+  }
+ },
+ "x:bread_roll": {
+  "label": "Bread roll",
+  "usdaId": "18342",
+  "portion": "roll (1 oz)",
+  "servingG": 28,
+  "usda": "Rolls, dinner, plain, commercially prepared (includes brown-and-serve)",
+  "fixed": {
+   "calories": 87,
+   "proteinG": 3.0,
+   "carbsG": 14.6,
+   "fatG": 1.8,
+   "fiberG": 0.6,
+   "sugarG": 1.6
+  }
+ },
+ "x:baguette": {
+  "label": "Baguette",
+  "usdaId": "18029",
+  "portion": "slice",
+  "servingG": 139,
+  "usda": "Bread, french or vienna (includes sourdough)",
+  "fixed": {
+   "calories": 378,
+   "proteinG": 14.9,
+   "carbsG": 72.1,
+   "fatG": 3.4,
+   "fiberG": 3.1,
+   "sugarG": 6.4
+  }
  }
 }

@@ -6,6 +6,7 @@ import { useAuth } from '@/constants/AuthContext';
 import { isEnabled } from '@/constants/coach/flags';
 import { useScreenInsets } from '@/constants/useScreenInsets';
 import { Medal, useBadges, type Badge, type BadgeSet } from '@/components/coach/badges';
+import { SpinMedal3D } from '@/components/coach/Medal3D';
 import { haptic, IconButton, Press, Sheet, T, useCoachColors } from '@/components/coach/ui';
 
 const fmt = (n: number) => (Number.isInteger(n) ? n.toLocaleString() : n.toFixed(1));
@@ -68,7 +69,7 @@ export default function BadgesScreen() {
       <Sheet visible={!!open} onClose={() => setOpen(null)}>
         {open && (
           <View style={{ alignItems: 'center', gap: 10, paddingVertical: 6 }}>
-            <Medal set={open.set} badge={open.badge} size={96} isNext={open.set.next?.id === open.badge.id} />
+            <SpinMedal3D set={open.set} badge={open.badge} size={150} isNext={open.set.next?.id === open.badge.id} />
             <T variant="title" style={{ marginTop: 8 }}>{open.badge.title}</T>
             <T variant="callout" tone="secondary" num style={{ textAlign: 'center' }}>
               {open.badge.earned

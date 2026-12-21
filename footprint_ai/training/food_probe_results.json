@@ -1,0 +1,79 @@
+{
+ "classes": 326,
+ "training_rows": 59992,
+ "fusion": {
+  "prior": 0.1,
+  "weight": 2,
+  "common_bonus": 6
+ },
+ "tuning_seen_foods": 0.7531,
+ "tuning_foods_never_trained_on": 0.6004,
+ "eval": {
+  "food101_full": {
+   "photos": 3030,
+   "right": 0.9162,
+   "by_name_only": 0.864,
+   "classifier_alone": 0.8815
+  },
+  "food101_rough": {
+   "photos": 3030,
+   "right": 0.6129,
+   "by_name_only": 0.5416,
+   "classifier_alone": 0.6003
+  },
+  "oi_full": {
+   "photos": 1550,
+   "right": 0.8084,
+   "by_name_only": 0.7419,
+   "classifier_alone": 0.8471
+  },
+  "oi_near": {
+   "photos": 2102,
+   "right": 0.7607,
+   "by_name_only": 0.6951,
+   "classifier_alone": 0.7854
+  },
+  "oi_rough": {
+   "photos": 3652,
+   "right": 0.698,
+   "by_name_only": 0.6216,
+   "classifier_alone": 0.7171
+  },
+  "fs_full": {
+   "photos": 215,
+   "right": 0.6605,
+   "by_name_only": 0.5814,
+   "classifier_alone": 0.7209
+  },
+  "fs_near": {
+   "photos": 1142,
+   "right": 0.6673,
+   "by_name_only": 0.5552,
+   "classifier_alone": 0.7137
+  },
+  "fs_rough": {
+   "photos": 1357,
+   "right": 0.535,
+   "by_name_only": 0.4812,
+   "classifier_alone": 0.552
+  },
+  "f500_full": {
+   "photos": 1818,
+   "right": 0.6595,
+   "by_name_only": 0.4884,
+   "classifier_alone": 0.7514
+  },
+  "f500_rough": {
+   "photos": 1818,
+   "right": 0.3581,
+   "by_name_only": 0.2673,
+   "classifier_alone": 0.4494
+  },
+  "not_food": {
+   "photos": 360,
+   "called_not_food_at_0.5": 0.9,
+   "real_food_called_not_food_at_0.5": 0.0013
+  }
+ },
+ "food500_note": "Food500Cap training photos now cover all 181 matching dishes (2026-12-19). Held-out photos of those dishes: 42.7% right before any of them had photos, 66.0% now (bad photos 23.3% -> 35.8%). Everything else: 72.8% -> 72.5%."
+}

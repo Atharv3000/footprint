@@ -5,12 +5,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/constants/AuthContext';
 import { useCoach } from '@/constants/coach/CoachContext';
 import { baseWalkMinutes, DEFAULT_STEP_GOAL, planDay, stepsFor, strengthDays as autoStrengthDays, walkSteps, weekNumber } from '@/constants/coach/plan';
-import { buildSession, EQUIPMENT, EXPERIENCE, rotationFor, SPLITS, type Equipment, type Experience } from '@/constants/coach/sessions';
+import { buildSession, EQUIPMENT, EXPERIENCE, MAX_SPLIT_DAYS, rotationFor, SPLIT_PARTS, SPLITS, type Equipment, type Experience, type SessionId } from '@/constants/coach/sessions';
 import { seedStarterHistory, STARTER_DAYS } from '@/constants/coach/starter';
 import { addDays, localDate, parseLocalDate, type Goal, type Level, type PlanSettings } from '@/constants/coach/store';
 import { DAY_NAMES, GOALS, LEVELS, SETUP_ALL_STEPS, SETUP_PROFILE_STEPS } from '@/constants/coach/labels';
 import { loadWeightLogs } from '@/constants/workoutStorage';
 import { useScreenInsets } from '@/constants/useScreenInsets';
+import { useTheme } from '@/constants/ThemeContext';
 import { Button, haptic, IconButton, List, Press, Row, Segmented, Stepper, T, Toggle, useCoachColors } from '@/components/coach/ui';
 
 const LEVEL_WALK: Record<Level, number> = { sitting: 15, some: 20, active: 30, trained: 40, athlete: 50 };
@@ -22,9 +23,11 @@ const LB = 2.20462;
 export type PlanSection = 'goal' | 'level' | 'training' | 'week' | 'walks' | 'strength' | 'targets';
 const SECTIONS: PlanSection[] = ['goal', 'level', 'training', 'week', 'walks', 'strength', 'targets'];
 const SHORT_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const FOCUS_LABEL: Record<Focus, string> = { rotate: 'rotating', full: 'full body', upperLower: 'upper / lower', ppl: 'push, pull, legs', upper: 'upper body', lower: 'legs', core: 'core' };
+const FOCUS_LABEL: Record<Focus, string> = { rotate: 'rotating', full: 'full body', upperLower: 'upper / lower', ppl: 'push, pull, legs', upper: 'upper body', lower: 'legs', core: 'core', custom: 'your own' };
+const partTitle = (id: SessionId) => SPLIT_PARTS.find(p => p.id === id)?.title ?? id;
 
 export default function PlanSetup() {
+  const { toggleTheme } = useTheme();
   const c = useCoachColors();
   const insets = useScreenInsets();
   const { user, profile } = useAuth();
@@ -52,6 +55,8 @@ export default function PlanSetup() {
     return Array.from({ length: 7 }, (_, i) => ({ walk: days.includes(i) && walks.includes(i), strength: days.includes(i) && strength.includes(i) }));
   });
   const [focus, setFocus] = useState<Focus>(existing?.strengthFocus ?? 'rotate');
+  // a split of your own: the sessions in the order strength days take turns through them
+  const [custom, setCustom] = useState<SessionId[]>(existing?.customSplit ?? []);
   const [equipment, setEquipment] = useState<Equipment>(existing?.equipment ?? 'none');
   const [experience, setExperience] = useState<Experience>(existing?.experience ?? 'new');
   const [stepGoal, setStepGoal] = useState(existing?.stepGoal ?? DEFAULT_STEP_GOAL);
@@ -77,19 +82,22 @@ export default function PlanSetup() {
   const strengthDays = modes.map((m, i) => (m.strength ? i : -1)).filter(i => i >= 0);
   const bothDays = modes.filter(m => m.walk && m.strength).length;
   const who = { level, equipment, experience };
-  const session = buildSession(rotationFor(focus)[0], who);
-  const longestSession = Math.max(...rotationFor(focus).map(id => buildSession(id, who).minutes));
+  const turns = rotationFor(focus, custom);
+  const session = buildSession(turns[0], who);
+  const longestSession = Math.max(...turns.map(id => buildSession(id, who).minutes));
   const strengthWalk = Math.max(10, Math.min(walk, maxMinutes - session.minutes));
 
   const draft: PlanSettings = useMemo(() => ({
     // first-time setup: the daily cap grows to fit a full walk plus a workout, so strength days don't squeeze the walk
     goal, level, minutes: editing ? maxMinutes : Math.max(maxMinutes, walk + (strengthDays.length ? longestSession : 0)), days, foodTips, mealLog, water,
-    walkMinutes: walk, adapt, walkDays, strengthDays, strengthFocus: focus, equipment, experience, stepGoal,
+    walkMinutes: walk, adapt, walkDays, strengthDays, equipment, experience, stepGoal,
+    // a split of your own with nothing in it yet falls back to the usual one
+    strengthFocus: focus === 'custom' && !custom.length ? 'rotate' : focus, customSplit: custom.length ? custom : undefined,
     weightGoalKg: weightOn ? weightGoalKg : undefined,
     startDate: existing?.startDate ?? localDate(),
     reminderTime: existing?.reminderTime ?? '08:00',
     checkinTime: existing?.checkinTime ?? '21:00',
-  }), [goal, level, maxMinutes, modes, foodTips, mealLog, water, walk, adapt, focus, equipment, experience, stepGoal, weightOn, weightGoalKg, existing, editing]); // eslint-disable-line react-hooks/exhaustive-deps
+  }), [goal, level, maxMinutes, modes, foodTips, mealLog, water, walk, adapt, focus, custom, equipment, experience, stepGoal, weightOn, weightGoalKg, existing, editing]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const preview = useMemo(() => {
     const h = editing ? history : { records: {}, walks: [], logs: [] };
@@ -174,11 +182,45 @@ export default function PlanSetup() {
     </Section>
   );
 
+  /** A split of your own: tap sessions to add them in order, tap one in the line to take it out. */
+  const splitBuilder = focus === 'custom' && (
+    <Card>
+      {custom.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {custom.map((id, i) => (
+            <Press key={i} onPress={() => { haptic.select(); setCustom(cs => cs.filter((_, j) => j !== i)); }} accessibilityRole="button" accessibilityLabel={`Day ${i + 1}: ${partTitle(id)}. Remove`} scaleTo={0.95}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingLeft: 12, paddingRight: 9, borderRadius: 18, backgroundColor: c.text }}>
+              <T variant="footnote" weight="semibold" num color={c.bg}>{i + 1} · {partTitle(id)}</T>
+              <Ionicons name="close" size={14} color={c.bg} />
+            </Press>
+          ))}
+        </View>
+      ) : (
+        <T variant="callout" tone="secondary">Add sessions in the order you want them.</T>
+      )}
+      <Divider />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, opacity: custom.length >= MAX_SPLIT_DAYS ? 0.4 : 1 }}>
+        {SPLIT_PARTS.map(part => (
+          <Press key={part.id} onPress={() => { if (custom.length >= MAX_SPLIT_DAYS) return; haptic.select(); setCustom(cs => [...cs, part.id]); }} accessibilityRole="button" accessibilityLabel={`Add ${part.title}`} scaleTo={0.95}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingLeft: 9, paddingRight: 13, borderRadius: 18, backgroundColor: c.fill }}>
+            <Ionicons name="add" size={15} color={c.text2} />
+            <T variant="footnote" weight="semibold" color={c.text2}>{part.title}</T>
+          </Press>
+        ))}
+      </View>
+    </Card>
+  );
+  const splitLine = (
+    <T variant="footnote" tone="tertiary" style={{ paddingHorizontal: 2 }}>
+      {turns.map(id => buildSession(id, who).title).join(' → ')} · {session.minutes} min · {session.rounds} {equipment === 'none' ? 'rounds' : 'sets'}
+    </T>
+  );
+
   /** The workout split: which sessions strength days take turns through. */
   const splitPicker = (
     <>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {SPLITS.map(sp => {
+        {[...SPLITS.map(sp => ({ value: sp.value as Focus, title: sp.title })), { value: 'custom' as Focus, title: 'Your own' }].map(sp => {
           const on = focus === sp.value;
           return (
             <Press key={sp.value} onPress={() => { haptic.select(); setFocus(sp.value); }} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={sp.title} scaleTo={0.95}
@@ -188,9 +230,8 @@ export default function PlanSetup() {
           );
         })}
       </View>
-      <T variant="footnote" tone="tertiary" style={{ paddingHorizontal: 2 }}>
-        {rotationFor(focus).map(id => buildSession(id, who).title).join(' → ')} · {session.minutes} min · {session.rounds} {equipment === 'none' ? 'rounds' : 'sets'}
-      </T>
+      {splitBuilder}
+      {(focus !== 'custom' || custom.length > 0) && splitLine}
     </>
   );
 
@@ -286,66 +327,65 @@ export default function PlanSetup() {
 
   // ---------- first-time setup: one question a screen ----------
 
-  /** Spread k strength days across the picked days. */
-  const spread = (ds: number[], k: number) => {
-    // strength goes on the picked days first; if there are more strength days than that, it spills onto the rest
-    const pool = k > ds.length ? [...ds, ...[0, 1, 2, 3, 4, 5, 6].filter(d => !ds.includes(d))] : [...ds].sort((a, b) => a - b);
-    if (k > ds.length) return pool.slice(0, k);
-    const out = new Set<number>();
-    for (let i = 0; i < k; i++) out.add(pool[Math.floor(((i + 0.5) * pool.length) / k)]);
-    return [...out];
-  };
-  const [strengthPerWeek, setStrengthPerWeek] = useState(() => String(existing ? Math.min(5, strengthDays.length) : 2));
-  const applyDays = (ds: number[], k: number) => {
-    const st = spread(ds, k);
-    setModes(Array.from({ length: 7 }, (_, i) => ({ walk: ds.includes(i), strength: st.includes(i) })));
-  };
-  const toggleDay = (i: number) => {
-    haptic.select();
-    const next = walkDays.includes(i) ? walkDays.filter(d => d !== i) : [...walkDays, i];
-    applyDays(next, Number(strengthPerWeek));
-  };
-
+  const dayChips = (key: keyof DayPlan, label: string) => (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      {SHORT_DAYS.map((d, i) => {
+        const on = modes[i][key];
+        return (
+          <Press key={d} onPress={() => setDay(i, key)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${label} on ${DAY_NAMES[i]}`} scaleTo={0.9}
+            style={{ width: 44, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (key === 'walk' ? c.accent : c.text) : c.card }}>
+            <T variant="footnote" weight="semibold" color={on ? (key === 'walk' ? c.onAccent : c.bg) : c.text2}>{d}</T>
+          </Press>
+        );
+      })}
+    </View>
+  );
   const daysStep = (
     <Section title="Your week" big>
       <T variant="headline" style={{ paddingHorizontal: 2 }}>Walk days</T>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        {SHORT_DAYS.map((d, i) => {
-          const on = walkDays.includes(i);
-          return (
-            <Press key={d} onPress={() => toggleDay(i)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={DAY_NAMES[i]} scaleTo={0.9}
-              style={{ width: 44, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.accent : c.card }}>
-              <T variant="footnote" weight="semibold" color={on ? c.onAccent : c.text2}>{d}</T>
-            </Press>
-          );
-        })}
-      </View>
-      <T variant="headline" style={{ paddingHorizontal: 2, marginTop: 18 }}>Strength days</T>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {['0', '1', '2', '3', '4', '5'].map(v => {
-          const on = strengthPerWeek === v;
-          return (
-            <Press key={v} onPress={() => { haptic.select(); setStrengthPerWeek(v); applyDays(walkDays, Number(v)); }} accessibilityRole="radio"
-              accessibilityState={{ selected: on }} accessibilityLabel={`${v} strength days`} scaleTo={0.9}
-              style={{ flex: 1, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.text : c.card }}>
-              <T variant="callout" weight="semibold" num color={on ? c.bg : c.text2}>{v}</T>
-            </Press>
-          );
-        })}
-      </View>
-      {strengthPerWeek !== '0' && (
-        <>
-          <T variant="headline" style={{ paddingHorizontal: 2, marginTop: 18 }}>Equipment</T>
-          {equipmentPicker}
-        </>
-      )}
+      {dayChips('walk', 'Walk')}
+      <T variant="headline" style={{ paddingHorizontal: 2, marginTop: 18 }}>Workout days</T>
+      {dayChips('strength', 'Workout')}
+      <T variant="footnote" tone="tertiary" style={{ paddingHorizontal: 2 }}>
+        {strengthDays.length ? 'The days you’re free to train.' : 'None picked: walks only.'}
+      </T>
+    </Section>
+  );
+
+  const splitStep = (
+    <Section title="Your split" big sub={`${strengthDays.length} workout ${strengthDays.length === 1 ? 'day' : 'days'} a week`}>
+      {SPLITS.slice(0, 4).map(sp => <Option key={sp.value} title={sp.title} sub={sp.sub} selected={focus === sp.value} onPress={() => setFocus(sp.value)} />)}
+      <Option title="Make your own" sub="Pick the sessions and their order" selected={focus === 'custom'} onPress={() => setFocus('custom')} />
+      {splitBuilder}
+      {(focus !== 'custom' || custom.length > 0) && splitLine}
+    </Section>
+  );
+
+  const extrasStep = (
+    <Section title="Extras" big sub="All on. Turn off what you don’t want.">
+      <Card>
+        <SwitchRow title="Calories" sub="Log what you eat" value={mealLog} onChange={setMealLog} />
+        <Divider />
+        <SwitchRow title="Food insights" sub="One small food habit a day" value={foodTips} onChange={setFoodTips} />
+        <Divider />
+        <SwitchRow title="Water" sub="Count your glasses" value={water} onChange={setWater} />
+        <Divider />
+        <SwitchRow title="Weekly walk changes" sub="±5 min each Sunday" value={adapt} onChange={setAdapt} />
+      </Card>
     </Section>
   );
 
   // ---------- layout ----------
 
-  const STEPS = [levelSection, daysStep, previewSection];
-  const canGoOn = days.length > 0;
+  // the two strength pages are skipped when no workout days are picked; the counter keeps their places
+  const FLOW: { key: string; node: React.ReactNode }[] = [
+    { key: 'level', node: levelSection }, { key: 'days', node: daysStep }, { key: 'training', node: trainingSection },
+    { key: 'split', node: splitStep }, { key: 'extras', node: extrasStep }, { key: 'preview', node: previewSection },
+  ];
+  const STEPS = FLOW.filter(f => strengthDays.length > 0 || (f.key !== 'training' && f.key !== 'split'));
+  const current = STEPS[Math.min(step, STEPS.length - 1)];
+  const place = FLOW.findIndex(f => f.key === current.key);
+  const canGoOn = days.length > 0 && !(current.key === 'split' && focus === 'custom' && custom.length === 0);
   // first-time setup carries on from the profile pages, so the counter runs across both
   const offset = editing ? 0 : SETUP_PROFILE_STEPS;
   const total = editing ? STEPS.length : SETUP_ALL_STEPS;
@@ -355,6 +395,7 @@ export default function PlanSetup() {
     else router.replace({ pathname: '/onboarding', params: { step: String(SETUP_PROFILE_STEPS - 1) } });
   };
 
+  const dark = c.isDark;
   if (editing && !only) return <PlanHub />;
   const BY_SECTION: Record<PlanSection, React.ReactNode> = {
     goal: goalSection, level: levelSection, training: trainingSection, week: weekSection, walks: walkSection, strength: strengthSection, targets: targetSection,
@@ -368,17 +409,17 @@ export default function PlanSetup() {
           ? <View style={{ flex: 1 }} />
           : (
             <View style={{ flex: 1, gap: 6 }}>
-              <T variant="footnote" tone="tertiary" num>Step {offset + step + 1} of {total}</T>
+              <T variant="footnote" tone="tertiary" num>Step {offset + place + 1} of {total}</T>
               <View style={{ flexDirection: 'row', gap: 5 }}>
-                {Array.from({ length: total }, (_, i) => <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= offset + step ? c.accent : c.fill }} />)}
+                {Array.from({ length: total }, (_, i) => <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= offset + place ? c.accent : c.fill }} />)}
               </View>
             </View>
           )}
-        {!editing && <View style={{ width: 36 }} />}
+        <IconButton icon={dark ? 'sunny' : 'moon'} label={dark ? 'Switch to day mode' : 'Switch to night mode'} onPress={() => { haptic.select(); toggleTheme(); }} size={36} tone="card" />
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: editing ? 8 : 20, paddingBottom: 130, gap: 18 }} showsVerticalScrollIndicator={false}>
-        {only ? BY_SECTION[only] : STEPS[step]}
+        {only ? BY_SECTION[only] : current.node}
       </ScrollView>
 
       <View style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 16 }}>
@@ -392,6 +433,7 @@ export default function PlanSetup() {
 /** Editing an existing plan: one row per part, each opening just that part. */
 function PlanHub() {
   const c = useCoachColors();
+  const { toggleTheme } = useTheme();
   const insets = useScreenInsets();
   const { profile } = useAuth();
   const { settings, history } = useCoach();
@@ -409,6 +451,8 @@ function PlanHub() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 6, flexDirection: 'row' }}>
         <IconButton icon="close" label="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/you'))} size={36} tone="card" />
+        <View style={{ flex: 1 }} />
+        <IconButton icon={c.isDark ? 'sunny' : 'moon'} label={c.isDark ? 'Switch to day mode' : 'Switch to night mode'} onPress={() => { haptic.select(); toggleTheme(); }} size={36} tone="card" />
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 40, gap: 14 }} showsVerticalScrollIndicator={false}>
         <T variant="large" style={{ paddingHorizontal: 2 }}>Your plan</T>

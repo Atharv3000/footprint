@@ -51,23 +51,33 @@ def vocabulary() -> dict:
 def main():
     lm = vocabulary()
     keys = list(lm)
-    names = [lm[k]['label'] for k in keys]
-    c = CACHE / 'clip'
-    for f in ('onnx/text_model.onnx', 'tokenizer.json'):
-        hf_hub_download('Xenova/clip-vit-base-patch16', f, local_dir=c)
-    tok = Tokenizer.from_file(str(c / 'tokenizer.json'))
-    tok.enable_padding(length=77, pad_id=49407)
-    tok.enable_truncation(77)
-    clip = _embed(_session(c / 'onnx' / 'text_model.onnx'), tok, names, CLIP_TEMPLATES, 'text_embeds')
-    s = CACHE / 's1'
-    for f in ('onnx/text_model.onnx', 'tokenizer.json'):
-        hf_hub_download('Xenova/siglip-base-patch16-224', f, local_dir=s)
-    tok = Tokenizer.from_file(str(s / 'tokenizer.json'))
-    tok.enable_padding(length=64, pad_id=1)
-    tok.enable_truncation(64)
-    sig = _embed(_session(s / 'onnx' / 'text_model.onnx'), tok, names, SIG_TEMPLATES, 'pooler_output', lower=True)
-    np.savez_compressed(ROOT / 'models' / 'dish_text.npz', keys=np.array(keys), clip=clip, siglip=sig)
-    print('wrote', len(keys), 'names')
+    out = ROOT / 'models' / 'dish_text.npz'
+    # names already embedded are kept (the text models are slow); pass --all to redo everything
+    import sys
+    old = {}
+    if out.exists() and '--all' not in sys.argv:
+        z = np.load(out)
+        old = {str(k): (c, g) for k, c, g in zip(z['keys'], z['clip'], z['siglip'])}
+    new = [k for k in keys if k not in old]
+    names = [lm[k]['label'] for k in new]
+    if names:
+        c = CACHE / 'clip'
+        for f in ('onnx/text_model.onnx', 'tokenizer.json'):
+            hf_hub_download('Xenova/clip-vit-base-patch16', f, local_dir=c)
+        tok = Tokenizer.from_file(str(c / 'tokenizer.json'))
+        tok.enable_padding(length=77, pad_id=49407)
+        tok.enable_truncation(77)
+        clip = _embed(_session(c / 'onnx' / 'text_model.onnx'), tok, names, CLIP_TEMPLATES, 'text_embeds')
+        s = CACHE / 's1'
+        for f in ('onnx/text_model.onnx', 'tokenizer.json'):
+            hf_hub_download('Xenova/siglip-base-patch16-224', f, local_dir=s)
+        tok = Tokenizer.from_file(str(s / 'tokenizer.json'))
+        tok.enable_padding(length=64, pad_id=1)
+        tok.enable_truncation(64)
+        sig = _embed(_session(s / 'onnx' / 'text_model.onnx'), tok, names, SIG_TEMPLATES, 'pooler_output', lower=True)
+        old.update({k: (clip[i], sig[i]) for i, k in enumerate(new)})
+    np.savez_compressed(out, keys=np.array(keys), clip=np.array([old[k][0] for k in keys], np.float16), siglip=np.array([old[k][1] for k in keys], np.float16))
+    print('wrote', len(keys), 'names,', len(new), 'new')
 
 
 if __name__ == '__main__':

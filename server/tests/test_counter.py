@@ -35,8 +35,17 @@ class CounterTests(unittest.TestCase):
         self.assertEqual(self.counter.count, 0)
 
     def test_single_frame_jitter_is_not_a_rep(self):
-        self.top(); self.feed(pose(True)); self.feed(pose(), 4)
+        # one bad landmark frame between two good ones a moment apart (a real rep takes longer to come back up)
+        self.top()
+        self.now += .15; self.counter.update(pose(True), self.now)
+        self.now += .15; self.counter.update(pose(), self.now)
+        self.feed(pose(), 4)
         self.assertEqual(self.counter.count, 0)
+
+    def test_quick_rep_seen_in_one_photo_at_the_bottom_counts(self):
+        # at two photos a second a fast push-up shows its bottom exactly once
+        self.top(); self.feed(pose(True)); self.feed(pose(), 2)
+        self.assertEqual(self.counter.count, 1)
 
     def test_one_visible_arm_is_enough(self):
         self.top(); self.feed(pose(True), 3)
@@ -98,8 +107,16 @@ class CounterTests(unittest.TestCase):
         self.feed(pose(), 3)
         self.assertEqual(self.counter.count, 1)
 
-    def test_extended_occlusion_requires_fresh_calibration(self):
+    def test_stall_drops_the_rep_in_progress_but_keeps_calibration(self):
         self.top(); self.feed(pose(True), 3); self.feed({}, 5)
+        self.assertIsNotNone(self.counter.top_height)
+        self.feed(pose(), 4)
+        self.assertEqual(self.counter.count, 0)
+        self.feed(pose(True), 3); self.feed(pose(), 2)
+        self.assertEqual(self.counter.count, 1)
+
+    def test_long_absence_requires_fresh_calibration(self):
+        self.top(); self.feed(pose(True), 3); self.feed({}, 20)
         self.assertIsNone(self.counter.top_height)
         self.feed(pose(), 4)
         self.assertEqual(self.counter.count, 0)
