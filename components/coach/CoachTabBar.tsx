@@ -54,9 +54,9 @@ export function CoachTabBar({ state, emitter, navigateToTab, navigation }: {
   };
 
   return (
-    <View>
+    <View style={{ flexShrink: 0 }} testID="coach-navigation">
       <LiveBar />
-      <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.isDark ? '#0e0e11' : '#ffffff', borderTopWidth: 1, borderTopColor: c.separator, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 10), paddingHorizontal: 6 }}>
+      <View style={{ minHeight: 56 + Math.max(insets.bottom, 10), flexDirection: 'row', alignItems: 'center', backgroundColor: c.isDark ? '#0e0e11' : '#ffffff', borderTopWidth: 1, borderTopColor: c.separator, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 10), paddingHorizontal: 6 }}>
         {TABS.slice(0, 2).map(t => <CoachTourTarget key={t.name} id={t.name} activate={() => go(t.name)}><TabItem tab={t} on={current === t.name} onPress={() => go(t.name)} /></CoachTourTarget>)}
         <CoachTourTarget id="map" activate={() => router.push('/explore')}><ActionButton onLongPress={() => { haptic.heavy(); setSheet(true); }} onFallback={() => setSheet(true)} /></CoachTourTarget>
         {TABS.slice(2).map(t => <CoachTourTarget key={t.name} id={t.name} activate={() => go(t.name)}><TabItem tab={t} on={current === t.name} onPress={() => go(t.name)} /></CoachTourTarget>)}

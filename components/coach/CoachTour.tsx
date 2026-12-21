@@ -22,7 +22,8 @@ const Context = createContext<{ register: (id: string, entry: Entry) => () => vo
 export function CoachTourTarget({ id, activate, children }: { id: string; activate: () => void; children: React.ReactNode }) {
   const ctx = useContext(Context); const ref = useRef<any>(null); const action = useRef(activate); action.current = activate;
   useEffect(() => ctx?.register(id, { ref, activate: () => action.current() }), [ctx, id]);
-  return <View ref={ref} collapsable={false} style={{ flex: 1 }}>{children}</View>;
+  // A flex-only column collapses its flex child to zero height under native Yoga.
+  return <View ref={ref} collapsable={false} style={{ flex: 1, height: 50, flexDirection: 'row' }}>{children}</View>;
 }
 
 export function CoachTour({ children }: { children: React.ReactNode }) {
