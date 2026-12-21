@@ -1,0 +1,635 @@
+{
+ "photos": {
+  "train": 3207,
+  "not_gym_train": 1450,
+  "gym_train": 172,
+  "held-out": 541,
+  "gym-tune": 86,
+  "gym-report": 86
+ },
+ "classes": 35,
+ "machines_with_photos": 38,
+ "machines_by_name_only": [],
+ "names_only": {
+  "held-out": [
+   0.6654343807763401,
+   0.8872458410351202
+  ],
+  "gym-tune": [
+   0.45348837209302323,
+   0.7441860465116279
+  ],
+  "gym-report": [
+   0.5581395348837209,
+   0.8837209302325582
+  ]
+ },
+ "fused": {
+  "weight": 0.75,
+  "prior": 0.01,
+  "held-out": [
+   0.767097966728281,
+   0.9353049907578558
+  ],
+  "gym-tune": [
+   0.6976744186046512,
+   0.8953488372093024
+  ],
+  "gym-report": [
+   0.6162790697674418,
+   0.872093023255814
+  ]
+ },
+ "grid": [
+  {
+   "weight": 0.25,
+   "prior": 0.01,
+   "held-out": [
+    0.767,
+    0.933
+   ],
+   "gym-tune": [
+    0.628,
+    0.837
+   ],
+   "gym-report": [
+    0.593,
+    0.919
+   ]
+  },
+  {
+   "weight": 0.25,
+   "prior": 0.03,
+   "held-out": [
+    0.767,
+    0.933
+   ],
+   "gym-tune": [
+    0.628,
+    0.837
+   ],
+   "gym-report": [
+    0.593,
+    0.919
+   ]
+  },
+  {
+   "weight": 0.25,
+   "prior": 0.1,
+   "held-out": [
+    0.767,
+    0.933
+   ],
+   "gym-tune": [
+    0.628,
+    0.837
+   ],
+   "gym-report": [
+    0.593,
+    0.919
+   ]
+  },
+  {
+   "weight": 0.25,
+   "prior": 0.2,
+   "held-out": [
+    0.767,
+    0.933
+   ],
+   "gym-tune": [
+    0.628,
+    0.837
+   ],
+   "gym-report": [
+    0.593,
+    0.919
+   ]
+  },
+  {
+   "weight": 0.25,
+   "prior": 0.4,
+   "held-out": [
+    0.767,
+    0.933
+   ],
+   "gym-tune": [
+    0.628,
+    0.837
+   ],
+   "gym-report": [
+    0.593,
+    0.919
+   ]
+  },
+  {
+   "weight": 0.5,
+   "prior": 0.01,
+   "held-out": [
+    0.773,
+    0.935
+   ],
+   "gym-tune": [
+    0.674,
+    0.884
+   ],
+   "gym-report": [
+    0.605,
+    0.872
+   ]
+  },
+  {
+   "weight": 0.5,
+   "prior": 0.03,
+   "held-out": [
+    0.773,
+    0.935
+   ],
+   "gym-tune": [
+    0.674,
+    0.884
+   ],
+   "gym-report": [
+    0.605,
+    0.872
+   ]
+  },
+  {
+   "weight": 0.5,
+   "prior": 0.1,
+   "held-out": [
+    0.773,
+    0.935
+   ],
+   "gym-tune": [
+    0.674,
+    0.884
+   ],
+   "gym-report": [
+    0.605,
+    0.872
+   ]
+  },
+  {
+   "weight": 0.5,
+   "prior": 0.2,
+   "held-out": [
+    0.773,
+    0.935
+   ],
+   "gym-tune": [
+    0.674,
+    0.884
+   ],
+   "gym-report": [
+    0.605,
+    0.872
+   ]
+  },
+  {
+   "weight": 0.5,
+   "prior": 0.4,
+   "held-out": [
+    0.773,
+    0.935
+   ],
+   "gym-tune": [
+    0.674,
+    0.884
+   ],
+   "gym-report": [
+    0.605,
+    0.872
+   ]
+  },
+  {
+   "weight": 0.75,
+   "prior": 0.01,
+   "held-out": [
+    0.767,
+    0.935
+   ],
+   "gym-tune": [
+    0.698,
+    0.895
+   ],
+   "gym-report": [
+    0.616,
+    0.872
+   ]
+  },
+  {
+   "weight": 0.75,
+   "prior": 0.03,
+   "held-out": [
+    0.767,
+    0.935
+   ],
+   "gym-tune": [
+    0.698,
+    0.895
+   ],
+   "gym-report": [
+    0.616,
+    0.872
+   ]
+  },
+  {
+   "weight": 0.75,
+   "prior": 0.1,
+   "held-out": [
+    0.767,
+    0.935
+   ],
+   "gym-tune": [
+    0.698,
+    0.895
+   ],
+   "gym-report": [
+    0.616,
+    0.872
+   ]
+  },
+  {
+   "weight": 0.75,
+   "prior": 0.2,
+   "held-out": [
+    0.767,
+    0.935
+   ],
+   "gym-tune": [
+    0.698,
+    0.895
+   ],
+   "gym-report": [
+    0.616,
+    0.872
+   ]
+  },
+  {
+   "weight": 0.75,
+   "prior": 0.4,
+   "held-out": [
+    0.767,
+    0.935
+   ],
+   "gym-tune": [
+    0.698,
+    0.895
+   ],
+   "gym-report": [
+    0.616,
+    0.872
+   ]
+  },
+  {
+   "weight": 1.0,
+   "prior": 0.01,
+   "held-out": [
+    0.773,
+    0.932
+   ],
+   "gym-tune": [
+    0.674,
+    0.895
+   ],
+   "gym-report": [
+    0.628,
+    0.86
+   ]
+  },
+  {
+   "weight": 1.0,
+   "prior": 0.03,
+   "held-out": [
+    0.773,
+    0.932
+   ],
+   "gym-tune": [
+    0.674,
+    0.895
+   ],
+   "gym-report": [
+    0.628,
+    0.86
+   ]
+  },
+  {
+   "weight": 1.0,
+   "prior": 0.1,
+   "held-out": [
+    0.773,
+    0.932
+   ],
+   "gym-tune": [
+    0.674,
+    0.895
+   ],
+   "gym-report": [
+    0.628,
+    0.86
+   ]
+  },
+  {
+   "weight": 1.0,
+   "prior": 0.2,
+   "held-out": [
+    0.773,
+    0.932
+   ],
+   "gym-tune": [
+    0.674,
+    0.895
+   ],
+   "gym-report": [
+    0.628,
+    0.86
+   ]
+  },
+  {
+   "weight": 1.0,
+   "prior": 0.4,
+   "held-out": [
+    0.773,
+    0.932
+   ],
+   "gym-tune": [
+    0.674,
+    0.895
+   ],
+   "gym-report": [
+    0.628,
+    0.86
+   ]
+  },
+  {
+   "weight": 1.5,
+   "prior": 0.01,
+   "held-out": [
+    0.767,
+    0.93
+   ],
+   "gym-tune": [
+    0.698,
+    0.872
+   ],
+   "gym-report": [
+    0.651,
+    0.86
+   ]
+  },
+  {
+   "weight": 1.5,
+   "prior": 0.03,
+   "held-out": [
+    0.767,
+    0.93
+   ],
+   "gym-tune": [
+    0.698,
+    0.872
+   ],
+   "gym-report": [
+    0.651,
+    0.86
+   ]
+  },
+  {
+   "weight": 1.5,
+   "prior": 0.1,
+   "held-out": [
+    0.767,
+    0.93
+   ],
+   "gym-tune": [
+    0.698,
+    0.872
+   ],
+   "gym-report": [
+    0.651,
+    0.86
+   ]
+  },
+  {
+   "weight": 1.5,
+   "prior": 0.2,
+   "held-out": [
+    0.767,
+    0.93
+   ],
+   "gym-tune": [
+    0.698,
+    0.872
+   ],
+   "gym-report": [
+    0.651,
+    0.86
+   ]
+  },
+  {
+   "weight": 1.5,
+   "prior": 0.4,
+   "held-out": [
+    0.767,
+    0.93
+   ],
+   "gym-tune": [
+    0.698,
+    0.872
+   ],
+   "gym-report": [
+    0.651,
+    0.86
+   ]
+  },
+  {
+   "weight": 2.0,
+   "prior": 0.01,
+   "held-out": [
+    0.763,
+    0.924
+   ],
+   "gym-tune": [
+    0.698,
+    0.872
+   ],
+   "gym-report": [
+    0.651,
+    0.86
+   ]
+  },
+  {
+   "weight": 2.0,
+   "prior": 0.03,
+   "held-out": [
+    0.763,
+    0.924
+   ],
+   "gym-tune": [
+    0.698,
+    0.872
+   ],
+   "gym-report": [
+    0.651,
+    0.86
+   ]
+  },
+  {
+   "weight": 2.0,
+   "prior": 0.1,
+   "held-out": [
+    0.763,
+    0.924
+   ],
+   "gym-tune": [
+    0.698,
+    0.872
+   ],
+   "gym-report": [
+    0.651,
+    0.86
+   ]
+  },
+  {
+   "weight": 2.0,
+   "prior": 0.2,
+   "held-out": [
+    0.763,
+    0.924
+   ],
+   "gym-tune": [
+    0.698,
+    0.872
+   ],
+   "gym-report": [
+    0.651,
+    0.86
+   ]
+  },
+  {
+   "weight": 2.0,
+   "prior": 0.4,
+   "held-out": [
+    0.763,
+    0.924
+   ],
+   "gym-tune": [
+    0.698,
+    0.872
+   ],
+   "gym-report": [
+    0.651,
+    0.86
+   ]
+  },
+  {
+   "weight": 3.0,
+   "prior": 0.01,
+   "held-out": [
+    0.756,
+    0.922
+   ],
+   "gym-tune": [
+    0.674,
+    0.872
+   ],
+   "gym-report": [
+    0.651,
+    0.86
+   ]
+  },
+  {
+   "weight": 3.0,
+   "prior": 0.03,
+   "held-out": [
+    0.756,
+    0.922
+   ],
+   "gym-tune": [
+    0.674,
+    0.872
+   ],
+   "gym-report": [
+    0.651,
+    0.86
+   ]
+  },
+  {
+   "weight": 3.0,
+   "prior": 0.1,
+   "held-out": [
+    0.756,
+    0.922
+   ],
+   "gym-tune": [
+    0.674,
+    0.872
+   ],
+   "gym-report": [
+    0.651,
+    0.86
+   ]
+  },
+  {
+   "weight": 3.0,
+   "prior": 0.2,
+   "held-out": [
+    0.756,
+    0.922
+   ],
+   "gym-tune": [
+    0.674,
+    0.872
+   ],
+   "gym-report": [
+    0.651,
+    0.86
+   ]
+  },
+  {
+   "weight": 3.0,
+   "prior": 0.4,
+   "held-out": [
+    0.756,
+    0.922
+   ],
+   "gym-tune": [
+    0.674,
+    0.872
+   ],
+   "gym-report": [
+    0.651,
+    0.86
+   ]
+  }
+ ],
+ "not_gym": {
+  "non_gym_photos_turned_away": 1.0,
+  "held_out_wrongly_turned_away": 0.0036968576709796672,
+  "gym_photos_wrongly_turned_away": 0.0
+ },
+ "gym_report_misses": [
+  "ab_crunch -> chest_press",
+  "ab_wheel -> back_extension",
+  "battle_ropes -> smith_machine",
+  "cable_machine -> pec_deck",
+  "chest_press -> shoulder_press",
+  "dip_station -> assisted_pullup",
+  "elliptical -> stair_climber",
+  "kettlebell -> cable_machine",
+  "kettlebell -> squat_rack",
+  "kettlebell -> standing_calf_raise",
+  "pec_deck -> rear_delt_fly",
+  "preacher_curl -> shoulder_press",
+  "preacher_curl -> tbar_row",
+  "rear_delt_fly -> lat_pulldown",
+  "seated_cable_row -> tbar_row",
+  "shoulder_press -> chest_press",
+  "shoulder_press -> pec_deck",
+  "smith_machine -> bench_press",
+  "smith_machine -> standing_calf_raise",
+  "stair_climber -> treadmill",
+  "standing_calf_raise -> tbar_row",
+  "tbar_row -> lat_pulldown",
+  "tbar_row -> standing_calf_raise"
+ ]
+}

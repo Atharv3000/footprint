@@ -42,6 +42,16 @@ def test_answer_shape_and_shares():
     assert [p for _, p in ranked] == sorted((p for _, p in ranked), reverse=True)
 
 
+def test_trained_classifier_covers_known_machines_only():
+    probe = machine._probe()
+    if probe is None:
+        pytest.skip('trained classifier not present')
+    W, b, classes, weight, prior = probe
+    machines = machine._data()[0]
+    assert W.shape == (len(classes), 512 + 768) and classes[-1] == 'other' and weight > 0
+    assert {k for c in classes[:-1] for k in c.split('+')} <= set(machines)
+
+
 def test_server_routes_the_request():
     from footprint_ai.server import RESULT_TYPE, handle
     assert RESULT_TYPE['identify_machine'] == 'machine_result'
