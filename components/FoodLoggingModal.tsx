@@ -43,6 +43,8 @@ export type FoodScanMode = 'food' | 'label' | 'receipt' | 'recipe';
 interface FoodLoggingModalProps {
   visible: boolean;
   initialMealType?: MealType;
+  initialMode?: FoodScanMode;
+  initialSheet?: 'none' | 'describe' | 'preselected';
   onClose: () => void;
   onMealSaved: (meal: MealLog) => void;
 }
@@ -50,6 +52,8 @@ interface FoodLoggingModalProps {
 export function FoodLoggingModal({
   visible,
   initialMealType = 'breakfast',
+  initialMode = 'food',
+  initialSheet = 'none',
   onClose,
   onMealSaved,
 }: FoodLoggingModalProps) {
@@ -67,10 +71,12 @@ export function FoodLoggingModal({
   const [servingMultiplier, setServingMultiplier] = useState<number>(1);
 
   // Active scan mode: 'food' | 'label' | 'receipt' | 'recipe'
-  const [scanMode, setScanMode] = useState<FoodScanMode>('food');
+  const [scanMode, setScanMode] = useState<FoodScanMode>(initialMode);
+
+  useEffect(() => { if (visible) setScanMode(initialMode); }, [visible, initialMode]);
 
   // Sub-feature drawers/sections: 'none' | 'describe' | 'preselected'
-  const [activeSheet, setActiveSheet] = useState<'none' | 'describe' | 'preselected'>('none');
+  const [activeSheet, setActiveSheet] = useState<'none' | 'describe' | 'preselected'>(initialSheet);
 
   // Camera permissions & ref
   const [permission, requestPermission] = useCameraPermissions();

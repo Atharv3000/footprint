@@ -10,7 +10,7 @@ import { WALKS_CHANGED } from '@/constants/walkStorage';
 import { BORDER_COUNTRIES, COUNTRY_QUESTS_CHANGED, CountryQuest, cachedCountryQuests, createCountryQuest, joinCountryQuest, previewCountryQuest, syncCountryQuests } from '@/constants/countryQuests';
 import { CountryBorderMap } from './CountryBorderMap';
 
-export function CountryQuests() {
+export function CountryQuests({ hideHeading = false }: { hideHeading?: boolean }) {
   const { colors } = useTheme(); const { user } = useAuth(); const id = user?.id || 'guest_user';
   const [items, setItems] = useState<CountryQuest[]>([]); const [selected, setSelected] = useState('');
   const [open, setOpen] = useState(false);
@@ -97,10 +97,10 @@ export function CountryQuests() {
   return <>
     <View style={[s.headerRow, { marginBottom: 12 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={[s.headerIconWrap, { backgroundColor: colors.primary + '18' }]}>
-          <Ionicons name="earth" size={17} color={colors.primary} />
+        <View style={[s.headerIconWrap, { backgroundColor: colors.primary + '18' }, hideHeading && { display: 'none' }]}>
+          {!hideHeading && <Ionicons name="earth" size={17} color={colors.primary} />}
         </View>
-        <Text style={[s.sectionTitle, text]}>Country Quests</Text>
+        {!hideHeading && <Text style={[s.sectionTitle, text]}>Country Quests</Text>}
       </View>
       {button(featured ? 'Manage' : 'Start', show, true)}
     </View>

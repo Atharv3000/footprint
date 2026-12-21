@@ -10,7 +10,7 @@ import { useCoach } from '@/constants/coach/CoachContext';
 import { CUSTOM_WORKOUTS_CHANGED, customMinutes, loadCustomWorkouts, type CustomWorkout } from '@/constants/coach/customWorkouts';
 import { isEnabled } from '@/constants/coach/flags';
 import { buildSession, rotationFor, type SessionId, type Split } from '@/constants/coach/sessions';
-import { saveWorkoutLogBatch } from '@/constants/workoutStorage';
+import { loadWorkoutSplitState, resolveSplitRoutines, saveWorkoutLogBatch } from '@/constants/workoutStorage';
 import { useLauncher } from './launch';
 import { nextMealType } from './MealSheet';
 import { ScanSheet, type ScanKind } from './ScanSheet';
@@ -41,13 +41,14 @@ export function TrainHub() {
   const { settings, savePlan } = useCoach();
   const [own, setOwn] = useState(false);
   const { startSession } = useLauncher();
+  const [nextId, setNextId] = useState('');
   const [mine, setMine] = useState<CustomWorkout[]>([]);
   const [tool, setTool] = useState<Tool | null>(null);
   const [picking, setPicking] = useState(false);
   const unit = profile.unitSystem === 'us_customary' ? 'lb' : 'kg';
 
   const load = useCallback(() => {
-    if (user) loadCustomWorkouts(user.id).then(ws => setMine(ws.filter(w => w.exercises.length))).catch(() => setMine([]));
+    if (user) Promise.all([loadCustomWorkouts(user.id), loadWorkoutSplitState(user.id)]).then(([ws, state]) => { const { ordered, safeIndex } = resolveSplitRoutines(ws.filter(w => w.exercises.length), state); setMine(ordered as CustomWorkout[]); setNextId(ordered[safeIndex]?.id ?? ''); }).catch(() => setMine([]));
   }, [user]);
   useEffect(() => {
     load();
@@ -104,7 +105,7 @@ export function TrainHub() {
                   <Ionicons name="play-circle" size={30} color={c.onAccent} />
                   <View style={{ flex: 1 }}>
                     <T variant="headline" color={c.onAccent} numberOfLines={1}>{w.title}</T>
-                    <T variant="footnote" color={c.onAccent} num style={{ opacity: 0.8 }}>{customMinutes(w)} min</T>
+                    <T variant="footnote" color={c.onAccent} num style={{ opacity: 0.8 }}>{customMinutes(w)} min{w.id === nextId ? ' · Up next' : ''}</T>
                   </View>
                 </Press>
                 {/* beside the tile, not inside it: a button inside a button swallows the tap */}
@@ -137,6 +138,15 @@ export function TrainHub() {
         })}
       </View>
 
+      {/* the tools: a title with the rest of them one tap away, then the scanner and the everyday ones */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, marginTop: 8 }}>
+        <T variant="title" style={{ fontSize: 18 }}>Tools</T>
+        <Press onPress={() => { haptic.tap(); router.push('/tools' as any); }} hitSlop={10} accessibilityRole="button" accessibilityLabel="More tools"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <T variant="callout" tone="accent" weight="semibold">More</T>
+          <Ionicons name="chevron-forward" size={15} color={c.accent} />
+        </Press>
+      </View>
       {/* at the gym and not sure what something is: one tap to the machine scanner */}
       {isEnabled('machineScanner') && (
         <Press onPress={() => open('machine')} accessibilityRole="button" accessibilityLabel="Scan a gym machine" scaleTo={0.98}
@@ -183,6 +193,7 @@ export function TrainHub() {
           })}
         </View>
         <Button label="Create a workout" icon="add" kind="secondary" onPress={() => { setPicking(false); router.push('/workout-edit'); }} style={{ marginTop: 10 }} />
+        <Button label="Set log and split" icon="barbell-outline" kind="plain" onPress={() => { setPicking(false); router.push({ pathname: '/feature', params: { id: 'sets' } } as any); }} />
       </Sheet>
 
       {!!user && (

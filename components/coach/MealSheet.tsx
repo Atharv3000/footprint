@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -5,7 +6,7 @@ import { AIDescribeFoodModal } from '@/components/AIDescribeFoodModal';
 import { isEnabled } from '@/constants/coach/flags';
 import { getTodayDateKey, loadMealLogs, saveMealLog, type MealLog, type MealType } from '@/constants/nutritionStorage';
 import { ScanSheet, type ScanKind } from './ScanSheet';
-import { haptic, Press, Segmented, Sheet, T, useCoachColors } from './ui';
+import { Button, haptic, Press, Segmented, Sheet, T, useCoachColors } from './ui';
 
 /**
  * The meal to log next: the first of breakfast, lunch and dinner not logged today, skipping any
@@ -94,6 +95,7 @@ export function MealSheet({ visible, onClose, onLogged, start }: { visible: bool
             <Small icon="barcode" label="Label" onPress={() => setMode('label')} />
           </View>
         )}
+        <Button label="Food library & more" compact kind="plain" onPress={() => { onClose(); setTimeout(() => router.push({ pathname: '/tools', params: { section: 'nutrition' } } as any), 350); }} />
         {recent.length > 0 && (
           <>
             <T variant="footnote" tone="secondary" weight="semibold" style={{ marginTop: 20, marginBottom: 8 }}>Have it again</T>

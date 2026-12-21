@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { ExerciseDemo, useExerciseLook } from '@/components/ExerciseDemo';
@@ -9,14 +9,19 @@ import { applySwaps, loadSwaps, pickedDir, recordSwap, type SwapDir, type SwapPi
 import { getExerciseMuscles, type MuscleGroupKey } from '@/constants/muscleRecoveryEngine';
 import { useAuth } from '@/constants/AuthContext';
 import { useCoach } from '@/constants/coach/CoachContext';
+import { CUSTOM_WORKOUTS_CHANGED } from '@/constants/coach/customWorkouts';
+import { DeviceEventEmitter } from 'react-native';
+import { loadWorkoutSplitState, saveWorkoutSplitState } from '@/constants/workoutStorage';
 import { customSession, loadCustomWorkouts } from '@/constants/coach/customWorkouts';
 import { buildSession, type Move, type Session, type SessionId } from '@/constants/coach/sessions';
 import type { Feel } from '@/constants/coach/store';
+import { completedSet, type CompletedSet } from '@/constants/coach/workoutResults';
+import { DEFAULT_REST_SECONDS, loadRestInterval, saveRestInterval, formatRestInterval, REST_PRESETS } from '@/constants/workoutRest';
 import { saveWorkoutLogBatch } from '@/constants/workoutStorage';
 import { useScreenInsets } from '@/constants/useScreenInsets';
 import { Button, Choice, haptic, IconButton, Press, Ring, Segmented, T, useCoachColors } from '@/components/coach/ui';
 
-const REST_SECONDS = 30;
+
 const MUSCLE_LABELS: Record<MuscleGroupKey, string> = {
   chest: 'Chest', lats: 'Lats', upper_back: 'Upper back', shoulders: 'Shoulders', biceps: 'Biceps', triceps: 'Triceps',
   forearms: 'Forearms', abs: 'Core', quads: 'Quads', hamstrings: 'Hamstrings', glutes: 'Glutes', calves: 'Calves',
@@ -77,12 +82,24 @@ export default function WorkoutScreen() {
   const [showMoves, setShowMoves] = useState(false);
   const startedAt = useRef(0);
   const saved = useRef(false);
+  const setsPersisted = useRef(false);
   const step = steps[at];
+  const results = useRef<Record<number, CompletedSet>>({});
+  const [weight, setWeight] = useState('0');
+  const [restSeconds, setRestSeconds] = useState(DEFAULT_REST_SECONDS);
+  const [restSettings, setRestSettings] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveAttempt, setSaveAttempt] = useState(0);
+  useEffect(() => { if (user) loadRestInterval(user.id).then(setRestSeconds).catch(() => {}); }, [user?.id]);
 
   // set up each move
   useEffect(() => {
     if (stage !== 'move' || !step) return;
     setCount(step.move.amount);
+    const previous = Object.values(results.current).reverse().find(r => r.exerciseId === step.move.exerciseId);
+    setWeight(String(previous?.weight ?? 0));
+    setSaveError('');
     setTimer(step.move.timed ? step.move.amount * (step.move.perSide ? 2 : 1) : null);
     setRunning(false);
   }, [stage, at, step?.move.name]);
@@ -104,29 +121,35 @@ export default function WorkoutScreen() {
   const minutes = () => Math.max(1, Math.round((Date.now() - startedAt.current) / 60000));
 
   function next() {
+    if (!step) return;
+    if (!step.move.warmup) {
+      try { results.current[at] = completedSet(step.move, count, Number(weight), profile.unitSystem === 'us_customary' ? 'lb' : 'kg'); }
+      catch (e: any) { setSaveError(e.message); return; }
+    }
     if (at >= steps.length - 1) { setStage('done'); return; }
-    setAt(i => i + 1);
-    if (sessionId === 'stretch' || steps[at].round === 0) { setStage('move'); return; }
+    setAt(at + 1);
+    if (!restSeconds || sessionId === 'stretch' || steps[at].round === 0) { setStage('move'); return; }
     setStage('rest');
-    setTimer(REST_SECONDS);
+    setTimer(restSeconds);
     setRunning(true);
   }
 
-  // record the session once it's finished
+  // Save only confirmed completed sets, including their actual reps and weight per round.
   useEffect(() => {
-    if (stage !== 'done' || saved.current) return;
-    saved.current = true;
-    const mins = minutes();
-    if (task) completeSession(task, mins);
-    const work = steps.filter(s => !s.move.warmup);
-    if (user && work.length) {
-      saveWorkoutLogBatch(user.id, work.map(s => ({
-        exerciseId: s.move.exerciseId, exerciseName: s.move.name,
-        reps: s.move.timed ? 1 : s.move.amount, weight: 0, weightUnit: profile.unitSystem === 'us_customary' ? 'lb' : 'kg',
-        notes: s.move.timed ? `${s.move.amount} sec hold` : undefined,
-      }))).catch(() => {});
-    }
-  }, [stage]);
+    if (stage !== 'done' || saved.current || !user) return;
+    saved.current = true; setSaving(true); setSaveError('');
+    (async () => {
+      try {
+        const entries = Object.values(results.current);
+        if (!setsPersisted.current && entries.length) { await saveWorkoutLogBatch(user.id, entries); setsPersisted.current = true; }
+        if (task) await completeSession(task, minutes());
+        if (params.custom) { const split = await loadWorkoutSplitState(user.id); const i = split.splitOrder.indexOf(params.custom); if (i >= 0) { await saveWorkoutSplitState(user.id, { ...split, currentIndex: (i + 1) % split.splitOrder.length }); DeviceEventEmitter.emit(CUSTOM_WORKOUTS_CHANGED); } }
+      } catch {
+        saved.current = false;
+        setSaveError('Your session could not be saved. Keep this screen open and retry.');
+      } finally { setSaving(false); }
+    })();
+  }, [stage, saveAttempt]);
 
   const close = () => { if (router.canGoBack()) router.back(); else router.replace('/(tabs)'); };
   const amountLabel = (m: Move) => `${m.timed ? `${m.amount} sec` : `${m.amount} reps`}${m.perSide ? ' each side' : ''}`;
@@ -148,7 +171,11 @@ export default function WorkoutScreen() {
           <T variant="body" tone="secondary">
             {session.minutes} minutes{sessionId === 'stretch' ? '' : custom ? ` · ${session.rounds} ${session.rounds === 1 ? 'round' : 'rounds'}` : ` · ${session.rounds} ${(settings?.equipment ?? 'none') === 'none' ? 'rounds' : 'sets'} · ${{ none: 'Bodyweight', dumbbells: 'Dumbbells', gym: 'Gym' }[settings?.equipment ?? 'none']}`}
           </T>
-          <View style={{ marginTop: 18 }}>
+          <View style={{ marginTop: 18, gap: 10 }}>
+            <Button label={`Rest · ${formatRestInterval(restSeconds)}`} compact kind="plain" onPress={() => setRestSettings(v => !v)} />
+            {restSettings && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{REST_PRESETS.map(value => <Choice key={value} label={formatRestInterval(value)} selected={restSeconds === value} onPress={async () => {
+              setRestSeconds(value); if (user) try { await saveRestInterval(user.id, value); } catch { setSaveError('Rest preference could not be saved.'); }
+            }} />)}</View>}
             <Segmented options={[{ value: 'figure', label: 'Drawing' }, { value: 'photo', label: 'Photos' }]} value={look} onChange={setLook} />
           </View>
           <View style={{ backgroundColor: c.card, borderRadius: 20, marginTop: 10, overflow: 'hidden' }}>
@@ -219,7 +246,9 @@ export default function WorkoutScreen() {
         )}
        </ScrollView>
         <View style={{ paddingHorizontal: 20 }}>
-          <Button label="Back to today" onPress={close} />
+          {!!saveError && <T variant="callout" tone="danger">{saveError}</T>}
+          {saveError ? <Button label="Retry saving" disabled={saving} onPress={() => setSaveAttempt(x => x + 1)} />
+            : <Button label={saving ? 'Saving session…' : 'Back to today'} disabled={saving} onPress={close} />}
         </View>
       </View>
     );
@@ -235,7 +264,7 @@ export default function WorkoutScreen() {
         <Progress steps={steps.length} at={at} onClose={close} />
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18 }}>
           <T variant="title" tone="secondary">Rest</T>
-          <Ring size={200} stroke={12} progress={(timer ?? 0) / REST_SECONDS} duration={950}>
+          <Ring size={200} stroke={12} progress={(timer ?? 0) / Math.max(1, restSeconds)} duration={950}>
             <T variant="display" num style={{ fontSize: 50, lineHeight: 56 }}>{timer ?? 0}</T>
           </Ring>
           <View style={{ alignItems: 'center', gap: 2 }}>
@@ -261,7 +290,7 @@ export default function WorkoutScreen() {
     if (user && first) recordSwap(user.id, session.id, first, m, to, dir, equipment).then(d => { picks.current = d.picks; }).catch(() => {});
   };
   const minutesLeft = Math.max(1, Math.round(steps.slice(at + 1).reduce((t, s) => t + stepSeconds(s, sessionId === 'stretch'), 0) / 60));
-  const restNext = upcoming && sessionId !== 'stretch' && step.round !== 0;
+  const restNext = restSeconds > 0 && upcoming && sessionId !== 'stretch' && step.round !== 0;
   const roundLabel = step.round === 0 ? 'Warm-up' : sessionId === 'stretch' ? `Stretch ${at + 1} of ${steps.length}` : `Round ${step.round} of ${session.rounds}`;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 20 }}>
@@ -295,6 +324,11 @@ export default function WorkoutScreen() {
           </View>
         )}
 
+        {!m.warmup && !m.timed && <View style={{ marginTop: 12, padding: 12, borderRadius: 16, backgroundColor: c.card, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <T variant="callout" tone="secondary" style={{ flex: 1 }}>Weight ({profile.unitSystem === 'us_customary' ? 'lb' : 'kg'})</T>
+          <TextInput accessibilityLabel="Weight for this set" keyboardType="decimal-pad" selectTextOnFocus value={weight} onChangeText={setWeight} style={{ minWidth: 90, height: 44, paddingHorizontal: 12, backgroundColor: c.fill, borderRadius: 12, color: c.text, textAlign: 'center', fontSize: 20 }} />
+        </View>}
+        {!!saveError && <T variant="callout" tone="danger">{saveError}</T>}
         {(upcoming || steps[at + 2]) && (
           <>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 22 }}>
@@ -326,7 +360,7 @@ export default function WorkoutScreen() {
         {m.timed && !running ? (
           <Button label={timer !== m.amount * (m.perSide ? 2 : 1) ? 'Resume' : 'Start timer'} icon="play" onPress={() => setRunning(true)} />
         ) : (
-          <Button label={!upcoming ? 'Finish session' : restNext ? `Done, rest ${REST_SECONDS} sec` : 'Done'} onPress={() => { haptic.success(); setRunning(false); next(); }} />
+          <Button label={!upcoming ? 'Finish session' : restNext ? `Done, rest ${restSeconds} sec` : 'Done'} onPress={() => { haptic.success(); setRunning(false); next(); }} />
         )}
       </View>
     </View>
@@ -365,5 +399,5 @@ function Progress({ steps, at, onClose }: { steps: number; at: number; onClose: 
 function stepSeconds(s: Step, stretch: boolean) {
   const sides = s.move.perSide ? 2 : 1;
   const work = s.move.timed ? s.move.amount * sides : s.move.amount * 3 * sides;
-  return work + (stretch || s.round === 0 ? 5 : REST_SECONDS);
+  return work + (stretch || s.round === 0 ? 5 : DEFAULT_REST_SECONDS);
 }

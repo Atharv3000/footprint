@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ActivityType } from '@/constants/userProfile';
 import { ActivityIndicator, Keyboard, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -13,13 +14,13 @@ import { getLocationPrivacy, loadFriends, type FriendUser, type PrivacyStatus } 
 import { useScreenInsets } from '@/constants/useScreenInsets';
 import type { WalkRecord } from '@/constants/walkStorage';
 import {
-  fetchRealRoadRoute, generateRealCircuitSuggestions, searchPlaces, DEFAULT_ROUTE_OPTIONS,
-  type GeocodedPlace, type RealRouteResult, type RouteStep,
+  fetchRealRoadRoute, fetchMultiStopRoute, generateRealCircuitSuggestions, searchPlaces, DEFAULT_ROUTE_OPTIONS,
+  type GeocodedPlace, type RealRouteResult, type RouteOptions, type RouteStep,
 } from '@/constants/realNavigationEngine';
 import { useLauncher } from '@/components/coach/launch';
 import { PlaceImage } from '@/components/coach/PlaceImage';
 import { firstName, friendLine } from '@/components/coach/social';
-import { Avatar, Button, haptic, IconButton, Press, Segmented, T, Toggle, useCoachColors } from '@/components/coach/ui';
+import { Avatar, Button, haptic, IconButton, Press, Segmented, Sheet, Row, List, T, Toggle, useCoachColors } from '@/components/coach/ui';
 
 type Coord = { latitude: number; longitude: number };
 type Selected =
@@ -64,6 +65,13 @@ export default function ExploreScreen() {
   const [searching, setSearching] = useState(false);
   const [focused, setFocused] = useState(false);
   const [loopMin, setLoopMin] = useState<number | null>(null);
+  const [activity, setActivity] = useState<ActivityType>(walk.activity);
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const [routeOptions, setRouteOptions] = useState<RouteOptions>({ ...DEFAULT_ROUTE_OPTIONS });
+  const [stops, setStops] = useState<GeocodedPlace[]>([]);
+  const [addingStop, setAddingStop] = useState(false);
+  const requestSeq = useRef(0);
+  const searchInput = useRef<any>(null);
   const [loopType, setLoopType] = useState<'loop' | 'oneway'>('loop');
   const [parks, setParks] = useState(true);
   const [satellite, setSatellite] = useState(false);
@@ -155,33 +163,41 @@ export default function ExploreScreen() {
     }, 350);
   };
 
-  const pickPlace = async (place: GeocodedPlace) => {
-    Keyboard.dismiss();
-    haptic.select();
-    setResults([]);
-    setFocused(false);
-    setQuery(place.shortName);
+  const buildStops = async (waypoints: GeocodedPlace[], mode = activity, preferences = routeOptions) => {
+    if (!waypoints.length) { setSel(null); return; }
+    const place = waypoints[waypoints.length - 1];
+    const seq = ++requestSeq.current;
     setSel({ kind: 'place', place, route: null, loading: true });
-    focus([origin, { latitude: place.latitude, longitude: place.longitude }]);
-    const route = await fetchRealRoadRoute(origin.latitude, origin.longitude, place.latitude, place.longitude, 'walk', { ...DEFAULT_ROUTE_OPTIONS, preferParks: parks }).catch(() => null);
-    setSel(cur => (cur?.kind === 'place' && cur.place.placeId === place.placeId ? { ...cur, route, loading: false } : cur));
+    const opts = { ...preferences, preferParks: parks };
+    const route = await (waypoints.length > 1
+      ? fetchMultiStopRoute([origin, ...waypoints], mode, opts)
+      : fetchRealRoadRoute(origin.latitude, origin.longitude, place.latitude, place.longitude, mode, opts)).catch(() => null);
+    if (seq !== requestSeq.current) return;
+    setSel({ kind: 'place', place, route, loading: false });
     if (route?.coordinates.length) focus(route.coordinates);
+  };
+  const pickPlace = async (place: GeocodedPlace) => {
+    Keyboard.dismiss(); haptic.select(); setResults([]); setFocused(false); setQuery(place.shortName);
+    const next = addingStop ? [...stops, place] : [place];
+    setStops(next); setAddingStop(false); await buildStops(next);
   };
 
   const findLoops = async (minutes: number, type = loopType, viaParks = parks) => {
     haptic.select();
+    const seq = ++requestSeq.current;
     setLoopMin(minutes);
     setSel({ kind: 'loops', routes: [], index: 0, loading: true });
-    const km = Math.max(0.8, minutes * KM_PER_MIN);
-    const routes = await generateRealCircuitSuggestions(origin.latitude, origin.longitude, km, null, 'walk', { ...DEFAULT_ROUTE_OPTIONS, preferParks: viaParks, preferFastest: !viaParks }, type).catch(() => []);
+    const km = Math.max(0.8, minutes * (activity === 'cycle' ? 0.25 : activity === 'run' ? 0.13 : KM_PER_MIN));
+    const routes = await generateRealCircuitSuggestions(origin.latitude, origin.longitude, km, null, activity, { ...routeOptions, preferParks: viaParks, preferFastest: !viaParks }, type).catch(() => []);
+    if (seq !== requestSeq.current) return;
     setSel(cur => (cur?.kind === 'loops' ? { ...cur, routes: routes.slice(0, 4), index: 0, loading: false } : cur));
     if (routes[0]?.coordinates.length) focus(routes[0].coordinates);
   };
 
   const walkRoute = (r: RealRouteResult, name: string) => {
     haptic.success();
-    startWalk(Math.max(5, Math.round(r.durationMins)));
-    walk.setGuide({ name, coords: r.coordinates });
+    startWalk(Math.max(5, Math.round(r.durationMins)), activity);
+    walk.setGuide({ name, coords: r.coordinates, route: r, options: { ...routeOptions, preferParks: parks } });
   };
 
   // the route on show, for the map tools: directions, satellite view, and the whole route in frame
@@ -204,7 +220,7 @@ export default function ExploreScreen() {
       onFit={() => { setStepAt(null); focus(shownRoute.coordinates); }} />
   );
 
-  const clearSearch = () => { setQuery(''); setResults([]); setSel(s => (s?.kind === 'place' ? null : s)); Keyboard.dismiss(); };
+  const clearSearch = () => { requestSeq.current++; setQuery(''); setStops([]); setAddingStop(false); setResults([]); setSel(s => (s?.kind === 'place' ? null : s)); Keyboard.dismiss(); };
 
   const walkTask = plan?.tasks.find(t => t.kind === 'walk');
   const leftMin = walkTask && !walkTask.done ? Math.max(5, (walkTask.minutes ?? 0) - (walkTask.progressMinutes ?? 0)) : undefined;
@@ -278,7 +294,7 @@ export default function ExploreScreen() {
           <IconButton icon="close" label="Close map" onPress={close} size={40} tone="card" />
           <View style={{ flex: 1, height: 40, borderRadius: 20, backgroundColor: c.card, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8 }}>
             <Ionicons name="search" size={17} color={c.text3} />
-            <TextInput value={query} onChangeText={onSearch} placeholder="Search places" placeholderTextColor={c.text3} returnKeyType="search"
+            <TextInput ref={searchInput} value={query} onChangeText={onSearch} placeholder={addingStop ? 'Search your next stop' : 'Search places'} placeholderTextColor={c.text3} returnKeyType="search"
               onFocus={() => setFocused(true)} onBlur={() => setTimeout(() => setFocused(false), 150)} accessibilityLabel="Search places"
               style={{ flex: 1, height: 40, color: c.text, fontSize: 15, fontFamily: 'PlusJakartaSans_500Medium', outlineStyle: 'none' } as any} />
             {searching ? <ActivityIndicator size="small" color={c.text3} />
@@ -288,6 +304,7 @@ export default function ExploreScreen() {
                 </Press>
               )}
           </View>
+          <IconButton icon="options-outline" label="Activity and route options" onPress={() => setOptionsOpen(true)} size={40} tone="card" />
           {here && <IconButton icon="locate" label="Center on me" onPress={() => focus([here])} size={40} tone="card" />}
         </View>
         {results.length > 0 && (focused || !sel) && (
@@ -350,11 +367,11 @@ export default function ExploreScreen() {
                 {steps ? <RouteSteps route={sel.route} imperial={imperial} at={stepAt} onPick={pickStep} /> : (
                   <>
                     <View style={{ flexDirection: 'row', gap: 8 }}>
-                      <Stat label="Walk" value={`${Math.round(sel.route.durationMins)} min`} />
+                      <Stat label={activity === 'cycle' ? 'Ride' : activity === 'run' ? 'Run' : 'Walk'} value={`${Math.round(sel.route.durationMins)} min`} />
                       <Stat label="Distance" value={dist(sel.route.distanceKm * 1000)} />
-                      <Stat label="Steps" value={`~${Math.round(sel.route.distanceKm * 1310).toLocaleString()}`} />
+                      {activity !== 'cycle' && <Stat label="Steps" value={`~${Math.round(sel.route.distanceKm * 1310).toLocaleString()}`} />}
                     </View>
-                    {leftMin != null && (
+                    {activity === 'walk' && leftMin != null && (
                       <T variant="footnote" tone="secondary" num>
                         {sel.route.durationMins >= leftMin ? 'Covers the rest of today’s walk.' : `Counts for ${Math.round(sel.route.durationMins)} of your ${leftMin} min left today.`}
                       </T>
@@ -362,7 +379,7 @@ export default function ExploreScreen() {
                   </>
                 )}
                 {tools}
-                <Button label="Walk there" icon="navigate" onPress={() => walkRoute(sel.route!, sel.place.shortName)} />
+                <Button label={activity === 'cycle' ? 'Ride there' : activity === 'run' ? 'Run there' : 'Walk there'} icon="navigate" onPress={() => walkRoute(sel.route!, sel.place.shortName)} />
               </>
             ) : (
               <T variant="callout" tone="secondary">Couldn’t find a walking route there.</T>
@@ -424,7 +441,7 @@ export default function ExploreScreen() {
                   })}
                 </ScrollView>
                 {tools}
-                <Button label={`Walk this route · ${Math.round(sel.routes[sel.index].durationMins)} min`} icon="walk" onPress={() => walkRoute(sel.routes[sel.index], sel.routes[sel.index].name)} />
+                <Button label={`${activity === 'cycle' ? 'Ride' : activity === 'run' ? 'Run' : 'Walk'} this route · ${Math.round(sel.routes[sel.index].durationMins)} min`} icon="walk" onPress={() => walkRoute(sel.routes[sel.index], sel.routes[sel.index].name)} />
               </>
             ) : loopMin ? (
               <T variant="callout" tone="secondary">No routes found from here. Try another length.</T>
@@ -438,7 +455,7 @@ export default function ExploreScreen() {
               <Press onPress={() => router.push('/walk')} accessibilityRole="button" accessibilityLabel="Open walk" scaleTo={0.98}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 56, borderRadius: 16, backgroundColor: c.text, paddingHorizontal: 16 }}>
                 <Ionicons name="walk" size={22} color={c.bg} />
-                <T variant="headline" color={c.bg} style={{ flex: 1 }}>{walk.status === 'paused' ? 'Walk paused' : 'Walking'} · {dist(walk.distanceMeters)}</T>
+                <T variant="headline" color={c.bg} style={{ flex: 1 }}>{walk.status === 'paused' ? 'Paused' : walk.activity === 'cycle' ? 'Cycling' : walk.activity === 'run' ? 'Running' : 'Walking'} · {dist(walk.distanceMeters)}</T>
                 <T variant="headline" num color={c.bg}>{formatClock(walk.elapsedSeconds)}</T>
               </Press>
             ) : (
@@ -448,7 +465,7 @@ export default function ExploreScreen() {
                   <T variant="callout" tone="secondary" num>{walksInRange.length} {walksInRange.length === 1 ? 'walk' : 'walks'} · {dist(totalM)}</T>
                 </View>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <Button label={leftMin ? `Start ${leftMin} min walk` : 'Start a walk'} icon="walk" onPress={() => startWalk(leftMin)} style={{ flex: 1 }} />
+                  <Button label={activity === 'cycle' ? 'Start a ride' : activity === 'run' ? 'Start a run' : leftMin ? `Start ${leftMin} min walk` : 'Start a walk'} icon="walk" onPress={() => startWalk(leftMin, activity)} style={{ flex: 1 }} />
                   <Button label="Routes" icon="git-branch-outline" kind="secondary" onPress={() => { setSel({ kind: 'loops', routes: [], index: 0, loading: false }); findLoops(leftMin ?? 25); }} />
                 </View>
               </>
@@ -471,6 +488,22 @@ export default function ExploreScreen() {
           </>
         )}
       </View>
+      <Sheet visible={optionsOpen} onClose={() => setOptionsOpen(false)} title="Activity & route">
+        <Segmented value={activity} options={[{ value: 'walk', label: 'Walk' }, { value: 'run', label: 'Run' }, { value: 'cycle', label: 'Cycle' }]} onChange={v => { if (!walkActive) { setActivity(v); requestSeq.current++; setSel(null); } }} />
+        {walkActive && <T variant="footnote" tone="secondary">Finish the current activity before changing modes.</T>}
+        <List>
+          <Row label="Prefer parks" right={<Toggle label="Prefer parks" value={parks} onChange={setParks} />} />
+          <Row label="Avoid busy roads" right={<Toggle label="Avoid busy roads" value={routeOptions.avoidBusyRoads} onChange={v => setRouteOptions(o => ({ ...o, avoidBusyRoads: v }))} />} />
+          <Row label="Avoid traffic lights" right={<Toggle label="Avoid traffic lights" value={routeOptions.avoidTrafficLights} onChange={v => setRouteOptions(o => ({ ...o, avoidTrafficLights: v }))} />} />
+          {activity === 'cycle' && <Row label="Prefer cycling lanes" right={<Toggle label="Prefer cycling lanes" value={routeOptions.preferCyclingLanes} onChange={v => setRouteOptions(o => ({ ...o, preferCyclingLanes: v }))} />} />}
+        </List>
+        {stops.map((place, i) => <Row key={`${place.placeId}-${i}`} label={`${i + 1}. ${place.shortName}`} right={<View style={{ flexDirection: 'row', gap: 4 }}>
+          <IconButton icon="arrow-up" label={`Move ${place.shortName} earlier`} size={30} onPress={() => { if (i) setStops(s => { const next = [...s]; [next[i-1], next[i]] = [next[i], next[i-1]]; return next; }); }} />
+          <IconButton icon="close" label={`Remove ${place.shortName}`} size={30} onPress={() => setStops(s => s.filter((_, j) => j !== i))} />
+        </View>} />)}
+        <Button label="Add a stop" kind="secondary" icon="add" disabled={stops.length >= 8 || walkActive} onPress={() => { setOptionsOpen(false); setAddingStop(true); setQuery(''); setResults([]); setTimeout(() => searchInput.current?.focus(), 350); }} />
+        <Button label={stops.length ? 'Update route' : 'Done'} onPress={() => { setOptionsOpen(false); if (stops.length) buildStops(stops); else if (loopMin) findLoops(loopMin); else setSel(null); }} />
+      </Sheet>
     </View>
   );
 }

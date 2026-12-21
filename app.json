@@ -16,11 +16,11 @@
         "NSLocationWhenInUseUsageDescription": "Footprint tracks your walking path, pace, and route live.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Footprint enables passive and background tracking to record your walks even when your phone is locked.",
         "UIBackgroundModes": [
-          "location",
           "location"
         ],
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.footprint.app",
@@ -64,7 +64,8 @@
         {
           "color": "#A3E635"
         }
-      ]
+      ],
+      "expo-apple-authentication"
     ],
     "experiments": {
       "typedRoutes": true

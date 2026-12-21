@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { DeviceEventEmitter, Modal, ScrollView, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -122,6 +123,7 @@ export function PetView({ visible, onClose, userId }: { visible: boolean; onClos
       <View style={{ flex: 1, backgroundColor: c.bg }}>
         <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <IconButton icon="close" label="Close" onPress={onClose} size={36} tone="card" />
+          <IconButton icon="restaurant-outline" label="Pip's food diary" onPress={() => { onClose(); setTimeout(() => router.push({ pathname: '/feature', params: { id: 'nutrition-pet' } } as any), 350); }} size={36} tone="card" />
           <IconButton icon={custom ? 'checkmark' : 'color-palette-outline'} label={custom ? 'Done customising' : 'Customise'} onPress={() => { haptic.tap(); setCustom(v => !v); }} size={36} tone="card" />
         </View>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 32, gap: 12 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">

@@ -37,7 +37,7 @@ function CalorieMeter({ calories = 0, target }: { calories?: number; target?: nu
   </View>;
 }
 
-export function CalorieChallenges({ compact = false, embedded = false }: { compact?: boolean; embedded?: boolean }) {
+export function CalorieChallenges({ compact = false, embedded = false, hideHeading = false }: { compact?: boolean; embedded?: boolean; hideHeading?: boolean }) {
   const { colors } = useTheme(); const { user } = useAuth();
   const id = user?.id || 'guest_user';
   const [items, setItems] = useState<CalorieChallenge[]>([]); const [selected, setSelected] = useState('');
@@ -135,10 +135,10 @@ export function CalorieChallenges({ compact = false, embedded = false }: { compa
   };
   return <>
     {compact ? <TouchableOpacity onPress={show} accessibilityRole="button" accessibilityLabel="Open calorie challenges" style={[s.banner, { backgroundColor: embedded ? 'transparent' : colors.surfaceElevated, borderRadius: embedded ? 0 : 18 }]}>
-      <View style={[s.headerIconWrap, { backgroundColor: colors.primary + '18' }]}><Ionicons name="flame" size={17} color={colors.primary} /></View>
+      <View style={[s.headerIconWrap, { backgroundColor: colors.primary + '18' }, hideHeading && { display: 'none' }]}>{!hideHeading && <Ionicons name="flame" size={17} color={colors.primary} />}</View>
       <View style={{ flex: 1 }}><Text style={[s.small, text]}>Calorie Challenges</Text><Text style={[s.caption, muted]}>{active[0] ? `${active[0].target.toLocaleString()} kcal/day | ${active[0].status === 'waiting' ? 'Invite a friend' : 'Track your shared goal'}` : 'Challenge a friend to stay on target'}</Text></View><Ionicons name="chevron-forward" size={17} color={colors.textMuted} />
     </TouchableOpacity> : <>
-      <View style={s.headerRow}><View style={[s.row, { flexShrink: 1 }]}><View style={[s.headerIconWrap, { backgroundColor: colors.primary + '18' }]}><Ionicons name="flame" size={17} color={colors.primary} /></View><Text style={[s.sectionTitle, text, { flexShrink: 1 }]}>Calorie Challenges</Text></View>{button(featured ? 'Manage' : 'Start', show, true)}</View>
+      <View style={s.headerRow}><View style={[s.row, { flexShrink: 1 }]}><View style={[s.headerIconWrap, { backgroundColor: colors.primary + '18' }]}><Ionicons name="flame" size={17} color={colors.primary} /></View>{!hideHeading && <Text style={[s.sectionTitle, text, { flexShrink: 1 }]}>Calorie Challenges</Text>}</View>{button(featured ? 'Manage' : 'Start', show, true)}</View>
       {!!error && <Text style={[s.caption, muted, { marginBottom: 10 }]}>Showing last synced progress. Open Manage to retry.</Text>}
       {featured ? <TouchableOpacity activeOpacity={.9} accessibilityRole="button" accessibilityLabel="Manage calorie challenge" onPress={show}>{summary(featured)}</TouchableOpacity>
         : <TouchableOpacity activeOpacity={.9} accessibilityRole="button" onPress={show} style={[s.card, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>

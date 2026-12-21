@@ -7,6 +7,7 @@ import { useAuth } from '@/constants/AuthContext';
 import { useTheme } from '@/constants/ThemeContext';
 import { COACH_MODE, FEATURES } from '@/constants/coach/flags';
 import { useCoach } from '@/constants/coach/CoachContext';
+import { CoachTour } from '@/components/coach/CoachTour';
 import { CoachTabBar } from '@/components/coach/CoachTabBar';
 
 /** Routes from the classic app. They stay in the project but are hidden while the coach app is on. */
@@ -38,13 +39,13 @@ function CoachTabs() {
   if (!user || !profile.hasCompletedSetup) return null;
 
   return (
-    <Tabs tabBar={props => <CoachTabBar {...(props as any)} />} screenOptions={{ headerShown: false }}>
+    <CoachTour><Tabs tabBar={props => <CoachTabBar {...(props as any)} />} screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="index" options={{ title: 'Today' }} />
       <Tabs.Screen name="progress" options={{ title: 'Progress' }} />
       <Tabs.Screen name="friends" options={{ title: 'Friends' }} />
       <Tabs.Screen name="you" options={{ title: 'You' }} />
       {CLASSIC_ROUTES.map(name => <Tabs.Screen key={name} name={name} options={{ href: null }} />)}
-    </Tabs>
+    </Tabs></CoachTour>
   );
 }
 

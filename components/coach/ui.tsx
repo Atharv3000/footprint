@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import {
-  Animated, Easing, Image, Modal, Platform, Pressable, StyleSheet, Text, View,
+  Animated, Easing, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions,
   type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
@@ -8,6 +8,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/constants/ThemeContext';
+import { useScreenInsets } from '@/constants/useScreenInsets';
 
 /**
  * The coach app's small design system. Rules it encodes (see design/coach-design-rules.md):
@@ -252,13 +253,13 @@ export function List({ children, style }: { children: React.ReactNode; style?: S
 }
 
 export function Row({
-  label, value, icon, onPress, right, chevron = !!onPress, tone,
-}: { label: string; value?: string; icon?: keyof typeof Ionicons.glyphMap; onPress?: () => void; right?: React.ReactNode; chevron?: boolean; tone?: 'danger' }) {
+  label, sub, value, icon, onPress, right, chevron = !!onPress, tone,
+}: { label: string; sub?: string; value?: string; icon?: keyof typeof Ionicons.glyphMap; onPress?: () => void; right?: React.ReactNode; chevron?: boolean; tone?: 'danger' }) {
   const c = useCoachColors();
   const body = (
     <View style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12 }}>
       {icon && <Ionicons name={icon} size={20} color={tone === 'danger' ? c.danger : c.text2} />}
-      <T variant="body" tone={tone === 'danger' ? 'danger' : 'primary'} style={{ flex: 1 }}>{label}</T>
+      <View style={{ flex: 1, paddingVertical: sub ? 12 : 0, gap: 3 }}><T variant="body" tone={tone === 'danger' ? 'danger' : 'primary'}>{label}</T>{sub && <T variant="footnote" tone="secondary">{sub}</T>}</View>
       {value != null && <T variant="body" tone="tertiary" num>{value}</T>}
       {right}
       {chevron && <Ionicons name="chevron-forward" size={18} color={c.text3} />}
@@ -463,6 +464,8 @@ export function Avatar({ name, color, size = 40, ring, uri }: { name: string; co
 /** Bottom sheet: slides up over a dimmed backdrop; tap outside or the close button to dismiss. */
 export function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title?: string; children: React.ReactNode }) {
   const c = useCoachColors();
+  const { height } = useWindowDimensions();
+  const insets = useScreenInsets();
   const y = useRef(new Animated.Value(1)).current;
   const [mounted, setMounted] = React.useState(visible);
   useEffect(() => {
@@ -476,8 +479,9 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim, opacity: y.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
       </Animated.View>
-      <Animated.View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [0, 700] }) }] }}>
-        <View style={{ backgroundColor: c.isDark ? '#141417' : c.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 8, paddingHorizontal: 20, paddingBottom: 36 }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }} pointerEvents="box-none">
+      <Animated.View style={{ transform: [{ translateY: y.interpolate({ inputRange: [0, 1], outputRange: [0, 700] }) }] }}>
+        <View style={{ maxHeight: Math.max(180, height - insets.top - 16), backgroundColor: c.isDark ? '#141417' : c.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 8, paddingHorizontal: 20, paddingBottom: Math.max(36, insets.bottom + 16) }}>
           <View style={{ alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: c.fillStrong, marginBottom: 12 }} />
           {title && (
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
@@ -485,9 +489,10 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
               <IconButton icon="close" label="Close" onPress={onClose} size={32} />
             </View>
           )}
-          {children}
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>{children}</ScrollView>
         </View>
       </Animated.View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

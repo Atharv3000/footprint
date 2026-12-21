@@ -1,12 +1,11 @@
 /**
  * Feature flags for the coach version of Footprint.
  *
- * The coach app keeps one job: a short daily plan for people who are new to exercise. Everything that
- * doesn't serve that job is switched off here rather than deleted, so any of it can come back by
- * flipping a flag. The files for these features are untouched.
+ * Today stays focused on a short daily plan. Advanced features are reached through grouped tools,
+ * Progress details, Friends' Challenges entry and the map's route-options sheet.
  *
- * Back on, from Today's tools grid: the rep counter, body fat, the soreness map, muscle ranks (under
- * badges) and the receipt and label readers.
+ * These flags describe available features; entry points are registered in constants/coach/tools.ts.
+ * Coach mode keeps the classic tabs and their tutorial hidden. Real accounts start with empty history.
  */
 export const COACH_MODE = true;
 
@@ -19,18 +18,18 @@ export const FEATURES = {
   cameraRepCounter: true,
   /** Photo of a gym machine: what it is and how to use it (components/coach/MachineScanSheet.tsx). */
   machineScanner: true,
-  boxing: false,
+  boxing: true,
   muscleRanks: true,
   sorenessMap: true,
-  racePredictor: false,
-  nutritionPet: false,
-  countryQuests: false,
-  calorieChallenges: false,
+  racePredictor: true,
+  nutritionPet: true,
+  countryQuests: true,
+  calorieChallenges: true,
   progressPhotos: true,
   labelReceiptRecipeReaders: true,
-  qrFriendSharing: false,
-  /** A new account's first plan comes with two weeks of sample history (constants/coach/starter.ts). */
-  starterHistory: true,
+  qrFriendSharing: true,
+  /** Sample history is reserved for explicit development previews, never real accounts. */
+  starterHistory: false,
   /** Photo meal logging uses the AI server; it stays on as one of three ways to log a meal. */
   photoMealLogging: true,
 } as const;

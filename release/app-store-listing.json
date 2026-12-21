@@ -1,0 +1,30 @@
+{
+  "status": "draft-not-submitted",
+  "displayName": "Footprint",
+  "subtitle": "Fitness, food & friends",
+  "primaryCategory": "HEALTH_AND_FITNESS",
+  "promotionalText": "Build a routine, log your day, and grow alongside Pip—your daily fitness companion.",
+  "description": "Bring your workouts, food diary, walking activity, and shared goals together in Footprint.\n\nPLAN YOUR TRAINING\nCreate workout days and record completed sets, reps, and weights. Explore simplified exercise illustrations and follow your training history.\n\nKEEP YOUR FOOD DIARY\nLog meals and water, follow your calorie target, and check in with Pip. Customize your companion and see its mood respond to your diary and daily rhythm.\n\nWALK WITH A PURPOSE\nRecord walks on the map and join friends in shared country-border quests and activity goals.\n\nSEE YOUR PROGRESS\nExplore muscle ranks, earned badges, and progress-photo comparisons in one place.\n\nFootprint is for general fitness and personal tracking. Estimates and automated features are not medical advice. Camera, photo-library, location, and notification access are requested for the features that use them.",
+  "keywords": "fitness,workout,calories,food diary,walking,steps,progress,pet,friends",
+  "version": "1.0.0",
+  "whatsNew": "Introducing Footprint: workouts, a food diary, Pip, walking quests, and progress tracking.",
+  "organizationLegalName": null,
+  "appleTeamId": null,
+  "appStoreConnectAppId": null,
+  "supportUrl": null,
+  "privacyPolicyUrl": null,
+  "marketingUrl": null,
+  "reviewContact": null,
+  "reviewLoginProvidedInAppStoreConnect": false,
+  "price": null,
+  "territories": null,
+  "ageRatingQuestionnaireCompleted": false,
+  "privacyAnswersVerified": false,
+  "screenshots": [],
+  "notes": [
+    "Confirm App Store name availability and organization-owned bundle ID before creating a record.",
+    "Do not upload until account deletion, in-app privacy links, production services, OAuth providers and physical-device testing are complete.",
+    "Enter review-account credentials only in App Store Connect, never in this file or Git.",
+    "This is a draft. It has not been published, uploaded or approved by Apple."
+  ]
+}

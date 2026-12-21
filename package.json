@@ -65,7 +65,9 @@
     "test:ai": "python -m pytest -q footprint_ai/tests",
     "train:reps": "python -m server.rep_training fit --cache .rep-cache",
     "eval:reps": "python -m server.rep_training evaluate --cache .rep-cache",
-    "test:food-matcher": "node --test scripts/test-food-text-matcher.cjs"
+    "test:food-matcher": "node --test scripts/test-food-text-matcher.cjs",
+    "check:ios-release": "node scripts/check-ios-release.cjs",
+    "eas-build-post-install": "node scripts/check-ios-release.cjs --eas-hook"
   },
   "private": true
 }
