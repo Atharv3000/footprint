@@ -1,11 +1,23 @@
 {
   "version": "0.0.1",
   "configurations": [
-    {
-      "name": "footprint-app",
-      "runtimeExecutable": "node",
-      "runtimeArgs": ["scripts/preview-dev.cjs"],
-      "port": 8081
-    }
+    {"name": "last-gallon", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "cd /d ..\\last-gallon && npm run dev -- --host 127.0.0.1"], "port": 6290},
+    {"name": "footprint-app", "runtimeExecutable": "node", "runtimeArgs": ["scripts/preview-dev.cjs"], "port": 8081},
+    {"name": "footprint-classic", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "cd /d ..\\stridetrack-classic && set CI=1&& npx expo start --web --port 8082"], "port": 8082},
+    {"name": "world-atlas", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "../world-atlas"], "port": 8765},
+    {"name": "iron-meridian", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "cd /d C:\\Users\\toman\\Game+ && npx vite --port 5190 --strictPort"], "port": 5190},
+    {"name": "foolscap", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "cd /d ..\\foolscap && npm run dev"], "port": 5290},
+    {"name": "atharv-portfolio", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "cd /d ..\\atharv-portfolio && npm run dev"], "port": 5390},
+    {"name": "atharv-drive", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "cd /d ..\\atharv-drive && npm run dev"], "port": 5490},
+    {"name": "atharv-shortest-path", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "cd /d ..\\atharv-shortest-path && npm run dev"], "port": 5291},
+    {"name": "atharv-pins", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "cd /d ..\\atharv-pins && npm run dev"], "port": 5590},
+    {"name": "atharv-cross-sections", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "cd /d ..\\atharv-cross-sections && npm run dev"], "port": 5690},
+    {"name": "buckmasterpieces", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "cd /d ..\\buckmasterpieces && npm run dev"], "port": 5790},
+    {"name": "atharv-book", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "cd /d ..\\atharv-book && npm run dev"], "port": 5890},
+    {"name": "atharv-arch", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "cd /d ..\\atharv-arch && npm run dev"], "port": 6190},
+    {"name": "cutout", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "cd /d ..\\cutout && npm run dev"], "port": 5990},
+    {"name": "crossread", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "cd /d ..\\crossread && npm run dev"], "port": 6490},
+    {"name": "county-line", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "cd /d ..\\prison-transport && npm run dev"], "port": 6690},
+    {"name": "county-line-play", "runtimeExecutable": "cmd", "runtimeArgs": ["/c", "cd /d ..\\prison-transport && npx vite preview --outDir play --port 6691 --strictPort --host 127.0.0.1"], "port": 6691}
   ]
 }

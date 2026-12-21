@@ -209,7 +209,7 @@ function pickSession(settings: PlanSettings, history: History, date: string, avo
     if (d >= settings.startDate && !history.records[d]?.done.strength && strengthDays(settings, weekNumber(settings, d)).includes(weekdayIndex(d))) ahead++;
   }
   // take turns through the chosen split; the rest are fallbacks if those muscles still need rest
-  const turns = rotationFor(settings.strengthFocus);
+  const turns = rotationFor(settings.strengthFocus, settings.customSplit);
   const rotation = turns.map((_, i) => turns[(doneCount + ahead + i) % turns.length]);
   const order: SessionId[] = [...rotation, ...(['upper', 'lower', 'core'] as SessionId[]).filter(id => !rotation.includes(id))];
   const today = date === localDate();

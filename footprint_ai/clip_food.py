@@ -133,6 +133,47 @@ def ensemble() -> _Ensemble:
     return _Ensemble()
 
 
+# ---- trained on real photos ----------------------------------------------------------------------------
+# models/food_probe.npz (training/train_food_probe.py): one linear layer over the two embeddings, trained on
+# real and deliberately rough photos of ~325 foods (dishes, everyday foods, ingredients on real plates) plus "not food". It tells an apple from an apple pie far
+# better than name matching; names it has no photos of are still matched by name.
+PROBE = MODELS / 'food_probe.npz'
+
+
+def plain_name(label: str) -> str:
+    """'Pancakes' and 'pancake' are the same food."""
+    out = []
+    for w in label.lower().replace('-', ' ').split():
+        if w.endswith('ies') and len(w) > 4:
+            w = w[:-3] + 'y'
+        elif w.endswith(('oes', 'ches', 'shes', 'sses')):
+            w = w[:-2]
+        elif w.endswith('s') and not w.endswith(('ss', 'us', 'is')) and len(w) > 3:
+            w = w[:-1]
+        out.append(w)
+    return ' '.join(out)
+
+
+@lru_cache(maxsize=1)
+def probe() -> dict | None:
+    if not PROBE.exists():
+        return None
+    z = np.load(PROBE)
+    classes = [str(c) for c in z['classes']]
+    return {'W': z['W'].astype(np.float32), 'b': z['b'].astype(np.float32), 'classes': classes,
+            'not_food': classes.index('not food') if 'not food' in classes else -1,
+            'prior': float(z['prior']), 'weight': float(z['weight']), 'bonus': float(z['bonus'])}
+
+
+def probe_probs(c: np.ndarray, s: np.ndarray) -> np.ndarray:
+    """Probability per probe class for one photo's (CLIP, SigLIP) embeddings."""
+    P = probe()
+    z = P['W'] @ np.concatenate([c, s]).astype(np.float32) + P['b']
+    z -= z.max()
+    e = np.exp(z)
+    return e / e.sum()
+
+
 def rank(image: Image.Image, top: int = 8) -> list[tuple[str, float]]:
     """[(label_nutrition key, probability)] for the best-matching dish names, best first."""
     m = clip()

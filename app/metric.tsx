@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { DeviceEventEmitter, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { DeviceEventEmitter, Image, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '@/constants/AuthContext';
@@ -11,7 +11,8 @@ import { deleteMealLog, saveMealLog } from '@/constants/nutritionStorage';
 import { deleteWalk, updateWalk } from '@/constants/walkStorage';
 import { deleteWorkoutLogsByIds, editWeightLog, recordWeightLog, updateWorkoutLog } from '@/constants/workoutStorage';
 import { useScreenInsets } from '@/constants/useScreenInsets';
-import { DayBars, Sparkline, WeekDots } from '@/components/coach/charts';
+import { CompareLines, DayBars, Sparkline, WeekDots } from '@/components/coach/charts';
+import { PhotoViewer, usePhotoDays, useProgressPhotos } from '@/components/coach/ProgressPhotos';
 import { MetricCard } from '@/components/coach/MetricCard';
 import { fmt, metricDef, METRICS, useMetrics, usePins, WEIGHT_CHANGED, type MetricId, type Range } from '@/components/coach/metrics';
 import { Button, haptic, IconButton, Press, Segmented, Sheet, T, useCoachColors } from '@/components/coach/ui';
@@ -113,22 +114,86 @@ function MetricDetail({ id, range }: { id: MetricId; range: Range }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [editing, setEditing] = useState<Entry | null>(null);
   const [logging, setLogging] = useState(false);
-  useEffect(() => setPicked(null), [range, id]);
+  // how many weeks (or 30-day stretches) back from now is showing; swipe the card sideways to move
+  const [back, setBack] = useState(0);
+  useEffect(() => { setPicked(null); setBack(0); }, [range, id]);
+  useEffect(() => setPicked(null), [back]);
 
-  const bars = useMemo(() => m.buckets(id, range), [m, id, range]);
+  const bars = useMemo(() => m.buckets(id, range, back), [m, id, range, back]);
   const from = bars[0]?.from ?? m.today;
+  const to = bars[bars.length - 1]?.to ?? m.today;
   const sel = picked != null ? bars[picked] : null;
   const filled = bars.filter(b => b.value > 0);
   const total = bars.reduce((s, b) => s + b.value, 0);
-  const days = Math.round((parseLocalDate(m.today).getTime() - parseLocalDate(from).getTime()) / 86400000) + 1;
-  const inRange = m.weights.filter(w => dayOf(w.date) >= from);
-  const latest = m.weights[m.weights.length - 1];
+  const days = Math.round((parseLocalDate(to).getTime() - parseLocalDate(from).getTime()) / 86400000) + 1;
+  const inRange = m.weights.filter(w => dayOf(w.date) >= from && dayOf(w.date) <= to);
+  const latest = back ? inRange[inRange.length - 1] : m.weights[m.weights.length - 1];
+  // Week and Month are a strip of pages, newest on the right: swipe the graph and it snaps to the one before
+  const paged = range !== 'all';
+  const size = range === 'week' ? 7 : 30;
+  const reach = paged ? Math.min(24, Math.max(0, Math.floor((parseLocalDate(m.today).getTime() - parseLocalDate(m.firstData).getTime()) / 86400000 / size))) : 0;
+  const period = back ? `${shortDate(from)} – ${shortDate(to)}` : RANGE_TITLE[range];
+  const strip = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [pageW, setPageW] = useState(0);
+  const backRef = useRef(0);
+  backRef.current = back;
+  useEffect(() => {
+    // start on the newest page whenever the strip is rebuilt
+    if (pageW && paged) strip.current?.scrollTo({ x: reach * pageW, animated: false });
+  }, [pageW, paged, reach, range, id]);
+  const settle = (x: number) => {
+    if (!pageW) return;
+    const next = Math.max(0, Math.min(reach, reach - Math.round(x / pageW)));
+    if (next !== backRef.current) { haptic.select(); setBack(next); }
+  };
 
+  // the number on top is always a typical day, so a week and a month can be compared at a glance
   let big: number, sub: string;
   if (sel) { big = sel.value; sub = sel.label; }
-  else if (id === 'weight') { big = latest ? latest.weightKg * (m.imperial ? 2.20462 : 1) : 0; sub = latest ? `Latest · ${shortDate(dayOf(latest.date))}` : 'No weigh-ins yet'; }
-  else if (def.agg === 'sum') { big = total; sub = `${RANGE_TITLE[range]} · ${fmt(total / Math.max(1, days), def.decimals)} ${unit} a day`; }
-  else { big = filled.length ? total / filled.length : 0; sub = `${RANGE_TITLE[range]} · ${id === 'energy' ? 'average' : 'daily average'}`; }
+  else if (id === 'weight') { big = latest ? latest.weightKg * (m.imperial ? 2.20462 : 1) : 0; sub = latest ? `${back ? period : 'Latest'} · ${shortDate(dayOf(latest.date))}` : back ? `${period} · no weigh-ins` : 'No weigh-ins yet'; }
+  else if (def.agg === 'sum') { big = total / Math.max(1, days); sub = `${period} · a day on average · ${fmt(total, def.decimals)} in total`; }
+  else { big = filled.length ? total / filled.length : 0; sub = `${period} · ${id === 'energy' ? 'average' : 'daily average'}`; }
+
+  // Trend: this stretch against the one right before it (for all time: the last 30 days against the 30 before)
+  const trend = useMemo(() => {
+    const nowB = range === 'all' ? m.buckets(id, 'month', 0) : bars;
+    const beforeB = range === 'all' ? m.buckets(id, 'month', 1) : m.buckets(id, range, back + 1);
+    const typical = (bs: { value: number }[]) => {
+      const f = bs.filter(b => b.value > 0);
+      return def.agg === 'sum' ? bs.reduce((s, b) => s + b.value, 0) / Math.max(1, bs.length) : f.length ? f.reduce((s, b) => s + b.value, 0) / f.length : 0;
+    };
+    // totals build up through the stretch; averages (weight, energy, calories) are drawn day by day, gaps carried over
+    const draw = (bs: { value: number }[]) => {
+      // days before the first reading take that reading, so the line does not start from nothing
+      let run = 0, last = bs.find(b => b.value > 0)?.value ?? 0;
+      return bs.map(b => { if (def.agg === 'sum') { run += b.value; return run; } if (b.value > 0) last = b.value; return last; });
+    };
+    const now = typical(nowB), before = typical(beforeB);
+    const n = nowB.length;
+    const word = range === 'week' ? 'week' : '30 days';
+    return {
+      now, before, has: beforeB.some(b => b.value > 0), any: nowB.some(b => b.value > 0),
+      nowLine: draw(nowB), beforeLine: draw(beforeB),
+      nowLabel: back && range !== 'all' ? `${shortDate(nowB[0].from)} – ${shortDate(nowB[n - 1].to)}` : range === 'week' ? 'This week' : 'Last 30 days',
+      beforeLabel: `The ${word} before`,
+    };
+  }, [m, id, range, back, bars, def]);
+  const change = trend.before > 0 ? (trend.now - trend.before) / trend.before : 0;
+  // a body weight moves by a percent or two, so for it "about the same" is judged in kg or lb, not in percent
+  const byAmount = id === 'weight';
+  const steady = byAmount ? Math.abs(trend.now - trend.before) < 0.2 : Math.abs(change) < 0.03;
+  // the same comparison said in plain words
+  const per = def.agg === 'sum' ? ' a day' : '';
+  const gap = `${fmt(Math.abs(trend.now - trend.before), def.decimals)} ${unit}${per}`;
+  const than = trend.beforeLabel.toLowerCase();
+  const best = bars.reduce<typeof bars[number] | null>((a, b) => (b.value > 0 && (!a || b.value > a.value) ? b : a), null);
+  const trendText = [
+    !trend.any ? 'Nothing logged in this stretch.'
+      : !trend.has ? `${fmt(trend.now, def.decimals)} ${unit}${per} so far. Once there is an earlier stretch, it shows here to compare.`
+        : steady ? `Holding steady at about ${fmt(trend.now, def.decimals)} ${unit}${per}, the same as ${than}.`
+          : `${gap} ${trend.now > trend.before ? 'more' : 'less'} than ${than}.`,
+    best && range !== 'all' && def.agg === 'sum' ? `Biggest day: ${best.label}, ${fmt(best.value, def.decimals)}.` : '',
+  ].filter(Boolean).join(' ');
   const line = id === 'weight' ? inRange.map(w => w.weightKg * (m.imperial ? 2.20462 : 1)) : filled.map(b => b.value);
 
   const marks = range === 'week'
@@ -139,7 +204,7 @@ function MetricDetail({ id, range }: { id: MetricId; range: Range }) {
     if (!user) return [];
     const uid = user.id;
     const lo = sel ? sel.from : from;
-    const hi = sel ? sel.to : m.today;
+    const hi = sel ? sel.to : to;
     const within = (d: string) => d >= lo && d <= hi;
     const out: Entry[] = [];
     const km = m.imperial ? 1609.34 : 1000;
@@ -243,35 +308,87 @@ function MetricDetail({ id, range }: { id: MetricId; range: Range }) {
       }
     }
     return out.sort((a, b) => (a.date < b.date ? 1 : -1));
-  }, [user, m, id, from, sel, unit]);
+  }, [user, m, id, from, to, sel, unit]);
+
+  const chart = (bs: typeof bars, ln: number[], pk: number | null, onPick: (i: number | null) => void) => {
+    const mk = range === 'week'
+      ? bs.map((b, i) => ({ at: i, label: b.from === m.today ? 'Today' : parseLocalDate(b.from).toLocaleDateString(undefined, { weekday: 'narrow' }) }))
+      : [0, Math.floor((bs.length - 1) / 2), bs.length - 1].filter((v, i, a) => a.indexOf(v) === i).map(at => ({ at, label: shortDate(bs[at].from) }));
+    if (def.line) {
+      return ln.length >= 2 ? <Sparkline values={ln} height={150} area color={color} />
+        : <T variant="callout" tone="tertiary" style={{ paddingVertical: 48, textAlign: 'center' }}>{id === 'weight' ? 'Two weigh-ins draw a trend.' : 'Two check-ins draw a trend.'}</T>;
+    }
+    return bs.some(b => b.value > 0) ? <DayBars values={bs.map(b => b.value)} color={color} picked={pk} onPick={onPick} marks={mk} />
+      : <T variant="callout" tone="tertiary" style={{ paddingVertical: 48, textAlign: 'center' }}>Nothing logged here.</T>;
+  };
 
   return (
     <>
       <View style={{ backgroundColor: c.card, borderRadius: 24, padding: 18, gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
           <View style={{ flex: 1 }}>
-            <T variant="large" num style={{ fontSize: 34, lineHeight: 40 }}>{big ? fmt(big, def.decimals) : '–'}<T variant="callout" tone="secondary">{big ? ` ${unit}` : ''}</T></T>
-            <T variant="footnote" tone="secondary" num numberOfLines={1}>{sub}</T>
+            <T variant="large" num style={{ fontSize: 34, lineHeight: 40 }}>{big ? fmt(big, def.decimals) : '–'}<T variant="callout" tone="secondary">{big ? ` ${unit}${!sel && def.agg === 'sum' ? ' a day' : ''}` : ''}</T></T>
+            <T variant="footnote" tone="secondary" num numberOfLines={2}>{sub}</T>
           </View>
           {id === 'weight' && <Button compact kind="secondary" icon="add" label="Log" onPress={() => setLogging(true)} />}
         </View>
-        {def.line
-          ? (line.length >= 2
-            ? <Sparkline values={line} height={150} area color={color} />
-            : <T variant="callout" tone="tertiary" style={{ paddingVertical: 48, textAlign: 'center' }}>{id === 'weight' ? 'Two weigh-ins draw a trend.' : 'Two check-ins draw a trend.'}</T>)
-          : total > 0
-            ? <DayBars values={bars.map(b => b.value)} color={color} picked={picked} onPick={setPicked} marks={marks} />
-            : <T variant="callout" tone="tertiary" style={{ paddingVertical: 48, textAlign: 'center' }}>Nothing logged here yet.</T>}
+        <View onLayout={e => setPageW(e.nativeEvent.layout.width)}>
+          {!paged || !pageW ? chart(bars, line, picked, setPicked) : (
+            <ScrollView ref={strip} horizontal pagingEnabled showsHorizontalScrollIndicator={false} decelerationRate="fast" scrollEventThrottle={32} nestedScrollEnabled contentOffset={{ x: reach * pageW, y: 0 }}
+              onScroll={e => settle(e.nativeEvent.contentOffset.x)} onMomentumScrollEnd={e => settle(e.nativeEvent.contentOffset.x)}>
+              {Array.from({ length: reach + 1 }, (_, k) => {
+                const b = reach - k;  // pages run oldest to newest
+                if (Math.abs(b - back) > 1) return <View key={b} style={{ width: pageW }} />;
+                const pb = b === back ? bars : m.buckets(id, range, b);
+                const pl = id === 'weight'
+                  ? m.weights.filter(w => dayOf(w.date) >= pb[0].from && dayOf(w.date) <= pb[pb.length - 1].to).map(w => w.weightKg * (m.imperial ? 2.20462 : 1))
+                  : pb.filter(x => x.value > 0).map(x => x.value);
+                return <View key={b} style={{ width: pageW }}>{chart(pb, pl, b === back ? picked : null, b === back ? setPicked : () => {})}</View>;
+              })}
+            </ScrollView>
+          )}
+          {paged && reach > 0 && (
+            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 5, marginTop: 10 }}>
+              {Array.from({ length: Math.min(reach, 5) + 1 }, (_, k) => {
+                const n = Math.min(reach, 5);
+                const at = Math.min(back, n);
+                return <View key={k} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: n - k === at ? c.text : c.fillStrong }} />;
+              })}
+            </View>
+          )}
+        </View>
       </View>
+
+      {(trend.any || trend.has) && (
+        <View style={{ backgroundColor: c.card, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16, gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <T variant="footnote" tone="secondary" weight="semibold" style={{ flex: 1 }}>Trend</T>
+            {trend.has && !steady && <Ionicons name={change > 0 ? 'trending-up' : 'trending-down'} size={15} color={color} />}
+            <T variant="callout" weight="semibold" num>{!trend.has ? 'Nothing earlier yet' : steady ? 'About the same' : `${change > 0 ? 'Up' : 'Down'} ${byAmount ? `${fmt(Math.abs(trend.now - trend.before), def.decimals)} ${unit}` : `${Math.round(Math.abs(change) * 100)}%`}`}</T>
+          </View>
+          <T variant="callout" tone="secondary" num>{trendText}</T>
+          <CompareLines now={trend.nowLine} before={trend.has ? trend.beforeLine : []} color={color} height={72} fromZero={def.agg === 'sum'} />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {([[trend.nowLabel, trend.now, color], [trend.beforeLabel, trend.before, c.text3]] as [string, number, string][]).map(([label, value, dot]) => (
+              <View key={label} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: dot }} />
+                <T variant="footnote" tone="secondary" num numberOfLines={1} style={{ flex: 1 }}>{label} · <T variant="footnote" weight="semibold" num>{value ? fmt(value, def.decimals) : '–'}</T></T>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
 
       <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 4, marginTop: 8 }}>
         <T variant="title" style={{ fontSize: 18 }}>Entries</T>
         <T variant="footnote" tone="secondary" num>{entries.length}</T>
       </View>
       {entries.length === 0 && <T variant="callout" tone="tertiary" style={{ paddingHorizontal: 4 }}>None in this range.</T>}
-      {entries.slice(0, 80).map(e => (
-        <SwipeRow key={e.id} onEdit={() => setEditing(e)} onDelete={() => { haptic.tap(); e.remove(); }}>
-          <Pressable onPress={() => { haptic.select(); setEditing(e); }} accessibilityRole="button" accessibilityLabel={`Edit ${e.title}`}
+      {/* one card, a thin line between rows */}
+      {entries.length > 0 && <View style={{ backgroundColor: c.card, borderRadius: 20, overflow: 'hidden' }}>
+      {entries.slice(0, 80).map((e, i) => (
+        <SwipeRow key={e.id} line={i > 0} onEdit={() => setEditing(e)} onDelete={() => { haptic.tap(); e.remove(); }}>
+          {open => <Pressable onPress={() => { haptic.select(); setEditing(e); }} onLongPress={() => { haptic.select(); open(); }} delayLongPress={280} accessibilityRole="button" accessibilityLabel={`Edit ${e.title}`} accessibilityHint="Swipe left or hold for edit and delete"
             style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 62, paddingHorizontal: 14 }}>
             <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name={def.icon} size={17} color={color} />
@@ -281,9 +398,10 @@ function MetricDetail({ id, range }: { id: MetricId; range: Range }) {
               <T variant="footnote" tone="secondary" numberOfLines={1}>{e.sub}</T>
             </View>
             {!!e.value && <T variant="callout" weight="semibold" num>{e.value}</T>}
-          </Pressable>
+          </Pressable>}
         </SwipeRow>
       ))}
+      </View>}
 
       <EditSheet entry={editing} onClose={() => setEditing(null)} />
       <NumberSheet visible={logging} title="Log weight" unit={unit} start={latest ? +(latest.weightKg * (m.imperial ? 2.20462 : 1)).toFixed(1) : undefined}
@@ -302,11 +420,13 @@ function MetricDetail({ id, range }: { id: MetricId; range: Range }) {
 const ACTIONS = 132;
 
 /** A row you can drag left to show Edit and Delete. */
-function SwipeRow({ children, onEdit, onDelete }: { children: React.ReactNode; onEdit: () => void; onDelete: () => void }) {
+/** Swipe left, or hold the row and it slides open by itself. */
+function SwipeRow({ children, onEdit, onDelete, line }: { children: (open: () => void) => React.ReactNode; onEdit: () => void; onDelete: () => void; line?: boolean }) {
   const c = useCoachColors();
   const ref = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [w, setW] = useState(0);
   const close = () => ref.current?.scrollTo({ x: 0, animated: true });
+  const open = () => ref.current?.scrollTo({ x: ACTIONS, animated: true });
   const action = (label: string, icon: keyof typeof Ionicons.glyphMap, bg: string, fg: string, run: () => void) => (
     <Press onPress={() => { close(); run(); }} accessibilityRole="button" accessibilityLabel={label}
       style={{ width: ACTIONS / 2, height: 62, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: bg }}>
@@ -315,12 +435,14 @@ function SwipeRow({ children, onEdit, onDelete }: { children: React.ReactNode; o
     </Press>
   );
   return (
-    <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: c.card }}>
-      {w === 0 ? children : (
-        <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} snapToOffsets={[0, ACTIONS]} decelerationRate="fast" bounces={false} keyboardShouldPersistTaps="handled">
-          <View style={{ width: w, height: 62 }}>{children}</View>
+    <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ overflow: 'hidden', backgroundColor: c.card, borderTopWidth: line ? 1 : 0, borderTopColor: c.separator }}>
+      {w === 0 ? children(open) : (
+        <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} snapToOffsets={[0, ACTIONS]} decelerationRate="fast" bounces={false} keyboardShouldPersistTaps="handled"
+          style={Platform.OS === 'web' ? ({ scrollSnapType: 'x mandatory' } as object) : undefined}>
+          {/* in a browser the row comes to rest shut or fully open through CSS snapping; phones use snapToOffsets */}
+          <View style={[{ width: w, height: 62 }, Platform.OS === 'web' && ({ scrollSnapAlign: 'start' } as object)]}>{children(open)}</View>
           {action('Edit', 'pencil', c.fillStrong, c.text, onEdit)}
-          {action('Delete', 'trash', c.danger, '#ffffff', onDelete)}
+          <View style={Platform.OS === 'web' ? ({ scrollSnapAlign: 'end' } as object) : undefined}>{action('Delete', 'trash', c.danger, '#ffffff', onDelete)}</View>
         </ScrollView>
       )}
     </View>
@@ -402,6 +524,9 @@ function PlanDetail({ range }: { range: Range }) {
     }
     return { kept, planned, best: bestStreak(settings, history, today) };
   }, [settings, history, today]);
+  const progress = useProgressPhotos();
+  const photoDays = usePhotoDays(progress.photos);
+  const [viewing, setViewing] = useState<string | null>(null);
   if (!settings) return null;
 
   if (range === 'all') {
@@ -440,9 +565,28 @@ function PlanDetail({ range }: { range: Range }) {
           </View>
         </View>
       ) : (
-        <MonthCalendar settings={settings} history={history} today={today} picked={picked} onPick={setPicked} />
+        <MonthCalendar settings={settings} history={history} today={today} picked={picked} onPick={setPicked} photoDays={photoDays} />
       )}
       <DayCard settings={settings} history={history} today={today} date={shown} />
+      {photoDays[shown] ? (
+        <Press onPress={() => { haptic.select(); setViewing(photoDays[shown].id); }} accessibilityRole="button" accessibilityLabel="Open progress photo" scaleTo={0.98}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.card, borderRadius: 20, padding: 10 }}>
+          <Image source={{ uri: photoDays[shown].uri }} resizeMode="cover" style={{ width: 44, height: 58, borderRadius: 10, backgroundColor: c.fill }} />
+          <View style={{ flex: 1 }}>
+            <T variant="callout" weight="semibold">Progress photo</T>
+            <T variant="footnote" tone="secondary" num>{progress.photos.length > 1 ? `${progress.photos.length} so far · open to replay` : 'Your first one'}</T>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={c.text3} />
+        </Press>
+      ) : progress.photos.length > 0 && (
+        <Press onPress={() => { haptic.select(); setViewing(''); }} accessibilityRole="button" accessibilityLabel="Open progress photos" scaleTo={0.98}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.card, borderRadius: 20, height: 52, paddingHorizontal: 16 }}>
+          <Ionicons name="images" size={18} color={c.sky} />
+          <T variant="callout" weight="semibold" style={{ flex: 1 }} num>Progress photos · {progress.photos.length}</T>
+          <Ionicons name="chevron-forward" size={18} color={c.text3} />
+        </Press>
+      )}
+      <PhotoViewer visible={viewing != null} onClose={() => setViewing(null)} photos={progress.photos} startId={viewing || undefined} />
     </>
   );
 }
@@ -482,7 +626,7 @@ function DayCard({ settings, history, today, date }: { settings: PlanSettings; h
   );
 }
 
-function MonthCalendar({ settings, history, today, picked, onPick }: { settings: PlanSettings; history: History; today: string; picked: string; onPick: (d: string) => void }) {
+function MonthCalendar({ settings, history, today, picked, onPick, photoDays }: { settings: PlanSettings; history: History; today: string; picked: string; onPick: (d: string) => void; photoDays: Record<string, { uri: string }> }) {
   const c = useCoachColors();
   const [offset, setOffset] = useState(0);
   const t = parseLocalDate(today);
@@ -536,11 +680,14 @@ function MonthCalendar({ settings, history, today, picked, onPick }: { settings:
               const isToday = d.date === today;
               const isSel = d.date === picked;
               const fill = d.state === 'done' ? c.accent : d.state === 'partial' ? c.accentSoft : d.state === 'missed' ? c.fill : 'transparent';
-              const ink = d.state === 'done' ? c.onAccent : d.state === 'before' || d.state === 'missed' || d.state === 'rest' ? c.text3 : c.text;
+              const shot = photoDays[d.date];
+              const ink = shot ? '#ffffff' : d.state === 'done' ? c.onAccent : d.state === 'before' || d.state === 'missed' || d.state === 'rest' ? c.text3 : c.text;
               return (
                 <Pressable key={i} onPress={() => { haptic.select(); onPick(d.date); }} accessibilityRole="button"
                   accessibilityLabel={`${parseLocalDate(d.date).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}: ${d.state}`}
-                  style={{ flex: 1, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: fill }}>
+                  style={{ flex: 1, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: fill, overflow: 'hidden' }}>
+                  {shot && <Image source={{ uri: shot.uri }} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} />}
+                  {shot && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.28)' }} />}
                   {(isSel || isToday) && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 10, borderWidth: isSel ? 2 : 1.5, borderColor: isSel ? c.text : c.accent }} />}
                   <T variant="footnote" weight="semibold" num color={ink}>{parseLocalDate(d.date).getDate()}</T>
                 </Pressable>

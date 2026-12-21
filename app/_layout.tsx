@@ -260,6 +260,7 @@ function RootLayoutNav() {
       <Stack.Screen name="notification-settings" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="widgets" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="explore" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="machine" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
       <Stack.Screen name="tools" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="friend" options={{ headerShown: false, animation: 'slide_from_right' }} />
       <Stack.Screen name="feature" options={{ headerShown: false, animation: 'slide_from_right' }} />

@@ -8,6 +8,7 @@ Speaks the app's existing WebSocket protocol on ws://HOST:9001/ :
   -> {"type": "scan_label", "image": <base64>}                    <- {"type": "label_scan_result", ...}   barcode / nutrition label / pack
   -> {"type": "read_receipt", "image": <base64>}                  <- {"type": "receipt_result", ...}
   -> {"type": "read_recipe", "image"?: <base64>, "text"?: "..."}  <- {"type": "recipe_result", ...}
+  -> {"type": "identify_machine", "image": <base64>}             <- {"type": "machine_result", ...}   gym machine and how to use it
   -> {"type": "ping"}                                             <- {"type": "pong"}
 and the same operations as JSON over HTTP (POST /v1/food/photo, /v1/food/describe,
 /v1/body-fat, /v1/muscle; GET /health) for other systems.
@@ -41,7 +42,8 @@ log = logging.getLogger('footprint_ai')
 MAX_MESSAGE = 16_000_000
 RESULT_TYPE = {'analyze_food': 'food_analysis_result', 'describe_food': 'describe_food_result',
                'estimate_body_fat': 'body_fat_result', 'analyze_muscle': 'muscle_analysis_result',
-               'scan_label': 'label_scan_result', 'read_receipt': 'receipt_result', 'read_recipe': 'recipe_result'}
+               'scan_label': 'label_scan_result', 'read_receipt': 'receipt_result', 'read_recipe': 'recipe_result',
+               'identify_machine': 'machine_result', 'list_machines': 'machine_list_result'}
 
 
 def _token() -> str:
@@ -88,6 +90,12 @@ def handle(msg: dict) -> dict:
         return scan.scan_any(msg.get('image', ''), 'receipt')
     if kind == 'read_recipe':
         return scan.read_recipe_input(msg.get('image', '') or '', str(msg.get('text') or '')[:20000])
+    if kind == 'identify_machine':
+        from . import machine
+        return machine.identify(msg.get('image', ''))
+    if kind == 'list_machines':
+        from . import machine
+        return {'machines': machine.catalog()}
     if kind == 'describe_food':
         return describe_food(str(msg.get('description') or msg.get('text') or ''))
     if kind == 'estimate_body_fat':
@@ -231,6 +239,11 @@ async def http_receipt(request: Request):
 @app.post('/v1/food/recipe')
 async def http_recipe(request: Request):
     return await _http(request, 'read_recipe')
+
+
+@app.post('/v1/machine')
+async def http_machine(request: Request):
+    return await _http(request, 'identify_machine')
 
 
 @app.post('/v1/muscle')

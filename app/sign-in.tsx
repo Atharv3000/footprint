@@ -28,7 +28,7 @@ export default function SignInScreen() {
   const SOFT_SHADOW = { shadowColor: '#1c2a10', shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 };
   const ink = light
     ? { title: '#111111', sub: 'rgba(0,0,0,0.55)', tile: '#65a30d', tileBorder: 'transparent', logo: '#ffffff', primaryBg: '#111111', primaryInk: '#ffffff',
-      glass: '#ffffff', glassBorder: 'rgba(0,0,0,0.1)', glassInk: '#111111', muted: 'rgba(0,0,0,0.55)', link: '#4d7c0f' }
+      glass: '#ffffff', glassBorder: 'rgba(0,0,0,0.1)', glassInk: '#111111', muted: 'rgba(0,0,0,0.55)', link: '#65a30d' }
     : { title: '#ffffff', sub: 'rgba(255,255,255,0.78)', tile: 'rgba(255,255,255,0.14)', tileBorder: 'rgba(255,255,255,0.25)', logo: '#d9f99d', primaryBg: '#ffffff', primaryInk: '#0b0f07',
       glass: 'rgba(255,255,255,0.12)', glassBorder: 'rgba(255,255,255,0.22)', glassInk: '#ffffff', muted: 'rgba(255,255,255,0.7)', link: '#d9f99d' };
   const { signInWithApple, signInWithGoogle, signInWithEmail, signUpWithEmail, isGoogleConfigured } = useAuth();

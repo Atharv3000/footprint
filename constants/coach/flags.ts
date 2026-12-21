@@ -16,6 +16,8 @@ export const FEATURES = {
   classicTutorial: false,
   bodyFatScanner: true,
   cameraRepCounter: true,
+  /** Photo of a gym machine: what it is and how to use it (components/coach/MachineScanSheet.tsx). */
+  machineScanner: true,
   boxing: true,
   muscleRanks: true,
   sorenessMap: true,

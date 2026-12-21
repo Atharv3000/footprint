@@ -30,7 +30,9 @@ export interface PlanSettings {
   /** Active days that carry a strength session. Missing: picked automatically (1 a week, then 2–3). */
   strengthDays?: number[];
   /** How strength days are laid out (see SPLITS). 'rotate' cycles upper body, legs and core. */
-  strengthFocus?: 'rotate' | 'full' | 'upperLower' | 'ppl' | 'upper' | 'lower' | 'core';
+  strengthFocus?: 'rotate' | 'full' | 'upperLower' | 'ppl' | 'upper' | 'lower' | 'core' | 'custom';
+  /** A split of your own ('custom'): the sessions strength days take turns through, in order. */
+  customSplit?: ('upper' | 'lower' | 'core' | 'push' | 'pull' | 'full' | 'stretch')[];
   /** What the person trains with. Missing: no equipment. */
   equipment?: 'none' | 'dumbbells' | 'gym';
   /** How long they've done strength training. Missing: worked out from `level`. */

@@ -16,7 +16,7 @@ export type Experience = 'new' | 'under1' | 'oneToThree' | 'threePlus';
 export interface SessionProfile { level: Level; equipment?: Equipment; experience?: Experience }
 
 /** The ways a week of strength days can be laid out. */
-export type Split = 'rotate' | 'full' | 'upperLower' | 'ppl' | 'upper' | 'lower' | 'core';
+export type Split = 'rotate' | 'full' | 'upperLower' | 'ppl' | 'upper' | 'lower' | 'core' | 'custom';
 export const SPLITS: { value: Split; title: string; sub: string }[] = [
   { value: 'rotate', title: 'Upper, legs, core', sub: 'Takes turns' },
   { value: 'full', title: 'Full body', sub: 'Everything, every time' },
@@ -26,9 +26,18 @@ export const SPLITS: { value: Split; title: string; sub: string }[] = [
   { value: 'lower', title: 'Legs only', sub: 'Every strength day' },
   { value: 'core', title: 'Core only', sub: 'Every strength day' },
 ];
-/** Sessions a split takes turns through. */
-export function rotationFor(split: Split | undefined): SessionId[] {
+/** The sessions a split of your own can be built from, in the order they are offered. */
+export const SPLIT_PARTS: { id: SessionId; title: string }[] = [
+  { id: 'push', title: 'Push' }, { id: 'pull', title: 'Pull' }, { id: 'lower', title: 'Legs' },
+  { id: 'upper', title: 'Upper body' }, { id: 'core', title: 'Core' }, { id: 'full', title: 'Full body' },
+];
+/** The most sessions a split of your own can hold before it starts again. */
+export const MAX_SPLIT_DAYS = 7;
+
+/** Sessions a split takes turns through. `custom` is the order for a split of your own. */
+export function rotationFor(split: Split | undefined, custom?: SessionId[]): SessionId[] {
   switch (split) {
+    case 'custom': return custom?.length ? custom : ['upper', 'lower', 'core'];
     case 'full': return ['full'];
     case 'upperLower': return ['upper', 'lower'];
     case 'ppl': return ['push', 'pull', 'lower'];

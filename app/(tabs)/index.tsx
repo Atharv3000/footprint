@@ -188,9 +188,6 @@ export default function TodayScreen() {
           onToggle={() => toggleTask(t.id)}
           onStart={t.kind === 'walk' || t.session ? () => startTask(t) : undefined} />
       ))}
-      <TrainHub />
-
-
       {/* food and water */}
       {(showMeals || showWater) && (
         <View style={{ backgroundColor: c.card, borderRadius: 22, padding: 16, gap: 14 }}>
@@ -231,6 +228,8 @@ export default function TodayScreen() {
           </View>}
         </View>
       )}
+
+      <TrainHub />
 
       {/* friends */}
       {(activeFriends.length > 0 || groupInfo) && (

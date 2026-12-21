@@ -1,6 +1,7 @@
 import React, { useState, useId } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import Svg, { Path, G, Ellipse, Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
+import { TapGroup } from './TapGroup';
 import { MuscleGroupKey, MuscleRecoveryStatus } from '@/constants/muscleRecoveryEngine';
 
 interface MuscleSorenessStickmanProps {
@@ -90,7 +91,7 @@ export const MuscleSorenessStickman: React.FC<MuscleSorenessStickmanProps> = ({
     const color = getMuscleColor(mKey);
 
     return (
-      <G key={mKey} onPress={worked ? undefined : () => onSelectMuscle(mKey)}>
+      <TapGroup key={mKey} onPress={worked ? undefined : () => onSelectMuscle(mKey)}>
         {paths.map((p, idx) => (
           <Path
             key={idx}
@@ -102,7 +103,7 @@ export const MuscleSorenessStickman: React.FC<MuscleSorenessStickmanProps> = ({
             strokeLinejoin="round"
           />
         ))}
-      </G>
+      </TapGroup>
     );
   };
 

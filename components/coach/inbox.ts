@@ -8,7 +8,7 @@ import { milestones } from '@/constants/coach/milestones';
 import { baseWalkMinutes } from '@/constants/coach/plan';
 import { mondayOf } from '@/constants/coach/store';
 import {
-  acceptFriendRequest, declineFriendRequest, getOrCreateMyUsername, loadFriendRequests, loadFriends, loadGroups,
+  acceptFriendRequest, declineFriendRequest, getOrCreateMyUsername, loadFriendRequests, loadFriends, loadFriendsOf, loadGroups,
   type FriendRequest, type FriendUser, type SocialGroup,
 } from '@/constants/socialEngine';
 import { firstName, groupMembers, groupProgress, myWeeklySteps } from './social';
@@ -21,6 +21,12 @@ interface InboxState {
   seenAt: string;
   /** Item id → when the app first noticed it, for items with no time of their own. */
   firstSeen: Record<string, string>;
+}
+
+/** "Friends with Sarah", "Friends with Sarah and Alex", "3 mutual friends". */
+export function mutualLine(names?: string[]): string {
+  if (!names?.length) return '';
+  return names.length <= 2 ? `Friends with ${names.join(' and ')}` : `${names.length} mutual friends`;
 }
 
 export type InboxTint = 'accent' | 'amber' | 'violet' | 'sky';
@@ -55,6 +61,8 @@ export function useInbox() {
   const [me, setMe] = useState('');
   const [requests, setRequests] = useState<FriendRequest[]>([]);
   const [friends, setFriends] = useState<FriendUser[]>([]);
+  /** Sender's username → the friends you already share with them. */
+  const [mutuals, setMutuals] = useState<Record<string, string[]>>({});
   const [group, setGroup] = useState<SocialGroup | null>(null);
   const [state, setState] = useState<InboxState | null>(null);
 
@@ -68,7 +76,12 @@ export function useInbox() {
       loadGroups(user.id).catch(() => [] as SocialGroup[]),
       loadState(user.id),
     ]);
-    setRequests(reqs.filter(r => r.status === 'pending' && r.toUsername === username));
+    const incoming = reqs.filter(r => r.status === 'pending' && r.toUsername === username);
+    setRequests(incoming);
+    Promise.all(incoming.map(async r => {
+      const theirs = await loadFriendsOf(user.id, r.fromUsername).catch(() => []);
+      return [r.fromUsername, fr.filter(f => theirs.some(t => t.username === f.username)).map(f => firstName(f.displayName))] as const;
+    })).then(rows => setMutuals(Object.fromEntries(rows))).catch(() => {});
     setFriends(fr);
     setGroup(groups.find(g => g.memberUsernames.includes(username)) ?? null);
     // first run: start with nothing unread instead of a backlog
@@ -86,7 +99,7 @@ export function useInbox() {
     for (const r of requests) {
       items.push({
         id: `request-${r.id}`, kind: 'request', at: r.sentAt, action: true, request: r,
-        title: `${r.fromDisplayName || `@${r.fromUsername}`} wants to be friends`, body: `@${r.fromUsername}`,
+        title: `${r.fromDisplayName || `@${r.fromUsername}`} wants to be friends`, body: mutualLine(mutuals[r.fromUsername]) || `@${r.fromUsername}`,
         icon: 'person-add', tint: 'violet',
       });
     }
@@ -129,7 +142,7 @@ export function useInbox() {
       }
     }
     return items;
-  }, [requests, friends, settings, history, today, plan, group, me, profile.name]);
+  }, [requests, mutuals, friends, settings, history, today, plan, group, me, profile.name]);
 
   // give items without a time of their own the moment they first showed up
   useEffect(() => {

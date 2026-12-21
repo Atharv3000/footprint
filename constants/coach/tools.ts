@@ -1,6 +1,7 @@
 /** Secondary features live here instead of adding more cards or tabs to Today. */
 export const TOOL_GROUPS = [
   { id: 'training', title: 'Training', items: [
+    { id: 'machine', title: 'Machine scanner', subtitle: 'Photograph a gym machine to see how to use it', icon: 'scan-outline' },
     { id: 'sets', title: 'Set log & split', subtitle: 'Weights, completed sets and your workout rotation', icon: 'barbell-outline' },
     { id: 'exercises', title: 'Exercise progress', subtitle: 'Individual lifts, history and body measurements', icon: 'analytics-outline' },
   ] },

@@ -20,6 +20,7 @@ export default function FeatureScreen() {
     case 'photos': { const C = require('@/components/ProfileProgressSection').ProfileProgressSection; content = <C userId={user.id} active hideHeading />; break; }
     case 'races': { const C = require('@/components/InsightsSection').InsightsSection; content = <C userId={user.id} unitSystem={profile.unitSystem} gender={profile.gender} age={profile.age} />; break; }
     case 'exercises': { const C = require('@/components/ProfileActivitySection').ProfileActivitySection; content = <C userId={user.id} stepsGoal={profile.stepsGoal} distanceGoalKm={profile.distanceGoalKm ?? 5} unitSystem={profile.unitSystem} />; break; }
+    case 'machine': { const C = require('@/components/coach/MachineScanSheet').MachineScanSheet; return <C visible userId={user.id} onClose={back} />; }
     case 'sets': { const C = require('@/components/coach/SetLog').SetLog; content = <C />; break; }
     case 'nutrition-pet': { const C = require('@/components/coach/NutritionCompanion').NutritionCompanion; content = <C />; break; }
     case 'qr': { const C = require('@/components/coach/FriendPass').FriendPass; content = <C />; break; }

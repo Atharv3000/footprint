@@ -107,10 +107,11 @@ export function useMetrics() {
     };
 
     /** The bars for a range: a day each for a week or a month, weeks or months for all time. */
-    const buckets = (id: MetricId, range: Range): Bucket[] => {
+    const buckets = (id: MetricId, range: Range, back = 0): Bucket[] => {
       const one = (d: string): Bucket => ({ from: d, to: d, label: d === today ? 'Today' : parseLocalDate(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }), value: valueOn(id, d) });
-      if (range === 'week') return Array.from({ length: 7 }, (_, i) => one(addDays(today, i - 6)));
-      if (range === 'month') return Array.from({ length: 30 }, (_, i) => one(addDays(today, i - 29)));
+      // `back` steps to the week (or 30 days) before, and the one before that
+      if (range === 'week') return Array.from({ length: 7 }, (_, i) => one(addDays(today, i - 6 - 7 * back)));
+      if (range === 'month') return Array.from({ length: 30 }, (_, i) => one(addDays(today, i - 29 - 30 * back)));
       const span = Math.round((parseLocalDate(today).getTime() - parseLocalDate(firstData).getTime()) / 86400000) + 1;
       if (span <= 14) { const n = Math.max(7, span); return Array.from({ length: n }, (_, i) => one(addDays(today, i - (n - 1)))); }
       const out: Bucket[] = [];

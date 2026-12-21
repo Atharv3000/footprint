@@ -15,9 +15,10 @@ import { useScreenInsets } from '@/constants/useScreenInsets';
 import type { WalkRecord } from '@/constants/walkStorage';
 import {
   fetchRealRoadRoute, fetchMultiStopRoute, generateRealCircuitSuggestions, searchPlaces, DEFAULT_ROUTE_OPTIONS,
-  type GeocodedPlace, type RealRouteResult, type RouteOptions,
+  type GeocodedPlace, type RealRouteResult, type RouteOptions, type RouteStep,
 } from '@/constants/realNavigationEngine';
 import { useLauncher } from '@/components/coach/launch';
+import { PlaceImage } from '@/components/coach/PlaceImage';
 import { firstName, friendLine } from '@/components/coach/social';
 import { Avatar, Button, haptic, IconButton, Press, Segmented, Sheet, Row, List, T, Toggle, useCoachColors } from '@/components/coach/ui';
 
@@ -73,6 +74,9 @@ export default function ExploreScreen() {
   const searchInput = useRef<any>(null);
   const [loopType, setLoopType] = useState<'loop' | 'oneway'>('loop');
   const [parks, setParks] = useState(true);
+  const [satellite, setSatellite] = useState(false);
+  const [steps, setSteps] = useState(false);
+  const [stepAt, setStepAt] = useState<number | null>(null);
   const searchSeq = useRef(0);
   const imperial = profile.unitSystem === 'us_customary';
 
@@ -196,6 +200,26 @@ export default function ExploreScreen() {
     walk.setGuide({ name, coords: r.coordinates, route: r, options: { ...routeOptions, preferParks: parks } });
   };
 
+  // the route on show, for the map tools: directions, satellite view, and the whole route in frame
+  const shownRoute = sel?.kind === 'loops' ? sel.routes[sel.index] ?? null : sel?.kind === 'place' ? sel.route : null;
+  const shownId = shownRoute?.id;
+  useEffect(() => { setStepAt(null); if (!shownId) setSteps(false); }, [shownId]);
+  const pickStep = (i: number) => {
+    const at = shownRoute?.steps?.[i]?.location;
+    if (!at) return;
+    haptic.select();
+    setStepAt(i);
+    // a little below the turn, so it sits above the sheet rather than behind it
+    mapRef.current?.animateToRegion?.({ latitude: at.latitude - 0.0009, longitude: at.longitude, latitudeDelta: 0.004, longitudeDelta: 0.004 }, 400);
+  };
+  const stepSpot = stepAt != null ? shownRoute?.steps?.[stepAt]?.location : undefined;
+  const lineOn = satellite ? '#ffffff' : c.text;
+  const lineOff = satellite ? 'rgba(255,255,255,0.5)' : c.isDark ? 'rgba(255,255,255,0.35)' : 'rgba(24,24,27,0.25)';
+  const tools = shownRoute && (
+    <MapTools stepsOn={steps} satellite={satellite} onSteps={() => setSteps(v => !v)} onSatellite={() => setSatellite(v => !v)}
+      onFit={() => { setStepAt(null); focus(shownRoute.coordinates); }} />
+  );
+
   const clearSearch = () => { requestSeq.current++; setQuery(''); setStops([]); setAddingStop(false); setResults([]); setSel(s => (s?.kind === 'place' ? null : s)); Keyboard.dismiss(); };
 
   const walkTask = plan?.tasks.find(t => t.kind === 'walk');
@@ -205,7 +229,7 @@ export default function ExploreScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <MapView ref={mapRef} style={StyleSheet.absoluteFill} initialRegion={{ ...center, latitudeDelta: 0.03, longitudeDelta: 0.03 }}
-        userInterfaceStyle={c.isDark ? 'dark' : 'light'} showsUserLocation={false} toolbarEnabled={false} onPress={() => setSel(null)}>
+        mapType={satellite ? 'hybrid' : 'standard'} userInterfaceStyle={c.isDark ? 'dark' : 'light'} showsUserLocation={false} toolbarEnabled={false} onPress={() => setSel(null)}>
         {showTrails && trails.map(w => {
           const on = sel?.kind === 'trail' && sel.w.id === w.id;
           return (
@@ -225,7 +249,7 @@ export default function ExploreScreen() {
           </Marker>
         ))}
         {sel?.kind === 'place' && sel.route && (
-          <Polyline coordinates={sel.route.coordinates} strokeColor={c.text} strokeWidth={5} zIndex={7} />
+          <Polyline coordinates={sel.route.coordinates} strokeColor={lineOn} strokeWidth={5} zIndex={7} />
         )}
         {sel?.kind === 'place' && (
           <Marker coordinate={{ latitude: sel.place.latitude, longitude: sel.place.longitude }} anchor={{ x: 0.5, y: 1 }} zIndex={8}>
@@ -239,8 +263,22 @@ export default function ExploreScreen() {
         )}
         {sel?.kind === 'loops' && sel.routes.map((r, i) => (
           <Polyline key={r.id} coordinates={r.coordinates} tappable onPress={() => { haptic.select(); setSel(cur => (cur?.kind === 'loops' ? { ...cur, index: i } : cur)); focus(r.coordinates); }}
-            strokeColor={i === sel.index ? c.text : c.isDark ? 'rgba(255,255,255,0.35)' : 'rgba(24,24,27,0.25)'} strokeWidth={i === sel.index ? 6 : 4} zIndex={i === sel.index ? 7 : 6} />
+            strokeColor={i === sel.index ? lineOn : lineOff} strokeWidth={i === sel.index ? 6 : 4} zIndex={i === sel.index ? 7 : 6} />
         ))}
+        {sel?.kind === 'loops' && loopType === 'oneway' && shownRoute && shownRoute.coordinates.length > 1 && (
+          <Marker coordinate={shownRoute.coordinates[shownRoute.coordinates.length - 1]} anchor={{ x: 0.5, y: 0.5 }} zIndex={8}>
+            <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: c.text, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: '#fff' }}>
+              <Ionicons name="flag" size={11} color={c.bg} />
+            </View>
+          </Marker>
+        )}
+        {stepSpot && (
+          <Marker coordinate={stepSpot} anchor={{ x: 0.5, y: 0.5 }} zIndex={9}>
+            <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: c.accent }} />
+            </View>
+          </Marker>
+        )}
         {here && (
           <Marker coordinate={here} anchor={{ x: 0.5, y: 0.5 }} zIndex={6}>
             <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 4 }}>
@@ -311,6 +349,7 @@ export default function ExploreScreen() {
           <TrailCard w={sel.w} dist={dist} onClose={() => setSel(null)} />
         ) : sel?.kind === 'place' ? (
           <>
+            {!steps && <PlaceImage place={sel.place} />}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.fill, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name={PLACE_ICON[sel.place.category ?? 'place']} size={19} color={c.text} />
@@ -325,21 +364,39 @@ export default function ExploreScreen() {
               <View style={{ height: 64, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={c.text3} /></View>
             ) : sel.route ? (
               <>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <Stat label={activity === 'cycle' ? 'Ride' : activity === 'run' ? 'Run' : 'Walk'} value={`${Math.round(sel.route.durationMins)} min`} />
-                  <Stat label="Distance" value={dist(sel.route.distanceKm * 1000)} />
-                  {activity !== 'cycle' && <Stat label="Steps" value={`~${Math.round(sel.route.distanceKm * 1310).toLocaleString()}`} />}
-                </View>
-                {activity === 'walk' && leftMin != null && (
-                  <T variant="footnote" tone="secondary" num>
-                    {sel.route.durationMins >= leftMin ? 'Covers the rest of today’s walk.' : `Counts for ${Math.round(sel.route.durationMins)} of your ${leftMin} min left today.`}
-                  </T>
+                {steps ? <RouteSteps route={sel.route} imperial={imperial} at={stepAt} onPick={pickStep} /> : (
+                  <>
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      <Stat label={activity === 'cycle' ? 'Ride' : activity === 'run' ? 'Run' : 'Walk'} value={`${Math.round(sel.route.durationMins)} min`} />
+                      <Stat label="Distance" value={dist(sel.route.distanceKm * 1000)} />
+                      {activity !== 'cycle' && <Stat label="Steps" value={`~${Math.round(sel.route.distanceKm * 1310).toLocaleString()}`} />}
+                    </View>
+                    {activity === 'walk' && leftMin != null && (
+                      <T variant="footnote" tone="secondary" num>
+                        {sel.route.durationMins >= leftMin ? 'Covers the rest of today’s walk.' : `Counts for ${Math.round(sel.route.durationMins)} of your ${leftMin} min left today.`}
+                      </T>
+                    )}
+                  </>
                 )}
+                {tools}
                 <Button label={activity === 'cycle' ? 'Ride there' : activity === 'run' ? 'Run there' : 'Walk there'} icon="navigate" onPress={() => walkRoute(sel.route!, sel.place.shortName)} />
               </>
             ) : (
               <T variant="callout" tone="secondary">Couldn’t find a walking route there.</T>
             )}
+          </>
+        ) : sel?.kind === 'loops' && steps && shownRoute ? (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <T variant="headline" numberOfLines={1}>{shownRoute.name}</T>
+                <T variant="footnote" tone="secondary" num>{Math.round(shownRoute.durationMins)} min · {dist(shownRoute.distanceKm * 1000)}</T>
+              </View>
+              <IconButton icon="close" label="Close directions" onPress={() => setSteps(false)} size={32} />
+            </View>
+            <RouteSteps route={shownRoute} imperial={imperial} at={stepAt} onPick={pickStep} />
+            {tools}
+            <Button label={`Walk this route · ${Math.round(shownRoute.durationMins)} min`} icon="walk" onPress={() => walkRoute(shownRoute, shownRoute.name)} />
           </>
         ) : sel?.kind === 'loops' ? (
           <>
@@ -383,6 +440,7 @@ export default function ExploreScreen() {
                     );
                   })}
                 </ScrollView>
+                {tools}
                 <Button label={`${activity === 'cycle' ? 'Ride' : activity === 'run' ? 'Run' : 'Walk'} this route · ${Math.round(sel.routes[sel.index].durationMins)} min`} icon="walk" onPress={() => walkRoute(sel.routes[sel.index], sel.routes[sel.index].name)} />
               </>
             ) : loopMin ? (
@@ -462,6 +520,65 @@ function Chip({ label, icon, on, onPress, quiet }: { label: string; icon?: keyof
       {icon && <Ionicons name={icon} size={15} color={fg} />}
       <T variant="footnote" weight="semibold" color={fg}>{label}</T>
     </Press>
+  );
+}
+
+/** The basic map tools for a route: its turns as a list, the satellite picture, and the whole route in frame. */
+function MapTools({ stepsOn, satellite, onSteps, onSatellite, onFit }: { stepsOn: boolean; satellite: boolean; onSteps: () => void; onSatellite: () => void; onFit: () => void }) {
+  const c = useCoachColors();
+  const items: { label: string; icon: keyof typeof Ionicons.glyphMap; on: boolean; onPress: () => void }[] = [
+    { label: 'Directions', icon: 'list', on: stepsOn, onPress: onSteps },
+    { label: 'Satellite', icon: 'earth', on: satellite, onPress: onSatellite },
+    { label: 'Whole route', icon: 'scan', on: false, onPress: onFit },
+  ];
+  return (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      {items.map(i => (
+        <Press key={i.label} onPress={() => { haptic.select(); i.onPress(); }} accessibilityRole="button" accessibilityState={{ selected: i.on }} accessibilityLabel={i.label} scaleTo={0.96}
+          style={{ flex: 1, height: 40, borderRadius: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: i.on ? c.text : c.fill }}>
+          <Ionicons name={i.icon} size={15} color={i.on ? c.bg : c.text} />
+          <T variant="footnote" weight="semibold" color={i.on ? c.bg : c.text} numberOfLines={1}>{i.label}</T>
+        </Press>
+      ))}
+    </View>
+  );
+}
+
+function stepIcon(s: RouteStep): keyof typeof Ionicons.glyphMap {
+  if (s.maneuverType === 'depart') return 'navigate';
+  if (s.maneuverType === 'arrive') return 'flag';
+  if (s.maneuverType === 'roundabout' || s.maneuverType === 'rotary') return 'refresh';
+  const m = s.modifier ?? '';
+  if (m === 'uturn') return 'return-down-back';
+  if (m.includes('left')) return 'arrow-back';
+  if (m.includes('right')) return 'arrow-forward';
+  return 'arrow-up';
+}
+
+/** A route turn by turn. Tap a turn to see it on the map. */
+function RouteSteps({ route, imperial, at, onPick }: { route: RealRouteResult; imperial: boolean; at: number | null; onPick: (i: number) => void }) {
+  const c = useCoachColors();
+  const list = route.steps ?? [];
+  const far = (m: number) => (imperial
+    ? m < 160 ? `${Math.max(10, Math.round((m * 3.281) / 10) * 10)} ft` : `${(m / 1609.34).toFixed(1)} mi`
+    : m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1)} km`);
+  if (!list.length) return <T variant="callout" tone="secondary">No directions for this route.</T>;
+  return (
+    <ScrollView style={[{ maxHeight: 216 }, BLEED]} contentContainerStyle={{ paddingHorizontal: 8, gap: 2 }} showsVerticalScrollIndicator={false} nestedScrollEnabled>
+      {list.map((s, i) => {
+        const on = at === i;
+        return (
+          <Press key={i} onPress={() => onPick(i)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${s.instruction}. Show on map`} scaleTo={0.99}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 7, paddingHorizontal: 8, borderRadius: 14, backgroundColor: on ? c.fill : 'transparent' }}>
+            <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: on ? c.text : c.fill, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name={stepIcon(s)} size={15} color={on ? c.bg : c.text} />
+            </View>
+            <T variant="callout" weight="medium" numberOfLines={2} style={{ flex: 1 }}>{s.instruction}</T>
+            {s.distanceMeters > 0 && <T variant="footnote" tone="secondary" num>{far(s.distanceMeters)}</T>}
+          </Press>
+        );
+      })}
+    </ScrollView>
   );
 }
 

@@ -39,19 +39,19 @@ SPACE = {
     'pushups': {
         'up_angle': (135, 165, float), 'down_angle': (95, 130, float),
         'top_ratio': (.65, .9, float), 'bottom_ratio': (.5, .85, float),
-        'min_descent_s': (.5, 1.0, float), 'min_gap_s': (.4, 1.0, float), 'relabel_dist': (.04, .2, float),
-        'streak': (1, 2, int), 'calib_frames': (2, 3, int), 'stand_ratio': (.7, 1.6, float),
+        'min_descent_s': (.15, 1.0, float), 'min_gap_s': (.3, 1.0, float), 'relabel_dist': (.04, .2, float),
+        'streak': (1, 2, int), 'calib_frames': (2, 3, int), 'stand_ratio': (.7, 1.6, float), 'min_vis': (.25, .6, float),
     },
     'squats': {
         'up_angle': (145, 170, float), 'down_angle': (95, 150, float),
         'drop_down': (.08, .35, float), 'drop_up': (.02, .12, float),
-        'min_descent_s': (.3, 1.0, float), 'min_gap_s': (.4, 1.0, float), 'streak': (1, 2, int),
+        'min_descent_s': (.15, 1.0, float), 'min_gap_s': (.3, 1.0, float), 'streak': (1, 2, int), 'min_vis': (.25, .6, float),
     },
     'bicep_curls': {
         'up_angle': (120, 165, float), 'down_angle': (40, 90, float),
         'hang_ratio': (.2, .8, float), 'merge_s': (.2, .9, float),
-        'min_descent_s': (.2, .9, float), 'min_gap_s': (.4, 1.0, float), 'streak': (1, 2, int),
-        'max_hip_motion': (.1, .6, float), 'wrist_rise': (-.2, .6, float),
+        'min_descent_s': (.15, .9, float), 'min_gap_s': (.3, 1.0, float), 'streak': (1, 2, int),
+        'max_hip_motion': (.1, .6, float), 'wrist_rise': (-.2, .6, float), 'min_vis': (.25, .6, float),
     },
 }
 
@@ -87,13 +87,18 @@ def mirror(points):
     return out
 
 
-def scenario_frames(frames, rng, fps, stretch=1., noise=0., drop=0., flip=False, jitter=.25):
-    """Resample cached frames the way the phone + server deliver them."""
+def scenario_frames(frames, rng, fps, stretch=1., noise=0., drop=0., flip=False, jitter=.25, burst=0., hide=0.):
+    """Resample cached frames the way the phone + server deliver them.
+
+    burst: chance per frame that the next 2-4 photos never arrive (a network stall).
+    hide: chance per frame that one arm or leg is reported as barely visible (occluded, off the edge, dim).
+    """
     if not frames:
         return []
     times = [f['t'] for f in frames]
     out, t, end = [], times[0] + rng.random() / fps, times[-1]
     j = 0
+    stalled = 0
     while t <= end:
         while j + 1 < len(times) and abs(times[j + 1] - t) <= abs(times[j] - t):
             j += 1
@@ -104,21 +109,36 @@ def scenario_frames(frames, rng, fps, stretch=1., noise=0., drop=0., flip=False,
         if noise:
             points = {n: {**p, 'x': p['x'] + rng.gauss(0, noise), 'y': p['y'] + rng.gauss(0, noise)}
                       for n, p in points.items()}
+        if hide and points and rng.random() < hide:
+            side = rng.choice('lr')
+            limb = rng.choice((('elbow', 'wrist'), ('wrist',), ('knee', 'ankle'), ('ankle',), ('hip',)))
+            points = {n: ({**p, 'visibility': rng.uniform(.2, .45)} if n in [f'{j_}_{side}' for j_ in limb] else p)
+                      for n, p in points.items()}
         if drop and rng.random() < drop:
             points = {}
-        out.append(((t - times[0]) * stretch, points, frame['aspect']))
+        if burst and not stalled and rng.random() < burst:
+            stalled = rng.randint(2, 4)
+        if stalled:
+            stalled -= 1
+        else:
+            out.append(((t - times[0]) * stretch, points, frame['aspect']))
         t += max(.12, (1 / fps) * (1 + rng.uniform(-jitter, jitter)))
     return out
 
 
-def scenarios(seed=0, n=10):
+def scenarios(seed=0, n=10, harsh=0):
     rng = random.Random(seed)
     # The phone captures the next photo while the last one uploads, so good
     # connections now reach 5-6 fps; 2-3 fps is a slow network.
     base = [dict(fps=5), dict(fps=4), dict(fps=3), dict(fps=2.2)]
     extra = [dict(fps=rng.uniform(2, 6), stretch=rng.uniform(.75, 1.35), noise=rng.choice([0, .004, .008]),
                   drop=rng.choice([0, .05, .12]), flip=rng.random() < .5) for _ in range(n)]
-    return [(i, s) for i, s in enumerate(base + extra)]
+    # What a real room does that the demo clips do not: quick reps, stalls of several photos, a limb that
+    # flickers in and out of view, shakier landmarks.
+    rough = [dict(fps=rng.uniform(1.8, 5), stretch=rng.uniform(.55, 1.2), noise=rng.choice([.004, .008, .012]),
+                  drop=rng.choice([0, .08, .15]), burst=rng.choice([0, .04, .08]), hide=rng.choice([.1, .2, .35]),
+                  flip=rng.random() < .5) for _ in range(harsh)]
+    return [(i, s) for i, s in enumerate(base + extra + rough)]
 
 
 def replay(exercise, frames, params):
@@ -144,7 +164,7 @@ def evaluate(exercise, params, pos, neg, scen, seed=0):
         for i, s in scen:
             rng = random.Random(_seed(seed, clip['cache'], i))
             counts.append(replay(exercise, scenario_frames(clip['frames'], rng, **s), params))
-        rows.append({'clip': clip['cache'], 'expected': clip['expected'], 'counts': counts,
+        rows.append({'clip': clip['cache'], 'role': clip.get('role', ''), 'expected': clip['expected'], 'counts': counts,
                      'mae': sum(abs(c - clip['expected']) for c in counts) / len(counts),
                      'exact': sum(c == clip['expected'] for c in counts) / len(counts)})
     false = []
@@ -206,7 +226,7 @@ def fit_exercise(exercise, pos, neg, iters=160, seed=0, log=None):
     """Random search then local refinement, with a prior toward the defaults."""
     rng = random.Random(seed)
     space = SPACE[exercise]
-    scen = scenarios(seed, n=5)
+    scen = scenarios(seed, n=5, harsh=6)
     base = copy.deepcopy(DEFAULT_PARAMS)
 
     def score(cand):
@@ -234,15 +254,24 @@ def fit_exercise(exercise, pos, neg, iters=160, seed=0, log=None):
 def cmd_evaluate(args):
     params = json.loads(Path(args.params).read_text()) if args.params else copy.deepcopy(DEFAULT_PARAMS)
     pos, neg = load_clips(args.cache, roles=('train', 'test', 'hard'))
-    scen = scenarios(args.seed)
+    scen = scenarios(args.seed, harsh=args.harsh)
     report = {}
     for ex in EXERCISES:
         rows, false = evaluate(ex, params, pos, neg, scen, args.seed)
         report[ex] = {'clips': rows, 'negatives': false, 'loss': loss(rows, false)}
         print(f'\n== {ex}')
         for r in rows:
-            print(f"  {r['clip']:<18} expected {r['expected']}  mean {sum(r['counts'])/len(r['counts']):.2f}"
+            print(f"  {r['clip']:<18} {r.get('role', ''):<5} expected {r['expected']}  mean {sum(r['counts'])/len(r['counts']):.2f}"
                   f"  MAE {r['mae']:.2f}  exact {r['exact']:.0%}  counts {r['counts']}")
+        for role in ('train', 'test', 'hard'):
+            rr = [r for r in rows if r.get('role') == role]
+            if rr:
+                n0 = len(scen) - args.harsh
+                clean = [abs(c - r['expected']) / max(1, r['expected']) for r in rr for c in r['counts'][:n0]]
+                rough = [abs(c - r['expected']) / max(1, r['expected']) for r in rr for c in r['counts'][n0:]]
+                under = sum(c < r['expected'] for r in rr for c in r['counts']) / sum(len(r['counts']) for r in rr)
+                print(f"  -- {role}: {len(rr)} clips, count error clean {sum(clean)/len(clean):.1%}"
+                      + (f", rough {sum(rough)/len(rough):.1%}" if rough else '') + f", undercounted {under:.0%} of runs")
         for f in false:
             print(f"  NEG {f['clip']:<14} phantom reps {f['false_reps']:.2f}")
     if args.output:
@@ -256,7 +285,7 @@ def _fit_one(job):
     test, _ = load_clips(cache, roles=('test',))
     train = [c for c in train if c['exercise'] == ex]; test = [c for c in test if c['exercise'] == ex]
     report = {'exercise': ex, 'train_clips': [c['cache'] for c in train], 'test_clips': [c['cache'] for c in test]}
-    final_scen = scenarios(seed + 1)
+    final_scen = scenarios(seed + 1, harsh=6)
 
     def table(params, clips):
         rows, _ = evaluate(ex, params, clips, [], final_scen, seed + 1)
@@ -362,6 +391,7 @@ def main(argv=None):
     f.add_argument('--seed', type=int, default=0); f.add_argument('--output'); f.add_argument('--workers', type=int, default=2)
     v = sub.add_parser('evaluate'); v.add_argument('--cache', required=True); v.add_argument('--params')
     v.add_argument('--seed', type=int, default=7); v.add_argument('--output')
+    v.add_argument('--harsh', type=int, default=0, help='add this many rough real-room scenarios')
     args = parser.parse_args(argv)
     {'extract': cmd_extract, 'fit': cmd_fit, 'evaluate': cmd_evaluate}[args.cmd](args)
 

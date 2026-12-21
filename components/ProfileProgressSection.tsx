@@ -8,6 +8,7 @@ import { ProgressPhotoGalleryModal } from './ProgressPhotoGalleryModal';
 import { BRAND_ROUNDED_FONT_EXTRA, useTheme } from '@/constants/ThemeContext';
 import { ProgressPhoto, deleteProgressPhoto, loadProgressPhotos, saveProgressPhoto, updateProgressPhoto } from '@/constants/workoutStorage';
 import { dateString } from '@/constants/stepsStorage';
+import { removeRemotePhoto } from '@/constants/coach/photoSync';
 
 export function ProfileProgressSection({ userId, active, hideHeading = false }: { userId: string; active: boolean; hideHeading?: boolean }) {
   const { colors } = useTheme();
@@ -87,7 +88,7 @@ export function ProfileProgressSection({ userId, active, hideHeading = false }: 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>{photos.map(photo => <TouchableOpacity key={photo.id} accessibilityRole="button" accessibilityLabel={`Open photo from ${photo.date}`} onPress={() => open('single',photo.id)}><Image source={{ uri: photo.uri }} style={s.thumbnail} /><Text style={[s.caption, muted]}>{photo.date}</Text></TouchableOpacity>)}</ScrollView>
     </> : <View style={[s.card, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, alignItems: 'center', gap: 10 }]}><Ionicons name="images-outline" size={36} color={colors.primary} /><Text style={[s.label, text]}>Start your photo timeline</Text><Text style={[s.caption, muted]}>Take or upload a check-in to see your progress here.</Text></View>}
     <ProgressPhotoGalleryModal visible={active && gallery} initialViewMode={mode} onClose={() => setGallery(false)} photos={photos} initialPhotoId={selectedId}
-      onDeletePhoto={async id => { await deleteProgressPhoto(userId,id); await refresh(); }}
+      onDeletePhoto={async id => { const gone = photos.find(p => p.id === id); await deleteProgressPhoto(userId,id); if (gone) void removeRemotePhoto(userId, gone); await refresh(); }}
       onUpdatePhoto={async (id,updates) => { await updateProgressPhoto(userId,id,updates); await refresh(); }}
       onUploadNewPhoto={() => { void pick(false); }} onCaptureNewPhoto={() => { void pick(true); }} />
     <AppModal visible={active && !!draft} animationType="slide" onRequestClose={() => { if (!busy) setDraft(null); }}>

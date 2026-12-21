@@ -1031,6 +1031,86 @@ export async function fetchRealRoadRoute(
   }
 }
 
+// ─────────────────────────────────────────────────────────────────
+// Short route names
+// ─────────────────────────────────────────────────────────────────
+
+/** Room for a route name on its card: 126 px of 14 px semibold text, in units of the text size, less a little to spare. */
+const ROUTE_NAME_ROOM = 8.8;
+
+// How wide the app's semibold font draws each character, in hundredths of the text size (measured in the app).
+const NAME_CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ .,'-&()";
+const NAME_CHAR_W = [72,39,60,61,65,62,60,55,63,60,58,67,61,67,61,40,66,59,25,25,57,25,92,59,65,67,67,36,51,41,59,55,86,54,57,47,69,69,78,74,60,58,81,73,27,39,67,54,87,74,88,65,88,65,65,53,71,68,101,64,65,58,18,35,33,29,57,77,35,35];
+
+/** How wide a name is drawn, in units of the text size. */
+export function routeNameWidth(name: string): number {
+  let w = 0;
+  for (const ch of name) {
+    const i = NAME_CHARS.indexOf(ch);
+    w += i >= 0 ? NAME_CHAR_W[i] / 100 : ch === '’' ? 0.29 : 0.7; // an unknown letter counts as a wide one
+  }
+  return w;
+}
+
+const WAY_SHORT: Record<string, string> = {
+  street: 'St', avenue: 'Ave', boulevard: 'Blvd', road: 'Rd', drive: 'Dr', lane: 'Ln', parkway: 'Pkwy', highway: 'Hwy',
+  court: 'Ct', place: 'Pl', square: 'Sq', terrace: 'Ter', crescent: 'Cres', center: 'Ctr', centre: 'Ctr',
+};
+const LEAD_SHORT: Record<string, string> = {
+  north: 'N', south: 'S', east: 'E', west: 'W', northeast: 'NE', northwest: 'NW', southeast: 'SE', southwest: 'SW',
+  mount: 'Mt', saint: 'St', fort: 'Ft',
+};
+const LOOSE_END = new Set(['of', 'the', 'and', 'at', 'in', 'on', 'for', 'to', 'de', 'la', 'du', '&']);
+
+/**
+ * A place or street name cut down until it fits the route card, so nothing is chopped off with dots.
+ * It keeps the name whole when it fits, then shortens the usual words (Street -> St, North -> N), then
+ * drops words from the end: "Franklin Park Conservatory and Botanical Gardens" -> "Franklin Park".
+ * `weak` says the cut left one word of a longer name ("Avenue of the Americas" -> "Avenue"), which is
+ * not much of a name; the caller should rather use another.
+ */
+function cutRouteName(raw: string, room = ROUTE_NAME_ROOM): { name: string; weak: boolean } {
+  let name = String(raw || '').replace(/\s*\([^)]*\)/g, '').split(/\s[-–—]\s|[,;/]/)[0].replace(/\s+/g, ' ').trim();
+  name = name.replace(/^the\s+/i, '');
+  if (!name || routeNameWidth(name) <= room) return { name, weak: false };
+
+  // one shortening at a time, so "North Blaney Avenue" stops at "North Blaney Ave"
+  let words = name.split(' ');
+  words = words.map((w, i) => (i > 0 && WAY_SHORT[w.toLowerCase()]) || w);
+  if (routeNameWidth(words.join(' ')) <= room) return { name: words.join(' '), weak: false };
+  if (words.length > 1) words[0] = LEAD_SHORT[words[0].toLowerCase().replace(/\.$/, '')] || words[0];
+  if (routeNameWidth(words.join(' ')) <= room) return { name: words.join(' '), weak: false };
+
+  const tidy = (ws: string[]) => { while (ws.length > 1 && LOOSE_END.has(ws[ws.length - 1].toLowerCase())) ws = ws.slice(0, -1); return ws; };
+  const whole = words.length;
+  // the first half of "A and B" is usually the name people use
+  const joint = words.findIndex((w, i) => i > 0 && (w === '&' || w.toLowerCase() === 'and'));
+  if (joint > 0) words = words.slice(0, joint);
+  while (words.length > 1 && routeNameWidth(words.join(' ')) > room) words = tidy(words.slice(0, -1));
+  return { name: words.join(' '), weak: words.length === 1 && whole > 1 };
+}
+
+export function shortRouteName(raw: string, room = ROUTE_NAME_ROOM): string {
+  return cutRouteName(raw, room).name;
+}
+
+/** The first name on the list (best first) that fits the card and is not taken; weak cuts only when nothing else is left. */
+function pickRouteName(options: string[], taken: Set<string>): string | null {
+  const cuts = options
+    .filter((o) => !/^\s*(untitled|unnamed|no name)\b/i.test(o)) // map entries with no real name
+    .map((o) => cutRouteName(o))
+    .filter((c) => c.name && routeNameWidth(c.name) <= ROUTE_NAME_ROOM && !taken.has(c.name.toLowerCase()));
+  return (cuts.find((c) => !c.weak) || cuts[0])?.name ?? null;
+}
+
+const COMPASS = ['North', 'Northeast', 'East', 'Southeast', 'South', 'Southwest', 'West', 'Northwest'];
+
+/** Which way a route heads, from its bearing (0 = north, clockwise). */
+function compassWord(bearing: number): string {
+  const turn = ((bearing / (2 * Math.PI)) % 1 + 1) % 1;
+  return COMPASS[Math.round(turn * 8) % 8];
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Loop / circuit planner helpers (used by generateRealCircuitSuggestions)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1352,17 +1432,8 @@ export async function generateRealCircuitSuggestions(
     return [];
   }
 
-  const fallbackNames = isOneWay
-    ? [
-        activityType === 'cycle' ? 'Protected Veloway & Bike Corridor' : options.preferParks ? 'Parkway Corridor' : 'Corridor Route',
-        activityType === 'cycle' ? 'Quiet Cycleway Route' : 'Vista Route',
-        activityType === 'cycle' ? 'Greenway Cycle Expressway' : 'Greenway Course',
-      ]
-    : [
-        activityType === 'cycle' ? 'Protected Cycle Loop' : 'Scenic Park & Greenbelt Loop',
-        activityType === 'cycle' ? 'Veloway & Waterfront Circuit' : 'Neighbourhood Circuit',
-        activityType === 'cycle' ? 'City Bike Trailway Tour' : 'Canopy Trailway Loop',
-      ];
+  // What each route could be called, best first; the names are picked afterwards so no two routes share one.
+  const nameOptions = new Map<string, string[]>();
 
   // Decorate the planned routes (elevation, POIs, bike lanes, names) in parallel; each call is bounded.
   const decorated = await Promise.all(
@@ -1382,24 +1453,21 @@ export async function generateRealCircuitSuggestions(
           withTimeout(fetchPoisAlongRoute(coordinates, distanceKm, options), 8000, [] as RoutePoi[]),
         ]);
 
-        // Name from POIs, else a park/bikeway the route really passes (<=150 m), else street summary
-        let dynamicName = fallbackNames[idx % fallbackNames.length];
+        // Named after a sight on the way, else a park/bikeway the route really passes (<=150 m), else its
+        // streets, else the way it heads. Short enough to fit the route card whole.
         const topPoi = circuitPois.find((p) => p.name && !p.name.includes('Circuit') && !p.name.includes('Loop'));
-        const passedAnchor = anchorPoints.find(
+        const passed = anchorPoints.filter(
           (a) =>
             a.name &&
             coordinates.some((p, i) => i % 5 === 0 && haversineDistanceMeters(p.latitude, p.longitude, a.latitude, a.longitude) < 150)
         );
-        if (topPoi && topPoi.name) {
-          const suffix = isOneWay ? 'Path' : idx === 0 ? 'Loop' : idx === 1 ? 'Trail Circuit' : 'Greenway Run';
-          dynamicName = `${topPoi.name} ${suffix}`;
-        } else if (passedAnchor?.name) {
-          const suffix = isOneWay ? 'Corridor' : idx === 0 ? 'Loop' : idx === 1 ? 'Perimeter Circuit' : 'Greenway Tour';
-          dynamicName = `${passedAnchor.name} ${suffix}`;
-        } else if (base.summary) {
-          const suffix = isOneWay ? 'Way' : idx === 0 ? 'Loop' : idx === 1 ? 'Circuit' : 'Way';
-          dynamicName = `${base.summary} ${suffix}`;
-        }
+        const id = `real_circuit_${idx}_${Date.now()}`;
+        nameOptions.set(id, [
+          ...circuitPois.filter((p) => p.name && !p.name.includes('Circuit') && !p.name.includes('Loop')).map((p) => p.name),
+          ...passed.map((a) => a.name as string),
+          ...(base.summary ? base.summary.split(',') : []),
+          `${compassWord(c.bearing)} ${isOneWay ? 'route' : 'loop'}`,
+        ]);
 
         let bikeLaneSegments: Array<Array<{ latitude: number; longitude: number }>> | undefined = undefined;
         if (activityType === 'cycle') {
@@ -1409,8 +1477,8 @@ export async function generateRealCircuitSuggestions(
 
         return {
           ...base,
-          id: `real_circuit_${idx}_${Date.now()}`,
-          name: dynamicName,
+          id,
+          name: '',
           destinationName: base.summary || topPoi?.name || (isOneWay ? 'Destination Point' : 'Scenic Loop'),
           elevationGainMeters: Math.round(elev),
           summary: base.summary || 'Roads & trails',
@@ -1425,6 +1493,12 @@ export async function generateRealCircuitSuggestions(
     })
   );
   const results = decorated.filter((r): r is RealRouteResult => r !== null);
+
+  const taken = new Set<string>();
+  results.forEach((r, i) => {
+    r.name = pickRouteName(nameOptions.get(r.id) || [], taken) || `Route ${i + 1}`;
+    taken.add(r.name.toLowerCase());
+  });
 
   // Elevation preference: order the (already distance-accurate) options by climb
   if (elevationPreference === 'flat') results.sort((a, b) => a.elevationGainMeters - b.elevationGainMeters);

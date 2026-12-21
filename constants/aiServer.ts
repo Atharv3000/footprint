@@ -41,6 +41,8 @@ const RESULT_TYPES: Record<string, string> = {
   scan_label: 'label_scan_result',
   read_receipt: 'receipt_result',
   read_recipe: 'recipe_result',
+  identify_machine: 'machine_result',
+  list_machines: 'machine_list_result',
 };
 
 /**

@@ -34,10 +34,18 @@ class Vision:
         self.detections += 1
         data = np.ascontiguousarray(np.rot90(rgb, rotation // 90)) if rotation else rgb
         result = detector.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=data))
-        if len(result.pose_landmarks) != 1: return {}
+        if not result.pose_landmarks: return {}
+        # Someone walking past, a mirror or a TV must not blank the frame: follow the
+        # biggest clearly visible body, which is the person the phone is pointed at.
+        def size(pose):
+            seen = [pose[i] for i in NAMES if min(pose[i].visibility, pose[i].presence) >= .5]
+            if len(seen) < 4: return 0.0
+            xs, ys = [p.x for p in seen], [p.y for p in seen]
+            return (max(xs) - min(xs) + .02) * (max(ys) - min(ys) + .02) * len(seen)
+        pose = max(result.pose_landmarks, key=size)
         points = {}
         for i, name in NAMES.items():
-            p = result.pose_landmarks[0][i]
+            p = pose[i]
             x, y = restore_point(p.x, p.y, rotation)
             points[name] = {'id': name, 'x': x, 'y': y, 'z': p.z, 'visibility': min(p.visibility, p.presence)}
         return points

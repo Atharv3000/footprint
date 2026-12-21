@@ -36,6 +36,7 @@ function guidedSession({ failSave = false, failPlan = false } = {}) {
     if (name.endsWith('/ExerciseDemo')) return { ExerciseDemo: 'ExerciseDemo', useExerciseLook: () => ['figure', () => {}] };
     if (name.endsWith('/MuscleSorenessStickman')) return { MuscleSorenessStickman: 'Muscles' };
     if (name.endsWith('/ladders')) return { swapsFor: () => ({}) };
+    if (name.endsWith('/swaps')) return { applySwaps: moves => moves, loadSwaps: async () => ({ picks: {}, log: [] }), pickedDir: () => null, recordSwap: async () => ({ picks: {}, log: [] }) };
     if (name.endsWith('/muscleRecoveryEngine')) return { getExerciseMuscles: () => ['quads'] };
     if (name.endsWith('/AuthContext')) return { useAuth: () => ({ user: { id: 'test-user' }, profile: { unitSystem: 'metric' } }) };
     if (name.endsWith('/CoachContext')) return { useCoach: () => ({ settings: {}, completeSession: async () => { planCalls++; if (failPlan) { failPlan = false; throw Error('Storage unavailable'); } }, setFeel() {} }) };

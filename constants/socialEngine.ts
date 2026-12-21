@@ -1049,3 +1049,47 @@ export async function loadMutualFriends(userId: string, friendUsername: string):
     return (data as { username: string }[]).map(r => r.username).filter(Boolean);
   } catch { return []; }
 }
+
+/** Someone on another person's friend list: only what is public about them. */
+export interface PublicFriend { username: string; displayName: string; avatarColor?: string; avatarUrl?: string }
+
+/** Everyone this person is friends with. Friend lists are public. Empty when the server can't say. */
+export async function loadFriendsOf(userId: string, username: string): Promise<PublicFriend[]> {
+  const clean = username.toLowerCase().trim().replace(/^@/, '');
+  try {
+    const authUid = await getAuthenticatedCloudUserId(userId);
+    if (authUid) {
+      const { data, error } = await supabase.rpc('friends_of', { p_username: clean });
+      if (!error && Array.isArray(data) && data.length) {
+        return (data as { username: string; display_name?: string; avatar_color?: string; avatar_url?: string }[])
+          .filter(r => r.username)
+          .map(r => ({ username: r.username.toLowerCase(), displayName: r.display_name || r.username, avatarColor: r.avatar_color || undefined, avatarUrl: r.avatar_url || undefined }));
+      }
+    }
+  } catch { /* the function may not exist yet */ }
+  // the built-in sample people all know each other
+  if (DEFAULT_COMMUNITY_USERS.some(u => u.username === clean)) {
+    return DEFAULT_COMMUNITY_USERS.filter(u => u.username !== clean).map(u => ({ username: u.username, displayName: u.displayName, avatarColor: u.avatarColor, avatarUrl: u.avatarUrl }));
+  }
+  return [];
+}
+
+/** Share the dates my badges were earned, so friends see them on my preview. */
+export async function syncMyBadgeDates(userId: string, dates: Record<string, string>): Promise<void> {
+  try {
+    const authUid = await getAuthenticatedCloudUserId(userId);
+    if (!authUid) return;
+    await supabase.from('profiles').update({ badge_dates: dates }).eq('id', authUid);
+  } catch { /* the column may not exist yet */ }
+}
+
+/** Badge id → when a friend earned it, as far as their app has shared. */
+export async function loadFriendBadgeDates(userId: string, friendUsername: string): Promise<Record<string, string>> {
+  try {
+    const authUid = await getAuthenticatedCloudUserId(userId);
+    if (!authUid) return {};
+    const { data, error } = await supabase.from('profiles').select('badge_dates').eq('username', friendUsername.toLowerCase()).maybeSingle();
+    const d = (data as { badge_dates?: Record<string, string> } | null)?.badge_dates;
+    return !error && d && typeof d === 'object' ? d : {};
+  } catch { return {}; }
+}
