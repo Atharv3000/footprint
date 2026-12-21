@@ -9,6 +9,7 @@ import { formatClock, useWalkSession } from '@/constants/coach/WalkSession';
 import { getTodayDateKey, loadMealLogs, type MealType } from '@/constants/nutritionStorage';
 import { OPEN_MEAL_SHEET, useLauncher } from './launch';
 import { MEAL_NAMES, MealSheet, nextMealType } from './MealSheet';
+import { CoachTourTarget } from './CoachTour';
 import { haptic, Press, Sheet, T, useCoachColors } from './ui';
 
 const TABS: { name: string; label: string; icon: keyof typeof Ionicons.glyphMap; iconOn: keyof typeof Ionicons.glyphMap }[] = [
@@ -56,9 +57,9 @@ export function CoachTabBar({ state, emitter, navigateToTab, navigation }: {
     <View>
       <LiveBar />
       <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: c.isDark ? '#0e0e11' : '#ffffff', borderTopWidth: 1, borderTopColor: c.separator, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 10), paddingHorizontal: 6 }}>
-        {TABS.slice(0, 2).map(t => <TabItem key={t.name} tab={t} on={current === t.name} onPress={() => go(t.name)} />)}
-        <ActionButton onLongPress={() => { haptic.heavy(); setSheet(true); }} onFallback={() => setSheet(true)} />
-        {TABS.slice(2).map(t => <TabItem key={t.name} tab={t} on={current === t.name} onPress={() => go(t.name)} />)}
+        {TABS.slice(0, 2).map(t => <CoachTourTarget key={t.name} id={t.name} activate={() => go(t.name)}><TabItem tab={t} on={current === t.name} onPress={() => go(t.name)} /></CoachTourTarget>)}
+        <CoachTourTarget id="map" activate={() => router.push('/explore')}><ActionButton onLongPress={() => { haptic.heavy(); setSheet(true); }} onFallback={() => setSheet(true)} /></CoachTourTarget>
+        {TABS.slice(2).map(t => <CoachTourTarget key={t.name} id={t.name} activate={() => go(t.name)}><TabItem tab={t} on={current === t.name} onPress={() => go(t.name)} /></CoachTourTarget>)}
       </View>
       <QuickSheet visible={sheet} onClose={() => setSheet(false)} onMeal={() => { setSheet(false); setTimeout(() => setMeal(true), 220); }} />
       <MealSheet visible={meal} onClose={() => setMeal(false)} />
@@ -104,12 +105,12 @@ function LiveBar() {
   return (
     <View style={{ paddingHorizontal: 10, paddingTop: 6, paddingBottom: 8, backgroundColor: c.bg }}>
       <View style={{ height: 56, borderRadius: 18, backgroundColor: c.isDark ? '#1c1c20' : '#18181b', flexDirection: 'row', alignItems: 'center', paddingRight: 8, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } }}>
-        <Pressable onPress={() => router.push('/walk')} accessibilityRole="button" accessibilityLabel={`Walk, ${formatClock(walk.elapsedSeconds)}. Open`}
+        <Pressable onPress={() => router.push('/walk')} accessibilityRole="button" accessibilityLabel={`${walk.activity}, ${formatClock(walk.elapsedSeconds)}. Open`}
           style={{ flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 12, gap: 12 }}>
           <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="walk" size={19} color={c.isDark ? c.onAccent : '#0c1004'} />
           </View>
-          <T variant="callout" weight="semibold" color="#fafafa" style={{ flex: 1 }}>{paused ? 'Walk paused' : 'Walking'}</T>
+          <T variant="callout" weight="semibold" color="#fafafa" style={{ flex: 1 }}>{paused ? 'Paused' : walk.activity === 'cycle' ? 'Cycling' : walk.activity === 'run' ? 'Running' : 'Walking'}</T>
           <T variant="headline" num color="#fafafa">{formatClock(walk.elapsedSeconds)}</T>
         </Pressable>
         <Pressable onPress={() => { haptic.tap(); if (paused) walk.resume(); else walk.pause(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={paused ? 'Resume walk' : 'Pause walk'}

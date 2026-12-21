@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AppState, DeviceEventEmitter } from 'react-native';
 import { useAuth } from '@/constants/AuthContext';
-import { saveDailyWater } from '@/constants/nutritionStorage';
+import { loadWaterHistory, saveDailyWater } from '@/constants/nutritionStorage';
 import { loadWalks, WALKS_CHANGED, type WalkRecord } from '@/constants/walkStorage';
 import { loadWorkoutLogs, WORKOUT_LOGS_CHANGED, type WorkoutLogEntry } from '@/constants/workoutStorage';
 import { planDay, streak, type DayPlan, type History, type TaskKind } from './plan';
@@ -47,10 +47,12 @@ export function CoachProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!uid) { setReady(false); setSettings(null); return; }
     let alive = true;
-    Promise.all([loadPlanSettings(uid), loadDayRecords(uid), loadWalks(uid), loadWorkoutLogs(uid)])
-      .then(([s, r, w, l]) => {
+    Promise.all([loadPlanSettings(uid), loadDayRecords(uid), loadWalks(uid), loadWorkoutLogs(uid), loadWaterHistory()])
+      .then(([s, r, w, l, water]) => {
         if (!alive) return;
-        setSettings(s); setRecords(r); setWalks(w || []); setLogs(l || []); setReady(true);
+        const merged = { ...r };
+        for (const [date, ml] of Object.entries(water)) if (merged[date]?.water === undefined) merged[date] = { ...(merged[date] ?? { date, done: {} }), water: ml / 250 };
+        setSettings(s); setRecords(merged); setWalks(w || []); setLogs(l || []); setReady(true);
       })
       .catch(() => alive && setReady(true));
     return () => { alive = false; };
@@ -85,7 +87,7 @@ export function CoachProvider({ children }: { children: React.ReactNode }) {
       })),
       saveCheckin: c => day(d => ({ ...d, checkin: { ...c, at: new Date().toISOString() } })),
       addWater: n => day(d => {
-        const water = Math.max(0, (d.water || 0) + n);
+        const water = Math.max(0, (d.water ?? record.water ?? 0) + n);
         // keep the nutrition log's water total in step (a glass is 250 ml)
         saveDailyWater(today, water * 250).catch(() => {});
         return { ...d, water };

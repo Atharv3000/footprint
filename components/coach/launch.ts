@@ -1,3 +1,4 @@
+import type { ActivityType } from '@/constants/userProfile';
 import { useCallback } from 'react';
 import { router } from 'expo-router';
 import { useCoach } from '@/constants/coach/CoachContext';
@@ -13,13 +14,13 @@ export function useLauncher() {
   const { plan } = useCoach();
   const walk = useWalkSession();
 
-  const startWalk = useCallback((minutes?: number) => {
+  const startWalk = useCallback((minutes?: number, activity: ActivityType = 'walk') => {
     if (walk.status === 'idle' || walk.status === 'finished') {
       const task = plan?.tasks.find(t => t.kind === 'walk' && !t.done);
       // walks add up through the day, so a second walk only needs what's left
       const left = task?.minutes ? Math.max(5, task.minutes - (task.progressMinutes ?? 0)) : undefined;
       walk.reset();
-      walk.start(left ?? minutes ?? 20);
+      walk.start(activity === 'walk' ? left ?? minutes ?? 20 : minutes ?? 20, activity);
     }
     router.push('/walk');
   }, [walk, plan]);

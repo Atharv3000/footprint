@@ -1,0 +1,69 @@
+# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env
+.env.*
+!.env.example
+
+# typescript
+*.tsbuildinfo
+
+# generated native folders
+/ios
+/android
+
+# Local rep vision service
+.venv/
+__pycache__/
+server/models/
+
+# Private calorie challenge state
+server/data/
+
+# Cached pose landmarks for rep-counter training (derived from third-party clips)
+.rep-cache/
+
+# Branded product database: products.sqlite.gz is checked in, the unpacked copy is made on first use
+footprint_ai/data/products.sqlite
+footprint_ai/data/products.part
+
+# iOS build archives do not need the Python services, model weights or databases.
+/server/
+/footprint_ai/
+/.browser-check/
+/.claude/
+/.vscode/
+/docs/
+/Dockerfile
+/render.yaml
+/supabase_schema.sql

@@ -9,7 +9,7 @@ import { BRAND_ROUNDED_FONT_EXTRA, useTheme } from '@/constants/ThemeContext';
 import { ProgressPhoto, deleteProgressPhoto, loadProgressPhotos, saveProgressPhoto, updateProgressPhoto } from '@/constants/workoutStorage';
 import { dateString } from '@/constants/stepsStorage';
 
-export function ProfileProgressSection({ userId, active }: { userId: string; active: boolean }) {
+export function ProfileProgressSection({ userId, active, hideHeading = false }: { userId: string; active: boolean; hideHeading?: boolean }) {
   const { colors } = useTheme();
   const [photos, setPhotos] = useState<ProgressPhoto[]>([]);
   const [loading, setLoading] = useState(false);
@@ -70,7 +70,7 @@ export function ProfileProgressSection({ userId, active }: { userId: string; act
   const before = photos[1] || photos[0], after = photos[0];
   const muted = { color: colors.textMuted }, text = { color: colors.text };
   return <View style={s.content}>
-    <Text style={[s.heading, text]}>Progress photos</Text>
+    {!hideHeading && <Text style={[s.heading, text]}>Progress photos</Text>}
     <Text style={[s.caption, muted]}>Keep your check-ins together and compare changes over time.</Text>
     <View style={s.row}>
       {([{ label: 'Take photo', icon: 'camera-outline', camera: true }, { label: 'Upload photo', icon: 'images-outline', camera: false }] as const).map(action => <TouchableOpacity key={action.label} accessibilityRole="button" onPress={() => { void pick(action.camera); }} disabled={busy} style={[s.action, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}><Ionicons name={action.icon} size={18} color={colors.primary} /><Text style={[s.label, text]}>{action.label}</Text></TouchableOpacity>)}

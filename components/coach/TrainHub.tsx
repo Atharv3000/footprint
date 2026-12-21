@@ -9,7 +9,7 @@ import { useCoach } from '@/constants/coach/CoachContext';
 import { CUSTOM_WORKOUTS_CHANGED, customMinutes, loadCustomWorkouts, type CustomWorkout } from '@/constants/coach/customWorkouts';
 import { isEnabled } from '@/constants/coach/flags';
 import { buildSession, rotationFor, type SessionId, type Split } from '@/constants/coach/sessions';
-import { saveWorkoutLogBatch } from '@/constants/workoutStorage';
+import { loadWorkoutSplitState, resolveSplitRoutines, saveWorkoutLogBatch } from '@/constants/workoutStorage';
 import { useLauncher } from './launch';
 import { nextMealType } from './MealSheet';
 import { ScanSheet, type ScanKind } from './ScanSheet';
@@ -39,12 +39,13 @@ export function TrainHub() {
   const { settings, savePlan } = useCoach();
   const [own, setOwn] = useState(false);
   const { startSession } = useLauncher();
+  const [nextId, setNextId] = useState('');
   const [mine, setMine] = useState<CustomWorkout[]>([]);
   const [tool, setTool] = useState<Tool | null>(null);
   const unit = profile.unitSystem === 'us_customary' ? 'lb' : 'kg';
 
   const load = useCallback(() => {
-    if (user) loadCustomWorkouts(user.id).then(ws => setMine(ws.filter(w => w.exercises.length))).catch(() => setMine([]));
+    if (user) Promise.all([loadCustomWorkouts(user.id), loadWorkoutSplitState(user.id)]).then(([ws, state]) => { const { ordered, safeIndex } = resolveSplitRoutines(ws.filter(w => w.exercises.length), state); setMine(ordered as CustomWorkout[]); setNextId(ordered[safeIndex]?.id ?? ''); }).catch(() => setMine([]));
   }, [user]);
   useEffect(() => {
     load();
@@ -83,6 +84,9 @@ export function TrainHub() {
           <T variant="callout" tone="accent" weight="semibold">Create</T>
         </Press>
       </View>
+      <Press onPress={() => router.push({ pathname: '/feature', params: { id: 'sets' } } as any)} accessibilityRole="button" accessibilityLabel="Set log and workout split">
+        <T variant="footnote" tone="secondary">Set log &amp; split  ›</T>
+      </Press>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 6 }}>
         {SPLIT_CHOICES.map(sp => {
           const on = active === sp.value;
@@ -104,7 +108,7 @@ export function TrainHub() {
                   <Ionicons name="play-circle" size={26} color={c.onAccent} />
                   <View>
                     <T variant="headline" color={c.onAccent} numberOfLines={1}>{w.title}</T>
-                    <T variant="footnote" color={c.onAccent} num style={{ opacity: 0.8 }}>{customMinutes(w)} min</T>
+                    <T variant="footnote" color={c.onAccent} num style={{ opacity: 0.8 }}>{customMinutes(w)} min{w.id === nextId ? ' ? Up next' : ''}</T>
                   </View>
                 </Press>
                 {/* beside the card, not inside it: a button inside a button swallows the tap */}
@@ -136,7 +140,10 @@ export function TrainHub() {
         })}
       </ScrollView>
 
-      <T variant="title" style={{ fontSize: 18, paddingHorizontal: 4, marginTop: 8 }}>Tools</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, marginTop: 8 }}>
+        <T variant="title" style={{ fontSize: 18 }}>Tools</T>
+        <Press onPress={() => router.push('/tools' as any)} hitSlop={10} accessibilityRole="button" accessibilityLabel="More tools"><T variant="callout" tone="accent" weight="semibold">More</T></Press>
+      </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {tools.map(([id, label, icon, fg]) => (
           <Press key={id} onPress={() => { haptic.tap(); if (id === 'badges') router.push('/badges'); else if (id === 'plan') router.push('/plan-setup'); else setTool(id); }} accessibilityRole="button" accessibilityLabel={label}

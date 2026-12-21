@@ -8,14 +8,15 @@ import { useCoach } from '@/constants/coach/CoachContext';
 import type { Feel } from '@/constants/coach/store';
 import { formatClock, useWalkSession } from '@/constants/coach/WalkSession';
 import { useScreenInsets } from '@/constants/useScreenInsets';
+import { WalkGoalSummary } from '@/components/WalkGoalSummary';
 import { Button, Choice, haptic, IconButton, T, useCoachColors } from '@/components/coach/ui';
 
 /** Warm-up and cool-down are a slice at each end of the walk, at most 3 minutes each. */
-function phases(target: number) {
+function phases(target: number, activity = 'Walk') {
   const edge = Math.min(3, Math.max(1, Math.round(target * 0.15)));
   return [
     { label: 'Warm up', minutes: edge },
-    { label: 'Walk', minutes: Math.max(1, target - edge * 2) },
+    { label: activity, minutes: Math.max(1, target - edge * 2) },
     { label: 'Cool down', minutes: edge },
   ];
 }
@@ -23,10 +24,11 @@ function phases(target: number) {
 export default function WalkScreen() {
   const c = useCoachColors();
   const insets = useScreenInsets();
-  const { profile } = useAuth();
+  const { user, profile } = useAuth();
   const { setFeel, record, plan, streak } = useCoach();
   const walk = useWalkSession();
   const [feel, setLocalFeel] = useState<Feel | null>(null);
+  const [finishError, setFinishError] = useState('');
   const mapRef = useRef<any>(null);
   const imperial = profile.unitSystem === 'us_customary';
 
@@ -38,7 +40,9 @@ export default function WalkScreen() {
 
   const distance = imperial ? walk.distanceMeters / 1609.34 : walk.distanceMeters / 1000;
   const distanceLabel = `${distance.toFixed(distance < 10 ? 2 : 1)} ${imperial ? 'mi' : 'km'}`;
-  const steps = walk.distanceMeters > 50 ? Math.round(walk.distanceMeters * 1.31) : Math.round((walk.elapsedSeconds / 60) * 100);
+  const steps = walk.activity === 'cycle' ? 0 : walk.distanceMeters > 50 ? Math.round(walk.distanceMeters * 1.31) : Math.round((walk.elapsedSeconds / 60) * 100);
+  const speedLabel = `${(walk.elapsedSeconds > 0 ? distance / (walk.elapsedSeconds / 3600) : 0).toFixed(1)} ${imperial ? 'mph' : 'km/h'}`;
+  const activityName = walk.activity === 'cycle' ? 'Ride' : walk.activity === 'run' ? 'Run' : 'Walk';
   const progress = Math.min(1, walk.elapsedSeconds / (walk.targetMinutes * 60));
 
   const close = () => {
@@ -47,9 +51,11 @@ export default function WalkScreen() {
   };
 
   const finish = async () => {
+    if (walk.saving) return;
+    setFinishError('');
     haptic.success();
     const saved = await walk.finish();
-    if (!saved) { walk.reset(); close(); }
+    if (!saved) setFinishError(walk.elapsedSeconds < 30 ? 'Record at least 30 seconds before saving. You can resume below.' : 'Could not save this activity. Your recording is still here; tap Finish to retry.');
   };
 
   // ---------- after the walk ----------
@@ -65,7 +71,7 @@ export default function WalkScreen() {
           <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="checkmark" size={40} color={c.onAccent} />
           </View>
-          <T variant="display">Walk done</T>
+          <T variant="display">{activityName} done</T>
           <T variant="callout" tone="secondary" num style={{ textAlign: 'center' }}>{minutes} of {walk.targetMinutes} minutes</T>
           {!!summary && <T variant="footnote" tone="secondary" weight="semibold" num>{summary}</T>}
         </View>
@@ -81,11 +87,12 @@ export default function WalkScreen() {
 
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <StatCard label="Time" value={formatClock(walk.elapsedSeconds)} />
-          <StatCard label="Steps" value={steps.toLocaleString()} />
+          <StatCard label={walk.activity === 'cycle' ? 'Avg speed' : 'Steps'} value={walk.activity === 'cycle' ? speedLabel : steps.toLocaleString()} />
           <StatCard label="Distance" value={walk.distanceMeters > 20 ? distanceLabel : '–'} />
         </View>
 
         <T variant="title" style={{ marginTop: 8 }}>How did that feel?</T>
+        {walk.result && user && <WalkGoalSummary walk={walk.result} userId={user.id} />}
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {([['easy', 'Too easy'], ['right', 'Just right'], ['hard', 'Hard']] as [Feel, string][]).map(([f, label]) => (
             <Choice key={f} label={label} selected={feel === f} onPress={() => { setLocalFeel(f); setFeel('walk', f); }} style={{ flex: 1 }} />
@@ -94,7 +101,7 @@ export default function WalkScreen() {
         <View style={{ flex: 1 }} />
         <Button label="Back to today" onPress={close} />
         <Button label="Share with friends" icon="share-outline" kind="plain"
-          onPress={() => Share.share({ message: `Just walked ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}${walk.distanceMeters > 20 ? `, ${distanceLabel}` : ''} with Footprint.` }).catch(() => {})} />
+          onPress={() => Share.share({ message: `${walk.activity === 'cycle' ? 'Just cycled' : walk.activity === 'run' ? 'Just ran' : 'Just walked'} ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}${walk.distanceMeters > 20 ? `, ${distanceLabel}` : ''} with Footprint.` }).catch(() => {})} />
       </View>
     );
   }
@@ -130,12 +137,18 @@ export default function WalkScreen() {
       <View style={{ position: 'absolute', top: insets.top + 8, left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <IconButton icon="chevron-down" label="Minimise walk" tone="card" size={44} onPress={close} />
         <View style={{ backgroundColor: c.card, borderRadius: 22, height: 44, paddingHorizontal: 16, justifyContent: 'center' }}>
-          <T variant="callout" weight="semibold">{record.done.walk ? 'Extra walk' : `${walk.targetMinutes} min walk`}</T>
+          <T variant="callout" weight="semibold">{`${walk.targetMinutes} min ${activityName.toLowerCase()}`}</T>
         </View>
-        <View style={{ width: 44 }} />
+        <IconButton icon={walk.guidance.muted ? 'volume-mute-outline' : 'volume-high-outline'} label={walk.guidance.muted ? 'Unmute directions' : 'Mute directions'} tone="card" size={44} onPress={() => walk.guidance.setMuted(!walk.guidance.muted)} />
       </View>
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: c.isDark ? '#111114' : c.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 22, paddingHorizontal: 20, paddingBottom: insets.bottom + 18, gap: 18 }}>
+        {walk.guide?.route && <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+          <Ionicons name="navigate-outline" size={22} color={c.accentInk} /><View style={{ flex: 1 }}>
+            <T variant="headline" numberOfLines={2}>{walk.guidance.rerouting ? 'Recalculating route…' : walk.guidance.instruction}</T>
+            <T variant="footnote" tone="secondary">{Math.round(walk.guidance.remainingMeters)} m remaining</T>
+          </View>
+        </View>}
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
           <View>
             <T variant="display" num style={{ fontSize: 54, lineHeight: 58, letterSpacing: -1.5 }}>{formatClock(walk.elapsedSeconds)}</T>
@@ -153,7 +166,7 @@ export default function WalkScreen() {
           {(() => {
             let start = 0;
             const elapsedMin = walk.elapsedSeconds / 60;
-            return phases(walk.targetMinutes).map(ph => {
+            return phases(walk.targetMinutes, activityName).map(ph => {
               const fill = Math.max(0, Math.min(1, (elapsedMin - start) / ph.minutes));
               const current = elapsedMin >= start && elapsedMin < start + ph.minutes;
               start += ph.minutes;
@@ -170,17 +183,18 @@ export default function WalkScreen() {
         </View>
 
         <View style={{ flexDirection: 'row' }}>
-          <Stat label="Steps" value={steps.toLocaleString()} align="left" />
+          <Stat label={walk.activity === 'cycle' ? 'Avg speed' : 'Steps'} value={walk.activity === 'cycle' ? speedLabel : steps.toLocaleString()} align="left" />
           <Stat label="Distance" value={walk.gps === 'ok' ? distanceLabel : '–'} align="left" />
           <Stat label={progress >= 1 ? 'Extra' : 'Time left'} value={formatClock(Math.abs(walk.targetMinutes * 60 - walk.elapsedSeconds))} align="left" />
         </View>
 
+        {!!finishError && <T variant="callout" tone="danger">{finishError}</T>}
         {idle ? (
-          <Button label="Start walk" icon="play" onPress={() => walk.start(walk.targetMinutes)} />
+          <Button label={`Start ${activityName.toLowerCase()}`} icon="play" onPress={() => walk.start(walk.targetMinutes, walk.activity)} />
         ) : (
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Button label={paused ? 'Resume' : 'Pause'} icon={paused ? 'play' : 'pause'} kind="secondary" onPress={paused ? walk.resume : walk.pause} style={{ flex: 1 }} />
-            <Button label="Finish" onPress={finish} style={{ flex: 1 }} />
+            <Button label={walk.saving ? 'Saving…' : 'Finish'} disabled={walk.saving} onPress={finish} style={{ flex: 1 }} />
           </View>
         )}
       </View>

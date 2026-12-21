@@ -251,6 +251,19 @@ export async function loadDailyWater(dateKey: string): Promise<number> {
   }
 }
 
+/** Read only this account's dated water records; never scan another account's values. */
+export async function loadWaterHistory(): Promise<Record<string, number>> {
+  const suffix = accountStorageKey('');
+  const prefix = `${STORAGE_KEY_WATER}_`;
+  const keys = (await AsyncStorage.getAllKeys()).filter(k => k.startsWith(prefix) && k.endsWith(suffix) && /^\d{4}-\d{2}-\d{2}$/.test(k.slice(prefix.length, -suffix.length)));
+  const result: Record<string, number> = {};
+  for (const [key, raw] of await AsyncStorage.multiGet(keys)) {
+    const ml = Number(raw);
+    if (Number.isFinite(ml) && ml >= 0) result[key.slice(prefix.length, -suffix.length)] = ml;
+  }
+  return result;
+}
+
 export async function saveDailyWater(dateKey: string, ml: number): Promise<void> {
   try {
     await AsyncStorage.setItem(accountStorageKey(`${STORAGE_KEY_WATER}_${dateKey}`), ml.toString());

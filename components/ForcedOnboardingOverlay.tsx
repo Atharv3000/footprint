@@ -5,17 +5,18 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Defs, Mask, Rect } from 'react-native-svg';
 import { ONBOARDING_STEPS, TutorialRect, TutorialState } from '@/constants/onboardingMachine';
 
-export function ForcedOnboardingOverlay({ state, target, width, height, stepNumber, totalSteps, onRead, onTarget, onClose }: {
+export function ForcedOnboardingOverlay({ state, target, width, height, stepNumber, totalSteps, onRead, onTarget, onClose, onSkip, content }: {
+  content?: { label: string; dialogue: readonly string[] };
   state: TutorialState; target: TutorialRect | null; width: number; height: number;
   stepNumber?: number; totalSteps?: number;
-  onClose?: () => void; onRead: () => void; onTarget: (event: GestureResponderEvent) => void;
+  onSkip?: () => void; onClose?: () => void; onRead: () => void; onTarget: (event: GestureResponderEvent) => void;
 }) {
   const insets = useSafeAreaInsets();
   const id = `tour${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const pulse = useRef(new Animated.Value(0)).current;
   const [reduceMotion, setReduceMotion] = useState(true);
   const [cardHeight, setCardHeight] = useState(190);
-  const step = ONBOARDING_STEPS[state.step];
+  const step = content ?? ONBOARDING_STEPS[state.step];
   const reading = state.phase === 'read';
   const acting = state.phase === 'act' && !!target;
   const text = reading ? step.dialogue[state.line] : state.phase === 'waiting' ? 'Opening it for you...' : `Tap the highlighted ${step.label} to continue.`;
@@ -67,9 +68,9 @@ export function ForcedOnboardingOverlay({ state, target, width, height, stepNumb
         style={{ position: 'absolute', left: target.x, top: target.y, width: target.width, height: target.height }}
         disabled={!acting} onPress={onTarget} />
     </>}
-    {onClose && <Pressable testID="tutorial-close-preview" accessibilityRole="button" accessibilityLabel="Close tutorial preview" onPress={onClose}
+    {(onSkip || onClose) && <Pressable testID={onSkip ? "tutorial-skip" : "tutorial-close-preview"} accessibilityRole="button" accessibilityLabel={onSkip ? "Skip tutorial" : "Close tutorial preview"} onPress={onSkip ?? onClose}
       style={{ position: 'absolute', right: 18, top: insets.top + 12, backgroundColor: '#191E18', borderRadius: 18, padding: 12 }}>
-      <Text style={{ color: '#F4F8EF', fontWeight: '700' }}>Close preview</Text>
+      <Text style={{ color: '#F4F8EF', fontWeight: '700' }}>{onSkip ? 'Skip tutorial' : 'Close preview'}</Text>
     </Pressable>}
     <Pressable testID="tutorial-speech-card" accessible={reading} accessibilityRole={reading ? 'button' : undefined}
       accessibilityLabel={reading ? `Pip: ${text}. Tap to continue.` : undefined}

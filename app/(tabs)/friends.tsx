@@ -117,6 +117,9 @@ export default function FriendsScreen() {
         </GroupPager>
       )}
 
+      <Press onPress={() => router.push({ pathname: '/tools', params: { section: 'challenges' } } as any)} accessibilityRole="button" accessibilityLabel="Challenges and friend passes" style={{ backgroundColor: c.card, padding: 16, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Ionicons name="flag-outline" size={22} color={c.accentInk} /><T variant="headline" style={{ flex: 1 }}>Challenges</T><Ionicons name="chevron-forward" size={18} color={c.text3} />
+      </Press>
       <SectionTitle title="Today" />
       {friends.length === 0 ? (
         <View style={{ backgroundColor: c.card, borderRadius: 20, padding: 18, gap: 12 }}>

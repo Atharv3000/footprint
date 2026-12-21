@@ -39,7 +39,10 @@ export default function ProgressScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 32, gap: 12 }} showsVerticalScrollIndicator={false}>
-      <T variant="large" style={{ paddingHorizontal: 4 }}>Progress</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 }}>
+        <T variant="large" style={{ flex: 1 }}>Progress</T>
+        <Press onPress={() => router.push({ pathname: '/tools', params: { section: 'progress' } } as any)} accessibilityRole="button" accessibilityLabel="Photo comparisons and insights" hitSlop={10}><Ionicons name="ellipsis-horizontal" size={26} color={c.text} /></Press>
+      </View>
 
       <Press onPress={() => open('plan')} accessibilityRole="button" accessibilityLabel="Your plan this week" scaleTo={0.98}
         style={{ backgroundColor: c.card, borderRadius: 24, padding: 18, gap: 16 }}>

@@ -14,8 +14,10 @@
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_AI_SERVER_URL": "wss://ai.stridetrack.com"
-      }
+        "EXPO_PUBLIC_AI_SERVER_URL": ""
+      },
+      "distribution": "store",
+      "environment": "production"
     }
   },
   "submit": {

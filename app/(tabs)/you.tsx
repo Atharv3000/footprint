@@ -16,6 +16,7 @@ import { loadReminderSettings } from '@/constants/engagementNotifications';
 import { getLocationPrivacy, getOrCreateMyUsername, setLocationPrivacy, syncMyProfileToSupabase, type PrivacyStatus } from '@/constants/socialEngine';
 import { DEFAULT_NUTRITION_TARGETS, loadNutritionTargets, MEAL_LOGS_CHANGED, saveNutritionTargets, type NutritionTargets } from '@/constants/nutritionStorage';
 import { useScreenInsets } from '@/constants/useScreenInsets';
+import { REPLAY_COACH_TOUR } from '@/components/coach/CoachTour';
 import { BadgesPreview } from '@/components/coach/BadgesPreview';
 import { Avatar, Button, haptic, List, Press, Row, SectionTitle, Segmented, Sheet, Stepper, T, Toggle, useCoachColors } from '@/components/coach/ui';
 
@@ -203,6 +204,9 @@ export default function YouScreen() {
 
         <SectionTitle title="Settings" />
         <List>
+          <Row label="Edit profile" icon="create-outline" onPress={() => router.push('/edit-profile' as any)} />
+          <Row label="More tools" icon="grid-outline" onPress={() => router.push('/tools' as any)} />
+          <Row label="App guide" icon="help-circle-outline" onPress={() => DeviceEventEmitter.emit(REPLAY_COACH_TOUR)} />
           <Row label="Notifications" icon="notifications" value={reminders.enabled ? 'On' : 'Off'} onPress={() => router.push('/notification-settings')}
             right={reminders.enabled ? undefined : <View accessibilityLabel="Notifications are off" style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.danger }} />} />
           <Row label="Private mode" icon="eye-off" value={privacy.isPrivate ? privateLeft(privacy) : undefined}

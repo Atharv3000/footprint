@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const fs=require('fs'),path=require('path');
+const api=require('./check-ios-release.cjs');
+const input={app:{ios:{bundleIdentifier:'com.footprint.app',usesAppleSignIn:true},extra:{eas:{projectId:'project'}},plugins:['expo-apple-authentication']},eas:{build:{production:{distribution:'store',environment:'production'}}},env:{EXPO_PUBLIC_SUPABASE_URL:'https://project.supabase.co',EXPO_PUBLIC_SUPABASE_ANON_KEY:'sb_publishable_demo',EXPO_PUBLIC_REP_SERVER_URL:'https://backend.example-host.com/rep-api'}};
+assert.deepEqual(api.checkIosRelease(input),[]);
+for(const value of ['', 'http://api.example-host.com','https://localhost:9002','https://192.168.1.4:9002','https://172.20.0.1','https://x.exp.direct','https://x.ngrok-free.app','https://example.com','https://placeholder.supabase.co','https://user:password@backend.example-host.com','https://backend.example-host.com?token=secret'])assert.equal(api.publicUrl(value),false,value);
+assert.equal(api.publicUrl('wss://ai.example-host.com',['wss:']),true);
+for(const name of ['EXPO_PUBLIC_SUPABASE_URL','EXPO_PUBLIC_SUPABASE_ANON_KEY','EXPO_PUBLIC_REP_SERVER_URL'])assert.ok(api.checkIosRelease({...input,env:{...input.env,[name]:''}}).length);
+for(const key of ['sb_secret_do-not-ship','x.'+Buffer.from(JSON.stringify({role:'service_role'})).toString('base64url')+'.signature'])assert.ok(api.checkIosRelease({...input,env:{...input.env,EXPO_PUBLIC_SUPABASE_ANON_KEY:key}}).length);
+for(const name of ['EXPO_PUBLIC_REP_TOKEN','EXPO_PUBLIC_AI_TOKEN'])assert.ok(api.checkIosRelease({...input,env:{...input.env,[name]:'secret'}}).length);
+assert.ok(api.checkIosRelease({...input,app:{...input.app,ios:{bundleIdentifier:'com.footprint.app'}}}).length);
+assert.ok(api.checkIosRelease({...input,eas:{build:{production:{distribution:'internal'}}}}).length);
+const root=path.resolve(__dirname,'..');
+const source=fs.existsSync(__dirname+'/easignore')?__dirname+'/easignore':root+'/.easignore';
+for(const rule of ['.env','*.p8','server/data/','/server/','/footprint_ai/'])assert.ok(fs.readFileSync(source,'utf8').includes(rule),rule);
+console.log('PASS production guard accepts configured store builds; rejects local/tunnel/placeholder URLs, missing config, admin keys, static tokens and incomplete Apple capability; archives exclude backend/private files');

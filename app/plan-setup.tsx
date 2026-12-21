@@ -6,7 +6,6 @@ import { useAuth } from '@/constants/AuthContext';
 import { useCoach } from '@/constants/coach/CoachContext';
 import { baseWalkMinutes, DEFAULT_STEP_GOAL, planDay, stepsFor, strengthDays as autoStrengthDays, walkSteps, weekNumber } from '@/constants/coach/plan';
 import { buildSession, EQUIPMENT, EXPERIENCE, rotationFor, SPLITS, type Equipment, type Experience } from '@/constants/coach/sessions';
-import { seedStarterHistory, STARTER_DAYS } from '@/constants/coach/starter';
 import { addDays, localDate, parseLocalDate, type Goal, type Level, type PlanSettings } from '@/constants/coach/store';
 import { DAY_NAMES, GOALS, LEVELS, SETUP_ALL_STEPS, SETUP_PROFILE_STEPS } from '@/constants/coach/labels';
 import { loadWeightLogs } from '@/constants/workoutStorage';
@@ -102,18 +101,6 @@ export default function PlanSetup() {
     const earned = existing ? walkSteps(draft, history, week) : 0;
     // a new plan with lots of strength work counts as a strength plan
     const autoGoal: Goal = losing ? 'weight' : strengthDays.length >= 3 ? 'strength' : 'energy';
-    if (!editing && user) {
-      // a new account starts with two weeks of sample history, so the plan starts two weeks back to match
-      const started: PlanSettings = { ...draft, goal: autoGoal, startDate: addDays(localDate(), -STARTER_DAYS) };
-      const seeded = await seedStarterHistory(user.id, started, profile.weightKg ?? undefined);
-      if (seeded) {
-        const steps = walkSteps(started, seeded, weekNumber(started, localDate()));
-        await savePlan({ ...started, walkMinutes: Math.max(5, walk - 5 * steps) });
-        refresh();
-        router.replace('/(tabs)');
-        return;
-      }
-    }
     await savePlan({ ...draft, goal: editing ? goal : autoGoal, walkMinutes: Math.max(5, walk - 5 * earned) });
     if (editing && router.canGoBack()) router.back();
     else if (editing) router.replace('/(tabs)/you');
